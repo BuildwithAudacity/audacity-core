@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+  "shared",
+  "pool_factory",
+  "pool",
+  "tranche_vault",
+  "invoice_registry",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+shared = { path = "shared" }
+# Versions pinned in P0.2 after the OpenZeppelin Stellar API review.
+# soroban-sdk = "..."
+# openzeppelin-stellar = "..."

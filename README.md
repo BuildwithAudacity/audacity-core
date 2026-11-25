@@ -1,0 +1,43 @@
+# Audacity Receivables MVP
+
+Onchain freight-invoice financing pool on Stellar/Soroban.
+
+**Status: planning + scaffold. No implementation yet.** See [docs/TASK-BREAKDOWN.md](docs/TASK-BREAKDOWN.md) for the work plan and [docs/DECISIONS.md](docs/DECISIONS.md) for open questions.
+
+## Docs
+
+- [PRD](docs/PRD.md) — product requirements (extracted from the source artifact)
+- [Glossary](docs/GLOSSARY.md) — plain-language terms
+- [Architecture](docs/ARCHITECTURE.md) — system shape, contract design, accounting model
+- [Task breakdown](docs/TASK-BREAKDOWN.md) — phased tasks and exit criteria
+- [Open decisions](docs/DECISIONS.md) — confirm before implementation
+- [Reference model](docs/REFERENCE-MODEL.md) — how to run the chain-free demo validation
+- [Multi-pool rationale](docs/MULTI-POOL-RATIONALE.md) — why the PRD's "one pool at a time" still requires multi-pool capability
+
+## Layout
+
+```text
+contracts/        Rust workspace: pool_factory, pool, tranche_vault, invoice_registry, shared
+packages/         Shared TypeScript: shared types/config, contract SDK, UI kit
+services/         api (unsigned tx builder), indexer (events -> Postgres), keeper (cron)
+apps/             admin, originator, investor, public (Next.js)
+infra/            docker-compose, env templates, deployment config
+scripts/          dev and ops scripts
+docs/             PRD, glossary, architecture, plan, decisions
+```
+
+## Prerequisites
+
+Available: Rust 1.93 (`cargo`), Node 24, pnpm 10, git.
+
+Needed in phase 0: `stellar` CLI, Docker (Stellar Quickstart + Postgres), Postgres client/server.
+
+## Quick commands (once implemented)
+
+```sh
+pnpm install
+pnpm build
+pnpm test
+cargo test --manifest-path contracts/Cargo.toml
+docker compose -f infra/docker-compose.yml up -d
+```

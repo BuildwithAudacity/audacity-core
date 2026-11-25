@@ -1,0 +1,101 @@
+# Task breakdown
+
+Ordered by dependency. Sizes: S (hours), M (a day or two), L (a week+). Everything below is **planned, not started**.
+
+## Phase 0 — Foundation (S–M)
+
+- [ ] P0.1 Install and pin toolchain: `stellar` CLI, Docker, Postgres client; add `rust-toolchain.toml`, `package.json` engines, `.nvmrc`.
+- [ ] P0.2 Verify OpenZeppelin Stellar Contracts version and vault module API against the pinned Soroban SDK; decide adapt-vs-own share math. **Blocks contract work.**
+- [ ] P0.3 Set up `infra/docker-compose.yml`: Postgres + Stellar Quickstart; env templates in `infra/env/`.
+- [ ] P0.4 Root tooling: pnpm workspace, TypeScript base config, lint/format, CI skeleton.
+- [ ] P0.5 Confirm D1 (FX risk), D3 (testnet asset) and D5 (multisig signers) in [DECISIONS.md](./DECISIONS.md). D2 (KYC provider) is deferred to the Phase 2 gate.
+
+**Exit:** contracts can be built locally and deployed to Quickstart; one `hello` transaction signs and submits.
+
+### Decision gate at start of Phase 0
+
+Confirm D1 (FX risk), D3 (testnet asset), D5 (multisig signers) and D6 (vault module) in [DECISIONS.md](./DECISIONS.md). D6 blocks P1a; D1 blocks the economics tests. Multi-pool capability is confirmed as in scope (option A in [MULTI-POOL-RATIONALE.md](./MULTI-POOL-RATIONALE.md)), and the reference model is upgraded to multi-pool before P1a begins.
+
+## Phase 1a — Contract foundations (M)
+
+- [ ] P1a.1 `shared`: amount math, i128 rounding, config types, error codes, event schema (P1.9 folded in here).
+- [ ] P1a.2 `tranche_vault`: SEP-41 token, allowlist, mint/burn restricted to pool.
+- [ ] P1a.3 `invoice_registry`: register/verify, global duplicate key, status, stats.
+- [ ] P1a.4 `pool_factory`: supported assets, wasm hashes, deploy pool + two vaults, pool list.
+- [ ] P1a.5 Unit tests for each of the above, including failure paths and cross-pool duplicate rejection.
+
+**Exit:** four foundational contracts build; registry and factory unit tests green; event schema fixed and consumed by the indexer work.
+
+## Phase 1b — Pool, epochs and accounting (L) — highest risk
+
+- [ ] P1b.1 `pool` state, config and roles: per-pool parameters, whitelist, pause, admin/ops/keeper separation.
+- [ ] P1b.2 Request queues: deposit/withdraw requests, cancellation, epoch-close settlement with partial fills and rollover.
+- [ ] P1b.3 Funding: eligibility, shipper approval, tenor, concentration cap, minimum junior ratio.
+- [ ] P1b.4 Waterfall, income accrual, late/default write-downs and recovery.
+- [ ] P1b.5 Property/invariant tests written alongside each of the above: values sum to pool value, no negative prices, min junior ratio, concentration, pause semantics.
+- [ ] P1b.6 Scenario tests against the upgraded reference model: full cycle, two pools, late, default > junior, recovery. Contract snapshots and events must match the model exactly.
+
+**Exit:** all invariants hold under randomized tests; contract test suite green; wasm builds reproducible; contract outputs match the reference model on every scenario.
+
+### Audit engagement (starts here, completes in Phase 4)
+
+Engage the external auditor once P1b stabilises, not at the end of Phase 4. Findings are fixed during P2/P3 so the audit cannot become a terminal blocker. Phase 4 still owns the final audit-completion gate.
+
+### Decision gate at start of Phase 2
+
+Confirm D2 (KYC provider). The API can be built behind a provider adapter, but the webhook shape and app integration cannot be finalised until this is chosen.
+
+### Visible demo checkpoint
+
+Land `apps/public` against P2 read models and show the track record from real indexed data. This is the first externally demonstrable milestone.
+
+## Phase 2 — Offchain core (M–L)
+
+- [ ] P2.1 Postgres schema + migrations matching [ARCHITECTURE.md](./ARCHITECTURE.md) §5.
+- [ ] P2.2 `indexer`: RPC event ingestion, typed decoders, idempotent projection, `rebuild` command.
+- [ ] P2.3 `api`: read endpoints, KYC webhook, document store with SHA-256, unsigned XDR builders, signed-XDR submit.
+- [ ] P2.4 `keeper`: late/default detection, TTL extension, ops alerts.
+- [ ] P2.5 AuthZ: admin/ops/keeper separation; no signing keys in backend.
+- [ ] P2.6 Replay test: rebuild DB from events and compare to direct contract state.
+- [ ] P2.7 Fix audit findings raised on the P1b contracts (audit was engaged at the P1b exit).
+
+**Exit:** a full testnet cycle is visible through the API with no manual DB edits; audit findings from the first pass are closed.
+
+## Phase 3 — Apps (M)
+
+- [ ] P3.1 `packages/shared`, `packages/sdk`, `packages/ui`; wallet-kit integration.
+- [ ] P3.2 `apps/admin`: whitelist batch, verify invoices, rates, repayments, epochs, params, alerts.
+- [ ] P3.3 `apps/originator`: KYC, upload/register, fund, status.
+- [ ] P3.4 `apps/investor`: KYC, whitelist status, deposit/withdraw, position and share price.
+- [ ] P3.5 `apps/public`: track record from indexed data, no login.
+- [ ] P3.6 E2E tests with a mocked wallet against testnet fixtures.
+- [ ] P3.7 Close remaining audit findings surfaced during P2/P3.
+
+**Exit:** all eight core flows are operable through the apps; public track-record checkpoint is live.
+
+## Phase 4 — Acceptance and mainnet readiness (M)
+
+- [ ] P4.1 Independent spreadsheet model of tranche values and waterfall.
+- [ ] P4.2 Recorded testnet dry run covering all nine acceptance criteria in [PRD](./PRD.md).
+- [ ] P4.3 Compare onchain values to spreadsheet; investigate any drift.
+- [ ] P4.4 Monitoring/alerts: failed transactions, late invoices, keeper failures.
+- [ ] P4.5 Mainnet-readiness checklist: config externalized, upgrade path + storage migration tested, keys stored outside dev laptops, external audit **closed** (engagement started after P1b).
+
+**Exit:** MVP accepted per PRD; mainnet is config change + audit, not a rewrite.
+
+## Suggested first slice (to make progress visible early)
+
+P0.1 → P0.2 → reference-model multi-pool upgrade → P1a.1–4 → P1b.1–4 (fund/repay/epoch subset) → P1b.5–6 → audit engagement → P2.2 + P2.3 (read-only) → P3.5 public page checkpoint.
+
+This produces a working, testable accounting core, an early audit, and a public track-record view before KYC, multisig and full app UX are in place.
+
+## Dependency notes
+
+- P1a depends on the Phase 0 decision gate (D6 blocks the vault work; the multi-pool model upgrade must be complete).
+- P1b depends on P0.2 and all of P1a.
+- The audit is engaged at the P1b exit; findings are fixed in P2.7 and P3.7, with final closure in P4.5.
+- P2.2 depends on the event schema fixed in P1a.1.
+- P2.3 tx builders depend on the P1a/P1b function signatures.
+- P2 gate: D2 must be chosen before the KYC webhook is finalised.
+- P3 apps depend on P2.3 endpoints; the public page checkpoint needs only the P2 read models.
+- P4.2 depends on everything before it.

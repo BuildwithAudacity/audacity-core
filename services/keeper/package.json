@@ -1,0 +1,16 @@
+{
+  "name": "@audacity/keeper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "echo 'not implemented'",
+    "build": "tsc -p tsconfig.json",
+    "test": "echo 'not implemented'",
+    "lint": "echo 'not implemented'"
+  },
+  "dependencies": {
+    "@audacity/shared": "workspace:*",
+    "@audacity/sdk": "workspace:*"
+  }
+}

@@ -1,0 +1,5 @@
+# Pin the toolchain in P0.1 once the Soroban SDK version is chosen.
+[toolchain]
+channel = "1.93.0"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32v1-none"]

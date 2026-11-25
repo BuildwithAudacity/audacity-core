@@ -1,0 +1,22 @@
+# Local development only. Image versions are pinned in P0.3.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: audacity
+      POSTGRES_PASSWORD: audacity
+      POSTGRES_DB: audacity
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  stellar:
+    # TODO(P0.3): pin image and confirm Quickstart flags for the pinned protocol.
+    image: stellar/quickstart:latest
+    command: --local --enable-soroban
+    ports:
+      - '8000:8000'
+
+volumes:
+  pgdata:

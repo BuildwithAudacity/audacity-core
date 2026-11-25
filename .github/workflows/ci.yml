@@ -1,0 +1,27 @@
+# Skeleton. Wiring jobs is part of P0.4; no implementation yet.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # TODO(P0.4): install pinned Rust + stellar CLI
+      - run: cargo fmt --all -- --check
+        working-directory: contracts
+      - run: cargo test
+        working-directory: contracts
+
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # TODO(P0.4): setup pnpm + Node from .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build

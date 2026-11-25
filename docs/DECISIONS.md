@@ -1,0 +1,21 @@
+# Open decisions
+
+Questions the PRD leaves open, with a proposed default. Confirm or override before implementation starts.
+
+| ID | Decision | Status | Proposed default | Impact if changed |
+| --- | --- | --- | --- | --- |
+| D1 | Who carries FX risk when naira weakens between funding and repayment? PRD calls this "a business decision still open". | **Blocking for economics tests** | Keep PRD waterfall as written: shortfall eats seller holdback first, then fees, then income, then principal. Document it explicitly to sellers. | Changes waterfall order and scenario tests; contract `post_repayment` logic. |
+| D2 | KYC provider (Smile ID, Sumsub, other) | Blocking for P2.3 | Pick one with a webhook and SDK usable from Next.js; abstract behind `packages/shared/src/kyc`. | API webhook shape and app integration. |
+| D3 | Testnet pool asset | Blocking for P0.5 | Mock USDT issued by us on testnet, 7 decimals; second test asset for the two-pool acceptance criterion. | Contract config tests and deploy scripts. |
+| D4 | Mainnet asset | Deferred to mainnet | USDT0 on Stellar, address/decimals from config. | Config only, by design. |
+| D5 | Admin multisig signers (2-of-3 testnet) | Blocking for deployments | 3 keys held outside dev laptops; threshold 2 on testnet, revisit before mainnet. | Deployment scripts and role setup. |
+| D6 | OpenZeppelin Stellar vault module vs custom share math | Blocking for P1 | Try the module; if the ERC-7540-style request queue cannot be layered on it, own the math in `shared`. | Contract structure and test surface. |
+| D7 | Local chain for development | Open | Stellar Quickstart in Docker, pinned image; testnet for acceptance. | `infra/docker-compose.yml`. |
+| D8 | Document store | Open | S3-compatible private bucket, encrypted at rest, SHA-256 returned to API. | API storage adapter. |
+| D9 | Keeper cadence | Open | Daily, with an on-demand ops trigger; TTL top-up for open invoices. | Operational runbook and alerting. |
+| D10 | Repo/history | Done | Single monorepo, pnpm + Rust workspace, one git repository. | — |
+| D11 | Multi-pool capability in the reference model | **Decided: A** | Upgrade the model before Phase 1 to represent a shared registry, a factory, per-pool config/assets and originator isolation. Rationale in [MULTI-POOL-RATIONALE.md](./MULTI-POOL-RATIONALE.md). | Without it, factory/isolation/cross-pool duplicate detection can only be tested in contract unit tests and the P4.2 dry run. |
+| D12 | Audit engagement timing | **Decided** | Engage after P1b stabilises, not at the end of Phase 4; close findings in P2.7/P3.7 and finalise in P4.5. | Reduces the risk of the audit becoming a terminal blocker. |
+| D13 | Phase 1 structure | **Decided** | Split into P1a (foundations) and P1b (pool/epochs/accounting), with property tests interleaved. | Smaller reviewable chunks; earlier detection of accounting drift. |
+
+Record decisions here as they are made; link the commit or discussion that closed them.

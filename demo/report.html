@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audacity reference model — demo validation</title>
+<style>
+  :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; background: #f9fafb; }
+  body { max-width: 1200px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 21px; margin: 36px 0 6px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+  h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: #4b5563; margin: 24px 0 8px; }
+  p.desc { color: #4b5563; margin: 0 0 16px; }
+  .subtitle { color: #6b7280; margin: 0 0 24px; }
+  .notice { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px 16px; color: #92400e; font-size: 14px; margin-bottom: 24px; }
+  nav a { display: inline-block; margin: 0 12px 12px 0; color: #2563eb; font-size: 14px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 20px; min-width: 150px; display: flex; flex-direction: column; }
+  .card .num { font-size: 26px; font-weight: 650; }
+  .card span:last-child { font-size: 12px; color: #6b7280; }
+  .card.good .num { color: #059669; } .card.bad .num { color: #dc2626; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
+  th { background: #f3f4f6; color: #374151; font-weight: 600; position: sticky; top: 0; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  td.label { color: #374151; font-weight: 550; white-space: nowrap; }
+  .scroll { overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+  .scroll.max { max-height: 340px; overflow-y: auto; }
+  ul.checks { list-style: none; padding: 0; margin: 0 0 8px; font-size: 13px; }
+  ul.checks li { padding: 4px 0 4px 20px; position: relative; }
+  ul.checks li::before { content: "●"; position: absolute; left: 0; }
+  ul.checks li.ok::before { color: #059669; } ul.checks li.fail::before { color: #dc2626; }
+  .muted, .unit { color: #9ca3af; font-weight: 400; font-size: 12px; }
+  .chart { width: 100%; min-width: 640px; display: block; }
+  .legend { color: #4b5563; font-size: 13px; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style></head><body>
+  <h1>Audacity Receivables — reference model</h1>
+  <p class="subtitle">Demo validation for the pool accounting, before any Soroban contract code exists.</p>
+  <div class="notice"><strong>This is a model, not a chain.</strong> It runs deterministically in Node from the PRD rules. Use it to validate the economics and the waterfall; the Soroban contracts are the oracle's future implementation, verified against these same invariants.</div>
+  <nav><a href="#full-cycle">Full cycle</a><a href="#fx-shortfall">FX shortfall</a><a href="#guardrails">Guardrails</a><a href="#stress">Invariant stress run</a><a href="#multi-pool">Multi-pool</a></nav>
+  <div class="cards">
+    <div class="card"><span class="num">5</span><span>scenarios</span></div>
+    <div class="card good"><span class="num">23</span><span>invariant checks passed</span></div>
+    <div class="card "><span class="num">0</span><span>failed</span></div>
+    <div class="card"><span class="num">10</span><span>epoch snapshots</span></div>
+  </div>
+  <h2>Value over epochs <span class="unit">full-cycle scenario</span></h2>
+    <div class="scroll"><svg viewBox="0 0 900 240" class="chart" role="img" aria-label="Pool, senior and junior value over epochs">
+      <line x1="36" y1="204" x2="864" y2="204" stroke="#d1d5db"/>
+      <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="36.0,37.0 450.0,36.0 864.0,71.0"/><polyline fill="none" stroke="#059669" stroke-width="2.5" points="36.0,71.0 450.0,70.0 864.0,85.0"/><polyline fill="none" stroke="#d97706" stroke-width="2.5" points="36.0,171.0 450.0,171.0 864.0,190.0"/>
+      <text x="36" y="232" font-size="11" text-anchor="middle" fill="#6b7280">ep1/d0</text><text x="450" y="232" font-size="11" text-anchor="middle" fill="#6b7280">ep2/d30</text><text x="864" y="232" font-size="11" text-anchor="middle" fill="#6b7280">ep3/d150</text>
+    </svg></div>
+    <p class="legend"><span style="color:#2563eb">■</span> pool value &nbsp; <span style="color:#059669">■</span> senior &nbsp; <span style="color:#d97706">■</span> junior</p>
+  <section id="full-cycle">
+        <h2>1. Full cycle</h2>
+        <p class="desc">Two-pool-config style setup, 5 invoices across 3 shippers, one late, one default, recovery and withdrawal.</p>
+        <h3>Invariant checks</h3><ul class="checks"><li class="ok"><strong>after initial settlement</strong>: all invariants hold</li><li class="ok"><strong>after funding</strong>: all invariants hold</li><li class="ok"><strong>after epoch 1</strong>: all invariants hold</li><li class="ok"><strong>after repayments</strong>: all invariants hold</li><li class="ok"><strong>after default</strong>: all invariants hold</li><li class="ok"><strong>after recovery</strong>: all invariants hold</li><li class="ok"><strong>after epoch 2</strong>: all invariants hold</li></ul>
+        <h3>Steps</h3><table><thead><tr><th>Action</th><th>Result</th></tr></thead><tbody><tr><td class="label">Epoch 0 — liquidity settled</td><td>senior 800000 / junior 200000</td></tr><tr><td class="label">Duplicate registration</td><td>REJECTED: Error: duplicate invoice (any pool)</td></tr><tr><td class="label">Rule-breaking invoice funding (unapproved shipper)</td><td>REJECTED: Error: invoice must be Verified</td></tr><tr><td class="label">Rule-breaking invoice rejected</td><td>status = Rejected</td></tr><tr><td class="label">5 invoices funded</td><td>cash left 575000 USDT</td></tr><tr><td class="label">Epoch 1 closed (day 30)</td><td>pool value 1004191.7808217</td></tr><tr><td class="label">4 repayments posted at original FX</td><td>cash 909769.5890409 USDT</td></tr><tr><td class="label">Keeper at day 61</td><td>invoice 5 marked Late; new funding would be blocked</td></tr><tr><td class="label">Funding while late threshold reached</td><td>566666666666</td></tr><tr><td class="label">Keeper at day 121</td><td>invoice 5 marked Defaulted, written down against junior</td></tr><tr><td class="label">Partial recovery posted</td><td>46750 USDT back through the waterfall</td></tr><tr><td class="label">Epoch 2 closed (day 150)</td><td>withdrawal settled, senior price 1.0165059</td></tr></tbody></table>
+        <h3>Epoch snapshots <span class="unit">USDT, 7dp</span></h3>
+    <div class="scroll"><table><thead><tr><th>Epoch / day</th><th>Pool value</th><th>Cash</th><th>Advances out</th><th>Accrued income</th><th>Senior</th><th>Junior</th><th>Senior px</th><th>Junior px</th></tr></thead><tbody><tr>
+        <td>1 / 0</td>
+        <td class="n">1000000</td>
+        <td class="n">1000000</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        <td class="n">800000</td>
+        <td class="n">200000</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+      </tr><tr>
+        <td>2 / 30</td>
+        <td class="n">1004191.7808217</td>
+        <td class="n">575000</td>
+        <td class="n">425000</td>
+        <td class="n">4191.7808217</td>
+        <td class="n">806575.3424657</td>
+        <td class="n">197616.438356</td>
+        <td class="n">1.0082191</td>
+        <td class="n">0.9880821</td>
+      </tr><tr>
+        <td>3 / 150</td>
+        <td class="n">798202.3323743</td>
+        <td class="n">798202.3323743</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        <td class="n">711554.1388421</td>
+        <td class="n">86648.1935322</td>
+        <td class="n">1.0165059</td>
+        <td class="n">0.4332409</td>
+      </tr></tbody></table></div>
+        <h3>Invoices</h3><div class="scroll"><table><thead><tr><th>ID</th><th>Shipper</th><th>Number</th><th>Status</th><th>Face</th><th>Advance</th><th>Principal repaid</th><th>Holdback</th><th>Write-down</th></tr></thead><tbody><tr>
+        <td>1</td><td>SHIP-A</td><td>TRK-001</td><td>Repaid</td>
+        <td class="n">100000</td><td class="n">85000</td>
+        <td class="n">85000</td><td class="n">12661.6438357</td>
+        <td class="n">0</td>
+      </tr><tr>
+        <td>2</td><td>SHIP-B</td><td>TRK-002</td><td>Repaid</td>
+        <td class="n">80000</td><td class="n">68000</td>
+        <td class="n">68000</td><td class="n">10129.3150685</td>
+        <td class="n">0</td>
+      </tr><tr>
+        <td>3</td><td>SHIP-C</td><td>TRK-003</td><td>Repaid</td>
+        <td class="n">120000</td><td class="n">102000</td>
+        <td class="n">102000</td><td class="n">15193.9726028</td>
+        <td class="n">0</td>
+      </tr><tr>
+        <td>4</td><td>SHIP-A</td><td>TRK-004</td><td>Repaid</td>
+        <td class="n">90000</td><td class="n">76500</td>
+        <td class="n">76500</td><td class="n">11395.4794521</td>
+        <td class="n">0</td>
+      </tr><tr>
+        <td>5</td><td>SHIP-B</td><td>TRK-005</td><td>Defaulted</td>
+        <td class="n">110000</td><td class="n">93500</td>
+        <td class="n">46750</td><td class="n">0</td>
+        <td class="n">94422.1917808</td>
+      </tr><tr>
+        <td>6</td><td>SHIP-UNKNOWN</td><td>TRK-006</td><td>Rejected</td>
+        <td class="n">0</td><td class="n">0</td>
+        <td class="n">0</td><td class="n">0</td>
+        <td class="n">0</td>
+      </tr><tr>
+        <td>7</td><td>SHIP-C</td><td>TRK-007</td><td>Defaulted</td>
+        <td class="n">66666.6666666</td><td class="n">56666.6666666</td>
+        <td class="n">0</td><td class="n">0</td>
+        <td class="n">57225.5707761</td>
+      </tr></tbody></table></div>
+        <h3>Event log</h3><div class="scroll max"><table><thead><tr><th>Day</th><th>Event</th><th>Detail</th></tr></thead><tbody><tr><td>0</td><td class="label">whitelist</td><td>3 wallet(s) allowlisted</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>junior 2000000000000 from SPV-AudaCity</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>senior 8000000000000 from INV-1</td></tr><tr><td>0</td><td class="label">senior_yield</td><td>accrued 0</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>junior 2000000000000 -&gt; 2000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>senior 8000000000000 -&gt; 8000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">epoch_closed</td><td>epoch 1 at pool value 10000000000000</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 1 (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 1 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 2 (SHIP-B)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 2 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 3 (SHIP-C)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 3 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 4 (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 4 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 5 (SHIP-B)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 5 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 6 (SHIP-UNKNOWN)</td></tr><tr><td>0</td><td class="label">invoice_rejected</td><td>invoice 6</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 1: advance 850000000000 paid out</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 2: advance 680000000000 paid out</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 3: advance 1020000000000 paid out</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 4: advance 765000000000 paid out</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 5: advance 935000000000 paid out</td></tr><tr><td>30</td><td class="label">senior_yield</td><td>accrued 65753424657</td></tr><tr><td>30</td><td class="label">epoch_closed</td><td>epoch 2 at pool value 10041917808217</td></tr><tr><td>30</td><td class="label">repayment_posted</td><td>invoice 1: principal 850000000000, income 8383561643, fees 15000000000, holdback 126616438357 (bank-ref-1)</td></tr><tr><td>30</td><td class="label">repayment_posted</td><td>invoice 2: principal 680000000000, income 6706849315, fees 12000000000, holdback 101293150685 (bank-ref-2)</td></tr><tr><td>30</td><td class="label">repayment_posted</td><td>invoice 3: principal 1020000000000, income 10060273972, fees 18000000000, holdback 151939726028 (bank-ref-3)</td></tr><tr><td>30</td><td class="label">repayment_posted</td><td>invoice 4: principal 765000000000, income 7545205479, fees 13500000000, holdback 113954794521 (bank-ref-4)</td></tr><tr><td>61</td><td class="label">invoice_late</td><td>invoice 5 at 31 days past due by keeper</td></tr><tr><td>61</td><td class="label">ttl_extended</td><td>open invoice storage TTLs extended</td></tr><tr><td>61</td><td class="label">invoice_registered</td><td>invoice 7 (SHIP-C)</td></tr><tr><td>61</td><td class="label">invoice_verified</td><td>invoice 7 at 1500 NGN/USDT</td></tr><tr><td>61</td><td class="label">invoice_funded</td><td>invoice 7: advance 566666666666 paid out</td></tr><tr><td>121</td><td class="label">invoice_defaulted</td><td>invoice 5 written down by 944221917808 by keeper</td></tr><tr><td>121</td><td class="label">invoice_defaulted</td><td>invoice 7 written down by 572255707761 by keeper</td></tr><tr><td>121</td><td class="label">ttl_extended</td><td>open invoice storage TTLs extended</td></tr><tr><td>121</td><td class="label">recovery_posted</td><td>invoice 5: principal 467500000000, income 0, fees 0, holdback 0 (recovery-ref)</td></tr><tr><td>150</td><td class="label">withdraw_requested</td><td>senior 1000000000000 shares from INV-1</td></tr><tr><td>150</td><td class="label">senior_yield</td><td>accrued 66293863764</td></tr><tr><td>150</td><td class="label">withdraw_settled</td><td>senior 1000000000000 shares -&gt; 1016505900000 (partial fills roll over)</td></tr><tr><td>150</td><td class="label">epoch_closed</td><td>epoch 3 at pool value 7982023323743</td></tr></tbody></table></div>
+      </section>
+<section id="fx-shortfall">
+        <h2>2. FX shortfall</h2>
+        <p class="desc">Same invoice, two repayment FX rates. The worse rate must reduce the seller holdback before touching pool income or principal.</p>
+        <h3>Invariant checks</h3><ul class="checks"><li class="ok"><strong>invariants at 1500</strong>: all invariants hold</li><li class="ok"><strong>invariants at 1725</strong>: all invariants hold</li></ul>
+        <h3>Steps</h3><table><thead><tr><th>Action</th><th>Result</th></tr></thead><tbody><tr><td class="label">Repay at 1500 NGN/USDT</td><td>principal 85000, income 838.3561643, fees 1500, holdback 12661.6438357</td></tr><tr><td class="label">Repay at 1725 NGN/USDT</td><td>principal 85000, income 838.3561643, fees 1118.1655748, holdback 0</td></tr></tbody></table>
+        <h3>Epoch snapshots <span class="unit">USDT, 7dp</span></h3>
+    <div class="scroll"><table><thead><tr><th>Epoch / day</th><th>Pool value</th><th>Cash</th><th>Advances out</th><th>Accrued income</th><th>Senior</th><th>Junior</th><th>Senior px</th><th>Junior px</th></tr></thead><tbody><tr>
+        <td>1 / 30</td>
+        <td class="n">1000838.3561643</td>
+        <td class="n">1000838.3561643</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        <td class="n">800000</td>
+        <td class="n">200838.3561643</td>
+        <td class="n">1</td>
+        <td class="n">1.0041917</td>
+      </tr><tr>
+        <td>1 / 30</td>
+        <td class="n">1000838.3561643</td>
+        <td class="n">1000838.3561643</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        <td class="n">800000</td>
+        <td class="n">200838.3561643</td>
+        <td class="n">1</td>
+        <td class="n">1.0041917</td>
+      </tr></tbody></table></div>
+        <h3>Invoices</h3><div class="scroll"><table><thead><tr><th>ID</th><th>Shipper</th><th>Number</th><th>Status</th><th>Face</th><th>Advance</th><th>Principal repaid</th><th>Holdback</th><th>Write-down</th></tr></thead><tbody><tr>
+        <td>1</td><td>SHIP-A</td><td>FX-1500</td><td>Repaid</td>
+        <td class="n">100000</td><td class="n">85000</td>
+        <td class="n">85000</td><td class="n">12661.6438357</td>
+        <td class="n">0</td>
+      </tr><tr>
+        <td>1</td><td>SHIP-A</td><td>FX-1725</td><td>Repaid</td>
+        <td class="n">100000</td><td class="n">85000</td>
+        <td class="n">85000</td><td class="n">0</td>
+        <td class="n">0</td>
+      </tr></tbody></table></div>
+        
+      </section>
+<section id="guardrails">
+        <h2>3. Guardrails</h2>
+        <p class="desc">Allowlist, duplicate, role, pause, concentration and minimum-junior-ratio rules.</p>
+        <h3>Invariant checks</h3><ul class="checks"><li class="ok"><strong>after guardrail run</strong>: all invariants hold</li><li class="ok"><strong>thin junior pool still consistent</strong>: all invariants hold</li></ul>
+        <h3>Steps</h3><table><thead><tr><th>Action</th><th>Result</th></tr></thead><tbody><tr><td class="label">Non-whitelisted deposit</td><td>REJECTED: Error: wallet is not whitelisted</td></tr><tr><td class="label">Duplicate invoice across any pool</td><td>REJECTED: Error: duplicate invoice (any pool)</td></tr><tr><td class="label">Ops trying to fund</td><td>REJECTED: Error: originator can only touch its own pool</td></tr><tr><td class="label">Unapproved shipper</td><td>REJECTED: Error: shipper not approved</td></tr><tr><td class="label">Tenor above max at pool level</td><td>REJECTED: Error: tenor outside hard limits</td></tr><tr><td class="label">Deposit while paused</td><td>REJECTED: Error: deposits halted while paused</td></tr><tr><td class="label">Funding while paused</td><td>REJECTED: Error: funding halted while paused</td></tr><tr><td class="label">Repayment during pause</td><td>accepted, cash 1000000</td></tr><tr><td class="label">Withdrawal while paused</td><td>3</td></tr><tr><td class="label">Withdrawal during pause</td><td>accepted (free cash never blocked)</td></tr><tr><td class="label">Funding with junior below 15% minimum</td><td>REJECTED: Error: funding blocked: junior below minimum ratio</td></tr></tbody></table>
+        <h3>Epoch snapshots</h3><p class="muted">No epoch snapshots in this scenario.</p>
+        
+        <h3>Event log</h3><div class="scroll max"><table><thead><tr><th>Day</th><th>Event</th><th>Detail</th></tr></thead><tbody><tr><td>0</td><td class="label">whitelist</td><td>2 wallet(s) allowlisted</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>senior 6000000000000 from INV-1</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>junior 4000000000000 from SPV-AudaCity</td></tr><tr><td>0</td><td class="label">senior_yield</td><td>accrued 0</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>senior 6000000000000 -&gt; 6000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>junior 4000000000000 -&gt; 4000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">epoch_closed</td><td>epoch 1 at pool value 10000000000000</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 1 (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 1 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 2 (SHIP-Z)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 2 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 1: advance 850000000000 paid out</td></tr><tr><td>0</td><td class="label">paused</td><td>funding and deposits halted</td></tr><tr><td>0</td><td class="label">repayment_posted</td><td>invoice 1: principal 850000000000, income 0, fees 15000000000, holdback 135000000000 (paid-while-paused)</td></tr><tr><td>0</td><td class="label">withdraw_requested</td><td>senior 10000000000 shares from INV-1</td></tr><tr><td>0</td><td class="label">unpaused</td><td>funding and deposits halted</td></tr></tbody></table></div>
+      </section>
+<section id="stress">
+        <h2>4. Invariant stress run</h2>
+        <p class="desc">A deterministic sequence of fundings, repayments, epochs and withdrawals with invariants checked after every step.</p>
+        <h3>Invariant checks</h3><ul class="checks"><li class="ok"><strong>round 0</strong>: all invariants hold</li><li class="ok"><strong>round 1</strong>: all invariants hold</li><li class="ok"><strong>round 2</strong>: all invariants hold</li><li class="ok"><strong>round 3</strong>: all invariants hold</li><li class="ok"><strong>round 4</strong>: all invariants hold</li><li class="ok"><strong>round 5</strong>: all invariants hold</li><li class="ok"><strong>round 6</strong>: all invariants hold</li><li class="ok"><strong>round 7</strong>: all invariants hold</li></ul>
+        <h3>Steps</h3><table><thead><tr><th>Action</th><th>Result</th></tr></thead><tbody><tr><td class="label">Round 0: fund invoice 1</td><td>510000000000</td></tr><tr><td class="label">Round 0: epoch close</td><td>pool value 1000000</td></tr><tr><td class="label">Round 1: fund invoice 2</td><td>566666666666</td></tr><tr><td class="label">Round 2: fund invoice 3</td><td>623333333333</td></tr><tr><td class="label">Round 3: fund invoice 4</td><td>680000000000</td></tr><tr><td class="label">Round 3: epoch close</td><td>pool value 1001369.3150683</td></tr><tr><td class="label">Round 4: fund invoice 5</td><td>736666666666</td></tr><tr><td class="label">Round 5: fund invoice 6</td><td>793333333333</td></tr><tr><td class="label">Round 5: withdrawal requested</td><td>rolls over if free cash is short</td></tr><tr><td class="label">Round 6: partial repayment invoice 1</td><td>30000 USDT</td></tr><tr><td class="label">Round 6: epoch close</td><td>pool value 952222.1704792</td></tr><tr><td class="label">Round 7: partial repayment invoice 2</td><td>22222.2222222 USDT</td></tr></tbody></table>
+        <h3>Epoch snapshots <span class="unit">USDT, 7dp</span></h3>
+    <div class="scroll"><table><thead><tr><th>Epoch / day</th><th>Pool value</th><th>Cash</th><th>Advances out</th><th>Accrued income</th><th>Senior</th><th>Junior</th><th>Senior px</th><th>Junior px</th></tr></thead><tbody><tr>
+        <td>2 / 0</td>
+        <td class="n">1000000</td>
+        <td class="n">949000</td>
+        <td class="n">51000</td>
+        <td class="n">0</td>
+        <td class="n">705753.4246575</td>
+        <td class="n">294246.5753425</td>
+        <td class="n">1.0082191</td>
+        <td class="n">0.9808219</td>
+      </tr><tr>
+        <td>3 / 45</td>
+        <td class="n">1001369.3150683</td>
+        <td class="n">762000.0000001</td>
+        <td class="n">237999.9999999</td>
+        <td class="n">1369.3150683</td>
+        <td class="n">711554.1377368</td>
+        <td class="n">289815.1773315</td>
+        <td class="n">1.0165059</td>
+        <td class="n">0.9660505</td>
+      </tr><tr>
+        <td>4 / 90</td>
+        <td class="n">952222.1704792</td>
+        <td class="n">587756.9650002</td>
+        <td class="n">360999.9999998</td>
+        <td class="n">3465.2054792</td>
+        <td class="n">666159.4929099</td>
+        <td class="n">286062.6775693</td>
+        <td class="n">1.0248607</td>
+        <td class="n">0.9535422</td>
+      </tr></tbody></table></div>
+        
+        <h3>Event log</h3><div class="scroll max"><table><thead><tr><th>Day</th><th>Event</th><th>Detail</th></tr></thead><tbody><tr><td>0</td><td class="label">whitelist</td><td>3 wallet(s) allowlisted</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>junior 3000000000000 from SPV-AudaCity</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>senior 7000000000000 from INV-1</td></tr><tr><td>0</td><td class="label">senior_yield</td><td>accrued 0</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>junior 3000000000000 -&gt; 3000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>senior 7000000000000 -&gt; 7000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">epoch_closed</td><td>epoch 1 at pool value 10000000000000</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 1 (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 1 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 2 (SHIP-B)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 2 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 3 (SHIP-C)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 3 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 4 (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 4 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 5 (SHIP-B)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 5 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 6 (SHIP-C)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 6 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 1: advance 510000000000 paid out</td></tr><tr><td>0</td><td class="label">senior_yield</td><td>accrued 57534246575</td></tr><tr><td>0</td><td class="label">epoch_closed</td><td>epoch 2 at pool value 10000000000000</td></tr><tr><td>15</td><td class="label">invoice_funded</td><td>invoice 2: advance 566666666666 paid out</td></tr><tr><td>30</td><td class="label">invoice_funded</td><td>invoice 3: advance 623333333333 paid out</td></tr><tr><td>45</td><td class="label">invoice_funded</td><td>invoice 4: advance 680000000000 paid out</td></tr><tr><td>45</td><td class="label">senior_yield</td><td>accrued 58007130793</td></tr><tr><td>45</td><td class="label">epoch_closed</td><td>epoch 3 at pool value 10013693150683</td></tr><tr><td>60</td><td class="label">invoice_funded</td><td>invoice 5: advance 736666666666 paid out</td></tr><tr><td>75</td><td class="label">invoice_funded</td><td>invoice 6: advance 793333333333 paid out</td></tr><tr><td>75</td><td class="label">withdraw_requested</td><td>senior 500000000000 shares from INV-1</td></tr><tr><td>90</td><td class="label">repayment_posted</td><td>invoice 1: principal 300000000000, income 0, fees 0, holdback 0 (stress-6)</td></tr><tr><td>90</td><td class="label">senior_yield</td><td>accrued 58483901731</td></tr><tr><td>90</td><td class="label">withdraw_settled</td><td>senior 500000000000 shares -&gt; 512430350000 (partial fills roll over)</td></tr><tr><td>90</td><td class="label">epoch_closed</td><td>epoch 4 at pool value 9522221704792</td></tr><tr><td>105</td><td class="label">repayment_posted</td><td>invoice 2: principal 222222222222, income 0, fees 0, holdback 0 (stress-7)</td></tr></tbody></table></div>
+      </section>
+<section id="multi-pool">
+        <h2>5. Multi-pool</h2>
+        <p class="desc">Factory creates two pools in two assets with a shared registry: global duplicate detection, originator isolation and per-pool config.</p>
+        <h3>Invariant checks</h3><ul class="checks"><li class="ok"><strong>pool A after creation</strong>: all invariants hold</li><li class="ok"><strong>pool B after creation</strong>: all invariants hold</li><li class="ok"><strong>pool A after funding</strong>: all invariants hold</li><li class="ok"><strong>pool B after funding</strong>: all invariants hold</li></ul>
+        <h3>Steps</h3><table><thead><tr><th>Action</th><th>Result</th></tr></thead><tbody><tr><td class="label">Admin supports two assets</td><td>mockUSDT, mockUSDT-2</td></tr><tr><td class="label">Non-admin creating a pool</td><td>REJECTED: Error: only admin multisig can manage pools</td></tr><tr><td class="label">Creating a pool with an unsupported asset</td><td>REJECTED: Error: pool asset is not supported</td></tr><tr><td class="label">Two pools created</td><td>pool A: mockUSDT / SPV-AudaCity; pool B: mockUSDT-2 / SPV-Vendorcredit</td></tr><tr><td class="label">Asset removed from supported list</td><td>existing pool B keeps running</td></tr><tr><td class="label">New pool with a removed asset</td><td>REJECTED: Error: pool asset is not supported</td></tr><tr><td class="label">Pool A epoch 0 settled</td><td>pool value 1000000, advance rate 85%</td></tr><tr><td class="label">Pool B epoch 0 settled</td><td>pool value 1000000, advance rate 80%</td></tr><tr><td class="label">Same invoice key registered in pool B</td><td>REJECTED: Error: duplicate invoice (any pool)</td></tr><tr><td class="label">Pool B trying to fund pool A invoice</td><td>REJECTED: Error: invoice 1 belongs to another pool</td></tr><tr><td class="label">Pool A trying to fund pool B invoice</td><td>REJECTED: Error: invoice 2 belongs to another pool</td></tr><tr><td class="label">Each originator funded only its own invoice</td><td>A: 85000, B: 64000</td></tr><tr><td class="label">Track record scoped by originator</td><td>A funded 1, amount 85000</td></tr></tbody></table>
+        <h3>Epoch snapshots <span class="unit">USDT, 7dp</span></h3>
+    <div class="scroll"><table><thead><tr><th>Epoch / day</th><th>Pool value</th><th>Cash</th><th>Advances out</th><th>Accrued income</th><th>Senior</th><th>Junior</th><th>Senior px</th><th>Junior px</th></tr></thead><tbody><tr>
+        <td>1 / 0</td>
+        <td class="n">1000000</td>
+        <td class="n">1000000</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        <td class="n">800000</td>
+        <td class="n">200000</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+      </tr><tr>
+        <td>1 / 0</td>
+        <td class="n">1000000</td>
+        <td class="n">1000000</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        <td class="n">800000</td>
+        <td class="n">200000</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+      </tr></tbody></table></div>
+        <h3>Invoices</h3><div class="scroll"><table><thead><tr><th>ID</th><th>Shipper</th><th>Number</th><th>Status</th><th>Face</th><th>Advance</th><th>Principal repaid</th><th>Holdback</th><th>Write-down</th></tr></thead><tbody><tr>
+        <td>1</td><td>SHIP-A</td><td>TRK-001</td><td>Funded</td>
+        <td class="n">100000</td><td class="n">85000</td>
+        <td class="n">0</td><td class="n">0</td>
+        <td class="n">0</td>
+      </tr><tr>
+        <td>2</td><td>SHIP-A</td><td>TRK-002</td><td>Funded</td>
+        <td class="n">80000</td><td class="n">64000</td>
+        <td class="n">0</td><td class="n">0</td>
+        <td class="n">0</td>
+      </tr></tbody></table></div>
+        <h3>Event log</h3><div class="scroll max"><table><thead><tr><th>Day</th><th>Event</th><th>Detail</th></tr></thead><tbody><tr><td>0</td><td class="label">asset_added</td><td>mockUSDT</td></tr><tr><td>0</td><td class="label">asset_added</td><td>mockUSDT-2</td></tr><tr><td>0</td><td class="label">pool_created</td><td>freight-pool-i (mockUSDT, SPV-AudaCity)</td></tr><tr><td>0</td><td class="label">pool_created</td><td>freight-pool-ii (mockUSDT-2, SPV-Vendorcredit)</td></tr><tr><td>0</td><td class="label">asset_removed</td><td>mockUSDT-2 (new pools only)</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 1 in pool freight-pool-i (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 2 in pool freight-pool-ii (SHIP-A)</td></tr><tr><td>0</td><td class="label">whitelist</td><td>2 wallet(s) allowlisted</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>junior 2000000000000 from SPV-AudaCity</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>senior 8000000000000 from INV-1</td></tr><tr><td>0</td><td class="label">senior_yield</td><td>accrued 0</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>junior 2000000000000 -&gt; 2000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>senior 8000000000000 -&gt; 8000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">epoch_closed</td><td>epoch 1 at pool value 10000000000000</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 1 (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 1 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 1: advance 850000000000 paid out</td></tr><tr><td>0</td><td class="label">whitelist</td><td>2 wallet(s) allowlisted</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>junior 2000000000000 from SPV-Vendorcredit</td></tr><tr><td>0</td><td class="label">deposit_requested</td><td>senior 8000000000000 from INV-1</td></tr><tr><td>0</td><td class="label">senior_yield</td><td>accrued 0</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>junior 2000000000000 -&gt; 2000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">deposit_settled</td><td>senior 8000000000000 -&gt; 8000000000000 shares at 10000000</td></tr><tr><td>0</td><td class="label">epoch_closed</td><td>epoch 1 at pool value 10000000000000</td></tr><tr><td>0</td><td class="label">invoice_registered</td><td>invoice 2 (SHIP-A)</td></tr><tr><td>0</td><td class="label">invoice_verified</td><td>invoice 2 at 1500 NGN/USDT</td></tr><tr><td>0</td><td class="label">invoice_funded</td><td>invoice 2: advance 640000000000 paid out</td></tr></tbody></table></div>
+      </section>
+  <h2>Model rules</h2>
+  <table><tbody>
+    <tr><td class="label">Amounts</td><td>bigint smallest units, 7 decimals; round in the pool's favour</td></tr>
+    <tr><td class="label">Advance</td><td><code>A = F × advance rate</code>, rounded down</td></tr>
+    <tr><td class="label">Discount</td><td><code>D = A × discount rate × days / 365</code>, accrued over the tenor</td></tr>
+    <tr><td class="label">Waterfall</td><td>principal → income → servicing fee → protocol fee → seller holdback</td></tr>
+    <tr><td class="label">Pool value</td><td>cash + outstanding advances + accrued income</td></tr>
+    <tr><td class="label">Tranches</td><td>junior = pool value − senior; senior capped at pool value; junior takes first loss</td></tr>
+    <tr><td class="label">Epoch close</td><td>accrue → write-downs → senior yield → price → settle deposits → settle withdrawals oldest-first</td></tr>
+    <tr><td class="label">Invariants</td><td>tranche values sum to pool value; no negative prices or supplies; cash and escrow non-negative; repaid amounts never exceed accrued obligations</td></tr>
+  </tbody></table>
+</body></html>
