@@ -129,6 +129,17 @@ Note: the registry was deployed with the deployer as a placeholder `factory` arg
 5. Apply migrations and start indexer, API and keeper.
 6. Seed KYC for the demo wallets through `POST /kyc/webhook` with `{"wallet":"G...","status":"approved"}`.
 
+### Step 5 status — done
+
+`infra/env/testnet.env` holds the public config. The API, indexer and keeper were restarted with it; the four apps still talk to the API on `localhost:3001` and need no rebuild. KYC was seeded for both investors, the originator and ops via the webhook with `x-webhook-secret: demo-secret`.
+
+Two indexer bugs were found and fixed while replaying testnet:
+
+- SDK v17 returns `topic` (singular) with class-style ScVals (`{type:'scvAddress', address:{…}}`), not base64 `topics`; the decoder now handles both shapes and uses `toJSON()` for addresses.
+- `getEvents` paginates by **cursor**, not by ledger increments. `rebuild` now follows the cursor; ledger stepping silently skipped events behind busy ledgers.
+
+The index now contains both deployed pools from real testnet events, and the public page renders them. Invoices and epochs are empty until the dry run executes onchain flows.
+
 ## 6. Run and record the dry run
 
 Follow `scripts/dry-run.sh`, capture tx hashes and ledger ranges, then:

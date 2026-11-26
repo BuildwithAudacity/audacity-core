@@ -17,6 +17,18 @@ const base = `http://127.0.0.1:${address.port}`;
 
 test('API serves reads, KYC webhook and document hashes', async () => {
   await db.query('TRUNCATE kyc_records, documents RESTART IDENTITY CASCADE');
+  await db.query(
+    `INSERT INTO pools (address, config_json, asset, originator, created_at)
+     VALUES ('CPOOL', '{}', 'CASSET', 'SPV', 0) ON CONFLICT (address) DO NOTHING`,
+  );
+  await db.query(
+    `INSERT INTO invoices (id, pool, originator, seller_ref, shipper_id, invoice_number,
+       face_value_local, fx_rate, face_value, issue_date, due_date, doc_hash, status,
+       advance, repaid, updated_at)
+     VALUES (1, 'CPOOL', 'SPV', 'Trucki', 'SHIP-A', 'TRK-001', 150000000, 1500,
+       1000000000000, 1700000000, 1702592000, 'hash-1', 'Funded', 85000000000, 0, 0)
+     ON CONFLICT (id) DO NOTHING`,
+  );
 
   const health = await fetch(`${base}/health`).then((r) => r.json()) as any;
   assert.equal(health.status, 'ok');

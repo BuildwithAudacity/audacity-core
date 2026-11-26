@@ -34,6 +34,10 @@ The webhook accepts a provider-neutral shape: `{ wallet, status, providerRef?, e
 - `services/keeper/test/keeper.test.ts` — late/default thresholds.
 - Live smoke: `node services/indexer/src/main.ts once` ingested 8 events from the local chain.
 
+## Testnet wiring
+
+`infra/env/testnet.env` points the API, indexer and keeper at Stellar testnet. The indexer has replayed testnet events into Postgres and the public page shows the two deployed pools. KYC statuses for the demo wallets were seeded through the provider-neutral webhook. Invoices and epoch rows appear once the dry run executes onchain flows.
+
 ## Known gaps
 
 - Live replay has not yet been compared field-by-field with direct contract state.

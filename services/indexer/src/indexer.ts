@@ -21,37 +21,57 @@ export async function lastLedger(db: Queryable): Promise<number> {
   return Number(rows[0]?.ledger ?? 0);
 }
 
+type PageParams = { startLedger?: number; cursor?: string; limit?: number };
+
+export async function ingestPage(
+  db: Queryable,
+  rpcUrl: string,
+  params: PageParams,
+): Promise<{ count: number; cursor?: string; latestLedger: number }> {
+  const server = new rpc.Server(rpcUrl, { allowHttp: true });
+  const request = params.cursor
+    ? { filters: [], cursor: params.cursor, limit: params.limit ?? 200 }
+    : { filters: [], startLedger: params.startLedger ?? 1, limit: params.limit ?? 200 };
+  const response = await server.getEvents(request as any);
+  const events = (response as any).events ?? [];
+  for (const raw of events) {
+    const decoded: JsonEvent = decode({
+      contractId: raw.contractId,
+      topic: raw.topic ?? raw.topics ?? [],
+      value: raw.value,
+      ledger: Number(raw.ledger ?? params.startLedger ?? 0),
+      txHash: raw.txHash ?? '',
+    });
+    await applyDecodedEvent(db, decoded);
+  }
+  return {
+    count: events.length,
+    cursor: (response as any).cursor,
+    latestLedger: Number((response as any).latestLedger ?? 0),
+  };
+}
+
 export async function ingestRange(
   db: Queryable,
   rpcUrl: string,
   startLedger: number,
   limit = 200,
 ): Promise<number> {
-  const server = new rpc.Server(rpcUrl, { allowHttp: true });
-  const response = await server.getEvents({ startLedger, limit, filters: [] });
-  const events = (response as any).events ?? [];
-  for (const raw of events) {
-    const decoded: JsonEvent = decode({
-      contractId: raw.contractId,
-      topics: raw.topics ?? [],
-      value: raw.value,
-      ledger: Number(raw.ledger ?? startLedger),
-      txHash: raw.txHash ?? '',
-    });
-    await applyDecodedEvent(db, decoded);
-  }
-  return events.length;
+  const page = await ingestPage(db, rpcUrl, { startLedger, limit });
+  return page.count;
 }
 
 export async function rebuild(db: Queryable, rpcUrl: string): Promise<void> {
   await clearProjections(db);
-  const server = new rpc.Server(rpcUrl, { allowHttp: true });
-  const latest = await server.getLatestLedger();
-  let cursor = 1;
-  const end = Number((latest as any).sequence ?? (latest as any).latestLedger ?? 1);
-  while (cursor <= end) {
-    await ingestRange(db, rpcUrl, cursor, 200);
-    cursor += 200;
+  let cursor: string | undefined;
+  let pages = 0;
+  const startLedger = Number(process.env.INDEXER_START_LEDGER ?? 1);
+  for (;;) {
+    const page = await ingestPage(db, rpcUrl, cursor ? { cursor, limit: 200 } : { startLedger, limit: 200 });
+    pages++;
+    if (page.count === 0 || pages > 1000) break;
+    cursor = page.cursor;
+    if (!cursor) break;
   }
 }
 

@@ -24,8 +24,11 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
   const t = ev.topics;
   const v = ev.value as Record<string, unknown> | string | null;
   const obj = v && typeof v === 'object' ? v : {};
+  const name = ev.name
+    .replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())
+    .replace(/^([a-z])/, (c) => c.toUpperCase());
 
-  switch (ev.name) {
+  switch (name) {
     case 'PoolCreated': {
       const pool = str(t[1] ?? obj.pool);
       const asset = str(t[2] ?? obj.asset);
