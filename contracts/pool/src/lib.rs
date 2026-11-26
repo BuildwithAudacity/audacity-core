@@ -901,10 +901,15 @@ mod test {
     #[contractimpl]
     impl MockRegistry {
         pub fn seed(e: Env, record: InvoiceRecord) {
-            e.storage().persistent().set(&symbol_short!("rec"), &record);
+            e.storage()
+                .persistent()
+                .set(&(symbol_short!("rec"), record.id), &record);
         }
-        pub fn get_invoice(e: Env, _id: u64) -> InvoiceRecord {
-            e.storage().persistent().get(&symbol_short!("rec")).unwrap()
+        pub fn get_invoice(e: Env, id: u64) -> InvoiceRecord {
+            e.storage()
+                .persistent()
+                .get(&(symbol_short!("rec"), id))
+                .unwrap()
         }
         pub fn mark_funded(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
         pub fn post_repayment(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
@@ -913,15 +918,15 @@ mod test {
         pub fn mark_default(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
     }
 
-    struct Setup<'a> {
-        e: Env,
-        client: PoolClient<'a>,
-        registry: MockRegistryClient<'a>,
-        originator: Address,
-        investor: Address,
+    pub(crate) struct Setup<'a> {
+        pub(crate) e: Env,
+        pub(crate) client: PoolClient<'a>,
+        pub(crate) registry: MockRegistryClient<'a>,
+        pub(crate) originator: Address,
+        pub(crate) investor: Address,
     }
 
-    fn setup() -> Setup<'static> {
+    pub(crate) fn setup() -> Setup<'static> {
         let e = Env::default();
         e.mock_all_auths();
         e.ledger().set_timestamp(1_700_000_000);
@@ -967,7 +972,7 @@ mod test {
         }
     }
 
-    fn assert_invariants(client: &PoolClient<'_>) {
+    pub(crate) fn assert_invariants(client: &PoolClient<'_>) {
         let s = client.snapshot();
         assert!(s.cash >= 0);
         assert!(s.senior_value >= 0);
@@ -976,9 +981,13 @@ mod test {
         assert!(s.senior_price >= 0 && s.junior_price >= 0);
     }
 
-    fn seed_invoice(s: &Setup<'_>, face_value: i128) {
+    pub(crate) fn seed_invoice(s: &Setup<'_>, face_value: i128) {
+        seed_invoice_id(s, 1, face_value);
+    }
+
+    pub(crate) fn seed_invoice_id(s: &Setup<'_>, id: u64, face_value: i128) {
         s.registry.seed(&InvoiceRecord {
-            id: 1,
+            id,
             pool: s.client.address.clone(),
             originator: s.originator.clone(),
             seller_ref: String::from_str(&s.e, "Trucki"),
@@ -996,7 +1005,7 @@ mod test {
         });
     }
 
-    fn fund_pool(s: &Setup<'_>) {
+    pub(crate) fn fund_pool(s: &Setup<'_>) {
         s.client.whitelist(&Vec::from_array(&s.e, [s.investor.clone(), s.originator.clone()]));
         s.client.request_deposit(&s.originator, &Tranche::Junior, &(200_000 * SCALE));
         s.client.request_deposit(&s.investor, &Tranche::Senior, &(800_000 * SCALE));
@@ -1075,5 +1084,53 @@ mod test {
         assert!(s.client.try_fund_invoice(&2u64).is_err());
         s.client.post_repayment(&1u64, &(100_000 * SCALE), &String::from_str(&s.e, "paid"));
         assert_invariants(&s.client);
+    }
+}
+
+#[cfg(test)]
+mod property_test {
+    use super::test::{assert_invariants, fund_pool, seed_invoice_id, setup};
+    use super::*;
+    use soroban_sdk::{testutils::Ledger as _, String};
+
+    #[test]
+    fn randomized_operations_keep_invariants() {
+        let s = setup();
+        fund_pool(&s);
+
+        let mut rng = 12_345u64;
+        let mut next = || {
+            rng = rng.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            rng
+        };
+
+        for id in 2..12u64 {
+            let face = i128::from(50_000u64 + (next() % 100_000)) * SCALE;
+            seed_invoice_id(&s, id, face);
+        }
+
+        for round in 0u64..12 {
+            s.e.ledger().set_timestamp(1_700_000_000 + round * 10 * 86_400);
+            let id = 2 + (round % 10);
+            if s.client.try_get_accounting(&id).is_err() {
+                let _ = s.client.try_fund_invoice(&id);
+            } else {
+                let acc = s.client.get_accounting(&id);
+                if acc.status == InvoiceStatus::Funded || acc.status == InvoiceStatus::Late {
+                    let amount = (acc.advance - acc.repaid_principal) / 2;
+                    if amount > 0 {
+                        s.client.post_repayment(&id, &amount, &String::from_str(&s.e, "partial"));
+                    }
+                }
+            }
+            if round % 3 == 0 {
+                s.client.close_epoch();
+            }
+            assert_invariants(&s.client);
+        }
+
+        let snap = s.client.snapshot();
+        assert!(snap.epoch >= 4);
+        assert!(snap.pool_value > 0);
     }
 }

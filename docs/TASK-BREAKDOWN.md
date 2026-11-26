@@ -32,10 +32,10 @@ Confirm D1 (FX risk), D3 (testnet asset), D5 (multisig signers) and D6 (vault mo
 - [x] P1b.2 Request queues: deposit/withdraw requests, cancellation, epoch-close settlement with partial fills and rollover.
 - [x] P1b.3 Funding: eligibility, shipper approval, tenor, concentration cap, minimum junior ratio.
 - [x] P1b.4 Waterfall, income accrual, late/default write-downs and recovery.
-- [ ] P1b.5 Property/invariant tests: invariant assertions exist in the three pool scenario tests; randomized property tests are still pending.
+- [x] P1b.5 Property/invariant tests: a deterministic 12-round randomized sequence checks value sums, non-negative prices/supplies and cash invariants after every operation.
 - [ ] P1b.6 Differential scenario tests against the upgraded reference model (full cycle, two pools, late, default, recovery) are pending. The Rust tests currently assert invariants rather than equality with the model's snapshots.
 
-**Exit (current):** 11 Rust contract tests pass; clippy clean with `-D warnings`; all five wasm artifacts build. **Still required to close P1b:** randomized property tests and model-vs-contract differential comparison.
+**Exit (current):** 12 Rust contract tests pass; clippy clean with `-D warnings`; all five wasm artifacts build. **Still required to close P1b:** model-vs-contract differential comparison (P1b.6), which needs a shared scenario definition consumed by both the TS model and the Rust tests.
 
 ### Audit engagement (starts here, completes in Phase 4)
 
