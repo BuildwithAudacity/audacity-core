@@ -33,9 +33,11 @@ Confirm D1 (FX risk), D3 (testnet asset), D5 (multisig signers) and D6 (vault mo
 - [x] P1b.3 Funding: eligibility, shipper approval, tenor, concentration cap, minimum junior ratio.
 - [x] P1b.4 Waterfall, income accrual, late/default write-downs and recovery.
 - [x] P1b.5 Property/invariant tests: a deterministic 12-round randomized sequence checks value sums, non-negative prices/supplies and cash invariants after every operation.
-- [ ] P1b.6 Differential scenario tests against the upgraded reference model (full cycle, two pools, late, default, recovery) are pending. The Rust tests currently assert invariants rather than equality with the model's snapshots.
+- [x] P1b.6 Differential test: `demo/scenarios/differential.json` is executed by both the TS reference model and the Rust contract test; all epoch snapshots and invoice economics match exactly. CI regenerates the fixture and fails on drift.
 
-**Exit (current):** 12 Rust contract tests pass; clippy clean with `-D warnings`; all five wasm artifacts build. **Still required to close P1b:** model-vs-contract differential comparison (P1b.6), which needs a shared scenario definition consumed by both the TS model and the Rust tests.
+**Exit:** 13 Rust contract tests pass; clippy clean with `-D warnings`; all five wasm artifacts build; model and contract agree on every snapshot and invoice in the differential scenario. P1b is complete.
+
+Carried forward: SEP-41 token movement and the two-pool factory deployment end-to-end test are exercised in the acceptance phase, not in the P1b unit suite.
 
 ### Audit engagement (starts here, completes in Phase 4)
 

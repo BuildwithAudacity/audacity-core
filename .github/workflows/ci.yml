@@ -43,5 +43,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Reference model tests
         run: node --test packages/shared/test/reference.test.ts
+      - name: Differential fixture is current
+        run: |
+          pnpm --filter @audacity/shared reference:differential
+          git diff --exit-code demo/differential/expected.json
       - run: pnpm lint
       - run: pnpm build

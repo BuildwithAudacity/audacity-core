@@ -87,6 +87,10 @@ pub struct InvoiceAccounting {
     pub accrued: i128,
     pub repaid_principal: i128,
     pub repaid_income: i128,
+    pub servicing_fee: i128,
+    pub protocol_fee: i128,
+    pub holdback: i128,
+    pub write_down: i128,
     pub fund_date: u64,
     pub tenor_days: u32,
     pub shipper: String,
@@ -731,6 +735,10 @@ impl Pool {
             accrued: 0,
             repaid_principal: 0,
             repaid_income: 0,
+            servicing_fee: 0,
+            protocol_fee: 0,
+            holdback: 0,
+            write_down: 0,
             fund_date: e.ledger().timestamp(),
             tenor_days,
             shipper: record.shipper_id,
@@ -767,6 +775,9 @@ impl Pool {
         remaining -= protocol;
         let holdback = remaining;
 
+        acc.servicing_fee += servicing;
+        acc.protocol_fee += protocol;
+        acc.holdback += holdback;
         set_cash(e, cash(e) + principal + income);
         let fees = servicing + protocol;
         if !recovery && acc.repaid_principal == acc.advance && acc.repaid_income == acc.discount_total {
@@ -816,6 +827,7 @@ impl Pool {
             panic_with_error!(&e, Error::InvalidStatus);
         }
         let write_down = (acc.advance - acc.repaid_principal) + (acc.accrued - acc.repaid_income);
+        acc.write_down = write_down;
         acc.status = InvoiceStatus::Defaulted;
         put_accounting(&e, &acc);
         registry_call(&e, "mark_default", id, 0);
@@ -837,6 +849,7 @@ impl Pool {
             let past = now.saturating_sub(record.due_date) / SECONDS_PER_DAY;
             if past >= u64::from(cfg.default_after_days) {
                 let write_down = (acc.advance - acc.repaid_principal) + (acc.accrued - acc.repaid_income);
+                acc.write_down = write_down;
                 acc.status = InvoiceStatus::Defaulted;
                 put_accounting(&e, &acc);
                 registry_call(&e, "mark_default", id, 0);
@@ -1134,3 +1147,7 @@ mod property_test {
         assert!(snap.pool_value > 0);
     }
 }
+
+#[cfg(test)]
+#[path = "differential_test.rs"]
+mod differential_test;

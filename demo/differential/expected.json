@@ -1,0 +1,86 @@
+{
+  "scenario": "differential-cycle",
+  "snapshots": [
+    {
+      "label": "liquidity",
+      "epoch": "1",
+      "day": "0",
+      "cash": "1000000",
+      "poolValue": "1000000",
+      "seniorValue": "800000",
+      "juniorValue": "200000",
+      "seniorPrice": "1",
+      "juniorPrice": "1",
+      "seniorSupply": "800000",
+      "juniorSupply": "200000"
+    },
+    {
+      "label": "first-epoch",
+      "epoch": "2",
+      "day": "30",
+      "cash": "651500",
+      "poolValue": "1003141.0410955",
+      "seniorValue": "806575.3424657",
+      "juniorValue": "196565.6986298",
+      "seniorPrice": "1.0082191",
+      "juniorPrice": "0.9828284",
+      "seniorSupply": "800000",
+      "juniorSupply": "200000"
+    },
+    {
+      "label": "final-epoch",
+      "epoch": "3",
+      "day": "150",
+      "cash": "814364.478493",
+      "poolValue": "814364.478493",
+      "seniorValue": "711554.1388421",
+      "juniorValue": "102810.3396509",
+      "seniorPrice": "1.0165059",
+      "juniorPrice": "0.5140516",
+      "seniorSupply": "700000",
+      "juniorSupply": "200000"
+    }
+  ],
+  "invoices": [
+    {
+      "id": "1",
+      "status": "Repaid",
+      "advance": "85000",
+      "principal": "85000",
+      "income": "838.3561643",
+      "fees": "1500",
+      "holdback": "12661.6438357",
+      "writeDown": "0"
+    },
+    {
+      "id": "2",
+      "status": "Repaid",
+      "advance": "68000",
+      "principal": "68000",
+      "income": "670.6849315",
+      "fees": "1200",
+      "holdback": "10129.3150685",
+      "writeDown": "0"
+    },
+    {
+      "id": "3",
+      "status": "Repaid",
+      "advance": "102000",
+      "principal": "102000",
+      "income": "1006.0273972",
+      "fees": "1341.7986897",
+      "holdback": "0",
+      "writeDown": "0"
+    },
+    {
+      "id": "4",
+      "status": "Defaulted",
+      "advance": "93500",
+      "principal": "7000",
+      "income": "0",
+      "fees": "0",
+      "holdback": "0",
+      "writeDown": "94422.1917808"
+    }
+  ]
+}

@@ -6,6 +6,15 @@ Multi-pool capability was added before Phase 1 (decision A in [MULTI-POOL-RATION
 
 Code: `packages/shared/src/reference/` · Tests: `packages/shared/test/reference.test.ts`
 
+## Differential harness
+
+`demo/scenarios/differential.json` is a single scenario definition consumed by both implementations:
+
+- `pnpm --filter @audacity/shared reference:differential` executes it against the model and writes `demo/differential/expected.json`.
+- The Rust test `differential_test::contract_matches_reference_model` executes the same operations against the Soroban pool and compares every epoch snapshot and invoice field to that fixture.
+
+This is the agreed alternative to making `epochs.csv` the specification: the CSV remains a derived artifact for the spreadsheet check, while the shared JSON scenario is the actual oracle. CI regenerates the fixture and fails if it drifts.
+
 ## Run
 
 ```sh

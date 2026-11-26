@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "reference:demo": "node scripts/reference-demo.ts",
+    "reference:differential": "node src/reference/differential.ts",
     "build": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.ts",
     "lint": "echo 'not implemented'"
