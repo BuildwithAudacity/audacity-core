@@ -118,10 +118,12 @@ Nobody on our side can move your money. That's the whole point.
 9. Open the **public page** — numbers should match.
 10. Press **Mark late** on a funded invoice and try to fund another — it should be blocked.
 
-## Two honest caveats
+## Three honest caveats
 
 - This is **practice mode**: fake money, local blockchain. Nothing here can lose real value.
 - Money-changing buttons need the Varial extension. Without it you can still test all reading flows, or use `curl` against `http://localhost:3001` to see what the apps see.
+- Varial must be on the **same network** as the API. The local API uses the practice network (`Standalone Network ; February 2017`); a wallet set to Testnet cannot sign for it. Set Varial to the local network, or point the API at Testnet before signing.
+- The local database currently contains **sample data from tests**. The contract address pre-filled in the apps (`CPOOL`) is not a deployed contract. To use a transaction button, deploy the contracts and paste the real pool contract address into the *Pool contract* field.
 
 ## If a page says "This page couldn't load"
 

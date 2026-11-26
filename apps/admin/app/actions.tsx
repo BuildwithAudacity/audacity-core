@@ -34,8 +34,8 @@ export function AdminActions({ defaultPool }: { defaultPool: string }) {
         <button onClick={() => void run('whitelist', [{ type: 'address[]', value: wallets }])}>Whitelist batch</button>
         <button onClick={() => void run('unwhitelist', [{ type: 'address[]', value: wallets }])}>Unwhitelist batch</button>
         <button onClick={() => void run('close_epoch')}>Close epoch</button>
-        <button onClick={() => void run('pause', [{ type: 'bool', value: true }])}>Pause</button>
-        <button onClick={() => void run('pause', [{ type: 'bool', value: false }])}>Unpause</button>
+        <button onClick={() => void run('set_paused', [{ type: 'bool', value: true }])}>Pause</button>
+        <button onClick={() => void run('set_paused', [{ type: 'bool', value: false }])}>Unpause</button>
         <button onClick={() => void run('mark_late', [{ type: 'u64', value: invoiceId }])}>Mark late</button>
         <button onClick={() => void run('mark_default', [{ type: 'u64', value: invoiceId }])}>Mark default</button>
         <button onClick={() => void run('post_repayment', [

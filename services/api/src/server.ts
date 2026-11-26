@@ -176,7 +176,10 @@ export function createApi(db: Queryable, options: ApiOptions) {
         if (!source || !contract || !method) { json(res, 400, { error: 'source, contract and method are required' }); return; }
         const account = await stellar.getAccount(source);
         const args = (Array.isArray(b.args) ? b.args : []).map(toScVal);
-        const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), { fee: '100' })
+        const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+          fee: '100',
+          networkPassphrase: passphrase,
+        })
           .addOperation(new Contract(contract).call(method, ...(args as any[])))
           .setTimeout(60)
           .build();
