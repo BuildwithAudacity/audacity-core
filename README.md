@@ -2,7 +2,7 @@
 
 Onchain freight-invoice financing pool on Stellar/Soroban.
 
-**Status: planning + scaffold. No implementation yet.** See [docs/TASK-BREAKDOWN.md](docs/TASK-BREAKDOWN.md) for the work plan and [docs/DECISIONS.md](docs/DECISIONS.md) for open questions.
+**New here? Start with [What are we building?](docs/WHAT-ARE-WE-BUILDING.md)** — a plain-language explainer for the whole team.
 
 ## Docs
 
