@@ -121,6 +121,18 @@ Nobody on our side can move your money. That's the whole point.
 - This is **practice mode**: fake money, local blockchain. Nothing here can lose real value.
 - Money-changing buttons need the Varial extension. Without it you can still test all reading flows, or use `curl` against `http://localhost:3001` to see what the apps see.
 
+## If a page says "This page couldn't load"
+
+The local screens are served from a production build. If `pnpm build` runs while they are open, the browser can still ask for old JavaScript files that no longer exist, and the page breaks with a 500 on a `/_next/static/chunks/...` request.
+
+The fix is to restart the Next apps (the API and practice chain do not need restarting):
+
+```sh
+for app in public admin originator investor; do pnpm --filter @audacity/$app start & done; wait
+```
+
+Check with `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3011` — you want `200`.
+
 ## One sentence for the team
 
 > "Open the four screens; the public one shows the story, the other three let each character play their part, and every button asks your Varial wallet to approve before anything is written down."
