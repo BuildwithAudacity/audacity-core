@@ -18,6 +18,7 @@ Onchain freight-invoice financing pool on Stellar/Soroban.
 - [Acceptance](docs/ACCEPTANCE.md) — Phase 4 checklist and evidence status
 - [Spreadsheet template](docs/SPREADSHEET-TEMPLATE.md) — independent epoch/invoice check for criterion 8
 - [Audit package](audit/README.md) — scope, contract surface, invariants and test evidence
+- [Testnet deployment](docs/TESTNET-DEPLOYMENT.md) — identities, multisig, asset and contract deployment runbook
 
 ## Layout
 
