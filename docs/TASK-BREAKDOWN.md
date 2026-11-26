@@ -8,7 +8,7 @@ Ordered by dependency. Sizes: S (hours), M (a day or two), L (a week+). Everythi
 - [x] P0.2 Verify OpenZeppelin Stellar Contracts version and vault module API against the pinned Soroban SDK; decided to own the share math (D6). **Unblocked contract work.**
 - [x] P0.3 Local chain via `stellar container start local --engine apple-container`; `infra/docker-compose.yml` retained as the Docker alternative; env templates in `infra/env/`.
 - [x] P0.4 Root tooling: pnpm workspace lockfile, TypeScript base config, CI skeleton with stellar-cli action, `scripts/dev-up.sh`.
-- [ ] P0.5 Confirm D1 (FX risk), D3 (testnet asset) and D5 (multisig signers) in [DECISIONS.md](./DECISIONS.md). D2 (KYC provider) is deferred to the Phase 2 gate.
+- [x] P0.5 Confirmed D1 (FX risk), D3 (testnet assets) and D5 (testnet 2-of-3 signers) in [DECISIONS.md](./DECISIONS.md). D2 (KYC provider) is deferred to the Phase 2 gate.
 
 **Exit:** contracts can be built locally and deployed to Quickstart; one `hello` transaction signs and submits.
 

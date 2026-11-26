@@ -60,10 +60,12 @@ stellar keys generate dev --network local --fund
 
 `infra/docker-compose.yml` remains as an alternative for Docker users; the `stellar container` path is the default on this machine.
 
-## Decision gates still open
+## Decision gates
 
-- **D1** — FX risk allocation. Proposed default: PRD waterfall as modelled (shortfall eats seller holdback, then fees, then income, then principal). Needs confirmation before economics tests are finalised.
-- **D3** — testnet pool asset: mock USDT with 7 decimals plus a second test asset for acceptance. Needs confirmation before deployment scripts.
-- **D5** — admin multisig signers (2-of-3 on testnet). Needs actual signer addresses/keys before deployment. Do not generate production keys here.
+All Phase 0 gates are closed:
+
+- **D1** — confirmed: PRD waterfall (shortfall eats seller holdback, then fees, then income, then principal).
+- **D3** — confirmed: mock USDT with 7 decimals plus a second test asset for acceptance.
+- **D5** — confirmed for testnet: three test-only identities generated in the Stellar CLI keyring (`admin-a`, `admin-b`, `admin-c`), threshold 2. Public addresses recorded in `infra/env/.env.testnet.example`; secrets are not in the repo. Mainnet keys remain a separate gate.
 
 D2 (KYC provider) is deliberately deferred to the Phase 2 gate.
