@@ -16,6 +16,15 @@ publish = false
 
 [workspace.dependencies]
 shared = { path = "shared" }
-# Versions pinned in P0.2 after the OpenZeppelin Stellar API review.
-# soroban-sdk = "..."
-# openzeppelin-stellar = "..."
+# Pinned in Phase 0: SDK 30 pairs with stellar-cli 30.0.1.
+soroban-sdk = "=30.0.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

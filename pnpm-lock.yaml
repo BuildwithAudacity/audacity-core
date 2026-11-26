@@ -1,0 +1,103 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  apps/admin:
+    dependencies:
+      '@audacity/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@audacity/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+
+  apps/investor:
+    dependencies:
+      '@audacity/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@audacity/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+
+  apps/originator:
+    dependencies:
+      '@audacity/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@audacity/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+
+  apps/public:
+    dependencies:
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@audacity/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+
+  packages/sdk:
+    dependencies:
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../shared
+
+  packages/shared: {}
+
+  packages/ui: {}
+
+  services/api:
+    dependencies:
+      '@audacity/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+
+  services/indexer:
+    dependencies:
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+
+  services/keeper:
+    dependencies:
+      '@audacity/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+
+packages:
+
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+snapshots:
+
+  typescript@5.9.3: {}

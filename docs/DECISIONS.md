@@ -9,7 +9,7 @@ Questions the PRD leaves open, with a proposed default. Confirm or override befo
 | D3 | Testnet pool asset | Blocking for P0.5 | Mock USDT issued by us on testnet, 7 decimals; second test asset for the two-pool acceptance criterion. | Contract config tests and deploy scripts. |
 | D4 | Mainnet asset | Deferred to mainnet | USDT0 on Stellar, address/decimals from config. | Config only, by design. |
 | D5 | Admin multisig signers (2-of-3 testnet) | Blocking for deployments | 3 keys held outside dev laptops; threshold 2 on testnet, revisit before mainnet. | Deployment scripts and role setup. |
-| D6 | OpenZeppelin Stellar vault module vs custom share math | Blocking for P1 | Try the module; if the ERC-7540-style request queue cannot be layered on it, own the math in `shared`. | Contract structure and test surface. |
+| D6 | OpenZeppelin Stellar vault module vs custom share math | **Decided: own the math** | Implement share math, SEP-41 token behaviour and role/pause logic ourselves in `shared`, guided by OpenZeppelin's published formulas and rounding rules. Do not take an OZ crate dependency. Rationale in [PHASE0.md](./PHASE0.md). | Keeps us on the latest supported Soroban SDK; avoids fighting a synchronous ERC-4626/vault-held-assets model that does not fit two tranche vaults over one pool. |
 | D7 | Local chain for development | Open | Stellar Quickstart in Docker, pinned image; testnet for acceptance. | `infra/docker-compose.yml`. |
 | D8 | Document store | Open | S3-compatible private bucket, encrypted at rest, SHA-256 returned to API. | API storage adapter. |
 | D9 | Keeper cadence | Open | Daily, with an on-demand ops trigger; TTL top-up for open invoices. | Operational runbook and alerting. |

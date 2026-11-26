@@ -1,4 +1,5 @@
-# Local development only. Image versions are pinned in P0.3.
+# Alternative local development setup. Default on this machine is Apple's
+# `container` CLI via `stellar container start local --engine apple-container`.
 services:
   postgres:
     image: postgres:16
@@ -12,9 +13,8 @@ services:
       - pgdata:/var/lib/postgresql/data
 
   stellar:
-    # TODO(P0.3): pin image and confirm Quickstart flags for the pinned protocol.
-    image: stellar/quickstart:latest
-    command: --local --enable-soroban
+    image: stellar/quickstart:testing
+    command: --local --enable-soroban-rpc
     ports:
       - '8000:8000'
 

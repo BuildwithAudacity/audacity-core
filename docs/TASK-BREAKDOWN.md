@@ -4,10 +4,10 @@ Ordered by dependency. Sizes: S (hours), M (a day or two), L (a week+). Everythi
 
 ## Phase 0 — Foundation (S–M)
 
-- [ ] P0.1 Install and pin toolchain: `stellar` CLI, Docker, Postgres client; add `rust-toolchain.toml`, `package.json` engines, `.nvmrc`.
-- [ ] P0.2 Verify OpenZeppelin Stellar Contracts version and vault module API against the pinned Soroban SDK; decide adapt-vs-own share math. **Blocks contract work.**
-- [ ] P0.3 Set up `infra/docker-compose.yml`: Postgres + Stellar Quickstart; env templates in `infra/env/`.
-- [ ] P0.4 Root tooling: pnpm workspace, TypeScript base config, lint/format, CI skeleton.
+- [x] P0.1 Install and pin toolchain: `stellar` CLI 30.0.1, Apple `container` CLI, Postgres 16, Rust 1.93 + `wasm32v1-none`; see [PHASE0.md](./PHASE0.md).
+- [x] P0.2 Verify OpenZeppelin Stellar Contracts version and vault module API against the pinned Soroban SDK; decided to own the share math (D6). **Unblocked contract work.**
+- [x] P0.3 Local chain via `stellar container start local --engine apple-container`; `infra/docker-compose.yml` retained as the Docker alternative; env templates in `infra/env/`.
+- [x] P0.4 Root tooling: pnpm workspace lockfile, TypeScript base config, CI skeleton with stellar-cli action, `scripts/dev-up.sh`.
 - [ ] P0.5 Confirm D1 (FX risk), D3 (testnet asset) and D5 (multisig signers) in [DECISIONS.md](./DECISIONS.md). D2 (KYC provider) is deferred to the Phase 2 gate.
 
 **Exit:** contracts can be built locally and deployed to Quickstart; one `hello` transaction signs and submits.
