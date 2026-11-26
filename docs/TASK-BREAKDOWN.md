@@ -65,7 +65,7 @@ Land `apps/public` against P2 read models and show the track record from real in
 
 ## Phase 3 — Apps (M)
 
-- [x] P3.1 `packages/ui` shared components, Freighter wallet provider and unsigned-XDR action helper. `packages/sdk` remains a placeholder.
+- [x] P3.1 `packages/ui` shared components, Varial wallet provider (`@stellar/varial-sdk`) and unsigned-XDR action helper. `packages/sdk` remains a placeholder.
 - [x] P3.2 `apps/admin`: ops queue, batch whitelist/unwhitelist, pause, epoch close, late/default and repayment actions. Per-pool parameter editing remains a manual transaction.
 - [x] P3.3 `apps/originator`: invoice list, document SHA-256 registration, onchain register and fund actions.
 - [x] P3.4 `apps/investor`: KYC check, epoch history, deposit/withdraw/cancel request actions.

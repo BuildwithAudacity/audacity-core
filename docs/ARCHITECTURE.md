@@ -181,7 +181,7 @@ Four Next.js apps sharing `packages/ui`, `packages/sdk` and `packages/shared`:
 - `apps/investor` — KYC, whitelist status, deposit/withdraw requests, position/share price/statements
 - `apps/public` — unauthenticated track record and pool stats
 
-All use a wallet kit (Freighter or compatible) for signing. No app holds privileged keys.
+All use `@stellar/varial-sdk` (Varial, formerly Freighter) for signing. No app holds privileged keys.
 
 ## 8. Environments and config
 

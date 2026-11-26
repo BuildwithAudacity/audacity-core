@@ -2,7 +2,7 @@
 
 Onchain freight-invoice financing pool on Stellar/Soroban.
 
-**New here? Start with [What are we building?](docs/WHAT-ARE-WE-BUILDING.md)** — a plain-language explainer for the whole team.
+**New here? Start with [What are we building?](docs/WHAT-ARE-WE-BUILDING.md)** — a plain-language explainer for the whole team. Then [How to test it](docs/HOW-TO-TEST.md).
 
 ## Docs
 

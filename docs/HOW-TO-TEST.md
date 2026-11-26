@@ -1,0 +1,126 @@
+# How to test this — explained simply
+
+*A plain-language walkthrough for anyone on the team. No blockchain knowledge needed.*
+
+## The big idea of testing
+
+You don't need to understand the code. You just watch a story play out:
+
+> Someone puts money in a pot → a trucker sells a bill to the pot → time passes → the customer pays → the pot splits the money → everyone can see what happened.
+
+If that story shows up correctly on the screens and in the public list, the system works.
+
+There are three ways to watch it:
+
+1. **Look at the screens** (the apps).
+2. **Press the buttons** with a wallet connected.
+3. **Ask the waiter** (API) what it recorded.
+
+All three are already running on your machine in practice mode.
+
+## What is running right now
+
+| Screen | Address | Who uses it |
+| --- | --- | --- |
+| Public page | `http://localhost:3000` | Anyone |
+| Admin console | `http://localhost:3011` | The team running the pot |
+| Originator app | `http://localhost:3012` | The trucker |
+| Investor app | `http://localhost:3013` | People putting money in |
+| The waiter (API) | `http://localhost:3001` | The apps talk to this |
+
+There is also a **practice blockchain** running locally, a **copy machine** that copies everything from the blockchain into a fast list, and an **alarm clock** that checks for late bills.
+
+## The characters and what each one does
+
+### You, the tester
+
+You don't need an account to start. Open the **public page** and just look. To press buttons that change the blockchain, you need the **Varial wallet** (the Stellar wallet built by the Stellar Development Foundation — formerly called Freighter).
+
+Install it from `varialwallet.com`, create a practice wallet, and fund it with practice money on the local network.
+
+### The public viewer (no login)
+
+1. Open `http://localhost:3000`.
+2. You see four numbers: pools, invoices, funded, late/defaulted.
+3. Below that: each originator's track record — how many bills sold, paid, late.
+4. Below that: pools and recent invoices with status badges.
+
+**Pass test:** you see numbers and tables, not an error saying the API is unavailable.
+
+### The ops person (team running the pot)
+
+Open `http://localhost:3011`.
+
+- **Whitelist wallets** — type investor addresses, comma-separated, press *Whitelist batch*. This says "these people passed identity checks and may join the pot."
+- **Close the epoch** — the monthly settle day. Pending requests are priced and done.
+- **Pause / unpause** — the emergency brake. New money and new bills stop, but repayments still work.
+- **Mark late / mark default** — ops flags a bill that isn't paid on time.
+- **Post repayment** — ops says "the customer paid, here is the money."
+
+**Pass test:** after pressing a button you get a message like "close_epoch submitted" with a transaction hash. Your wallet signed it and the blockchain accepted it.
+
+### The trucker (called the originator)
+
+Open `http://localhost:3012`.
+
+1. **See my invoices** — registered, verified, funded or repaid.
+2. **Register a document hash** — a fingerprint of the invoice PDF. The API stores the fingerprint, not the document.
+3. **Register onchain** — shipper, invoice number and naira amount. The bill now exists in the public notebook.
+4. **Fund invoice** — once ops verified the papers, the trucker gets the USDT advance.
+
+**Pass test:** the invoice status changes and the public page reflects it.
+
+### The investor
+
+Open `http://localhost:3013`.
+
+1. **Check KYC** — press *Check KYC*. Either "KYC: passed" or "No KYC record yet".
+2. **Request deposit** — USDT moves into the pot, but no shares yet. Shares come only at settle day.
+3. **Wait for close epoch** — ops presses the button on the admin screen.
+4. **Request withdrawal** — queue taking money out later.
+5. **Cancel request** — if they change their mind before settle day.
+
+**Pass test:** after close epoch, the epoch history shows new pool value, tranche values and share prices.
+
+### The alarm clock (keeper)
+
+You don't click anything. It wakes up and says:
+
+- "This bill is more than 30 days overdue — mark it late."
+- "This one is more than 90 days overdue — write it off."
+- "These open bills need their storage memory topped up."
+
+**Pass test:** overdue bills change status without anyone touching them, and new funding is blocked while too many bills are late.
+
+## How a button press actually works
+
+1. You press a button in an app.
+2. The app asks the **waiter** (API) to prepare a transaction. The waiter does **not** sign anything and has no keys.
+3. Your **Varial wallet** asks you to approve. You sign, like signing a cheque.
+4. The signed instruction goes to the practice blockchain.
+5. The **copy machine** sees what happened and updates the fast list.
+6. The screens read the fast list again — refresh to see changes.
+
+Nobody on our side can move your money. That's the whole point.
+
+## A 10-minute test you can do now
+
+1. Open the **public page** — see the current state.
+2. Install **Varial** in your browser and create a practice wallet.
+3. Fund that wallet with practice money.
+4. Get the wallet address marked as KYC-passed (ops or the webhook).
+5. In **admin**, whitelist that address and press **Close epoch**.
+6. In **investor**, connect the wallet and request a deposit.
+7. Back in **admin**, press **Close epoch** again.
+8. Refresh the **investor** page — epoch history should show new numbers.
+9. Open the **public page** — numbers should match.
+10. Press **Mark late** on a funded invoice and try to fund another — it should be blocked.
+
+## Two honest caveats
+
+- This is **practice mode**: fake money, local blockchain. Nothing here can lose real value.
+- Money-changing buttons need the Varial extension. Without it you can still test all reading flows, or use `curl` against `http://localhost:3001` to see what the apps see.
+
+## One sentence for the team
+
+> "Open the four screens; the public one shows the story, the other three let each character play their part, and every button asks your Varial wallet to approve before anything is written down."

@@ -1,6 +1,6 @@
 # Phase 3 — apps (status)
 
-Four Next.js 16 apps share `packages/ui` (page shell, cards, tables, badges, Freighter wallet provider and unsigned-XDR action helper). None holds a signing key: every onchain action goes API build → wallet sign → API submit.
+Four Next.js 16 apps share `packages/ui` (page shell, cards, tables, badges, Varial wallet provider and unsigned-XDR action helper). None holds a signing key: every onchain action goes API build → wallet sign → API submit.
 
 | App | Port | What works |
 | --- | --- | --- |
@@ -14,6 +14,6 @@ All four were built and rendered against the live local API during implementatio
 ## Remaining
 
 - Admin batch whitelist and parameter editing.
-- Freighter happy-path E2E on a real wallet (P3.6); current verification is build + server-render against live API data.
+- Varial happy-path E2E on a real wallet (P3.6); current verification is build + server-render against live API data.
 - Audit findings (P3.7).
 - Real SEP-41 token movement and the testnet acceptance dry run are Phase 4 work.
