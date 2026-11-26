@@ -3,7 +3,7 @@
 //! Shared types, fixed-point math and errors for the Audacity Soroban contracts.
 //! Amounts are i128 in the pool asset's smallest units (7 decimals).
 
-use soroban_sdk::{contracterror, contracttype, Address, BytesN, String};
+use soroban_sdk::{contracterror, contracttype, Address, BytesN, String, Vec};
 
 pub const BPS: i128 = 10_000;
 pub const DAYS_PER_YEAR: i128 = 365;
@@ -52,6 +52,10 @@ pub fn ceil_div(a: i128, d: i128) -> Result<i128, Error> {
         .ok_or(Error::MathOverflow)?
         .checked_div(d)
         .ok_or(Error::MathOverflow)
+}
+
+pub fn min_signed(a: i128, b: i128) -> i128 {
+    if a < b { a } else { b }
 }
 
 pub fn bps_down(amount: i128, rate_bps: i128) -> Result<i128, Error> {
@@ -125,6 +129,7 @@ pub struct PoolConfig {
     pub late_threshold_count: u32,
     pub concentration_cap_bps: i128,
     pub deposit_cap_per_wallet: i128,
+    pub approved_shippers: Vec<String>,
 }
 
 impl PoolConfig {

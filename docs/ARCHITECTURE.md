@@ -71,7 +71,9 @@ flowchart LR
 
 ## 3. Contract design
 
-Rust workspace, Soroban SDK, built on OpenZeppelin Stellar Contracts for tokens (SEP-41), access control, pausing and upgrades. **Risk to validate first:** confirm the current OpenZeppelin Stellar vault module API on the SDK version we pin; if the async request queue cannot be layered on it cleanly, implement share math in our own `shared` crate rather than forcing the module.
+Rust workspace on `soroban-sdk = 29.0.1` (the mainnet-recommended SDK for Protocol 30). Share math, SEP-41 token behaviour, allowlist, pausing and roles are implemented directly in `shared`, `tranche_vault` and `pool` rather than taking an OpenZeppelin dependency — see D6 in [DECISIONS.md](./DECISIONS.md) and the reasoning in [PHASE0.md](./PHASE0.md).
+
+The pool contract uses pool-side cash bookkeeping; the SEP-41 token transfer integration is wired at deployment time. That integration point is tracked for the acceptance phase, not hidden in the accounting tests.
 
 ### 3.1 `pool_factory` (one instance)
 

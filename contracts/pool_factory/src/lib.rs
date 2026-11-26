@@ -12,6 +12,7 @@ use shared::{Error, PoolConfig};
 pub struct PoolFactory;
 
 const ADMIN: Symbol = symbol_short!("admin");
+const REGISTRY: Symbol = symbol_short!("registry");
 const POOL_WASM: Symbol = symbol_short!("pool_wasm");
 const VAULT_WASM: Symbol = symbol_short!("vaultwasm");
 const POOLS: Symbol = symbol_short!("pools");
@@ -50,11 +51,18 @@ fn admin(e: &Env) -> Address {
 
 #[contractimpl]
 impl PoolFactory {
-    pub fn __constructor(e: Env, admin_addr: Address, pool_wasm: BytesN<32>, vault_wasm: BytesN<32>) {
+    pub fn __constructor(
+        e: Env,
+        admin_addr: Address,
+        registry: Address,
+        pool_wasm: BytesN<32>,
+        vault_wasm: BytesN<32>,
+    ) {
         if e.storage().instance().has(&INITIALIZED) {
             panic_with_error!(&e, Error::AlreadyInitialized);
         }
         e.storage().instance().set(&ADMIN, &admin_addr);
+        e.storage().instance().set(&REGISTRY, &registry);
         e.storage().instance().set(&POOL_WASM, &pool_wasm);
         e.storage().instance().set(&VAULT_WASM, &vault_wasm);
         e.storage().instance().set(&POOLS, &Vec::<Address>::new(&e));
@@ -111,6 +119,11 @@ impl PoolFactory {
         bytes[31] = bytes[31].wrapping_add(2);
         let junior_salt = BytesN::from_array(&e, &bytes);
 
+        let registry_address: Address = e
+            .storage()
+            .instance()
+            .get(&REGISTRY)
+            .expect("registry not set");
         let pool_address = pool_deployer.deployed_address();
         let senior = e.deployer().with_current_contract(senior_salt).deploy_contract(
             ContractExecutable::Wasm(vault_wasm.clone()),
@@ -130,7 +143,12 @@ impl PoolFactory {
         );
         let pool = pool_deployer.deploy_contract(
             ContractExecutable::Wasm(pool_wasm),
-            (config.clone(), senior, junior),
+            (
+                config.clone(),
+                senior,
+                junior,
+                registry_address,
+            ),
         );
 
         let mut pools: Vec<Address> = e.storage().instance().get(&POOLS).unwrap_or_else(|| Vec::new(&e));
@@ -159,6 +177,7 @@ mod test {
             PoolFactory,
             (
                 admin.clone(),
+                Address::generate(&e),
                 BytesN::from_array(&e, &[1u8; 32]),
                 BytesN::from_array(&e, &[2u8; 32]),
             ),
@@ -186,6 +205,7 @@ mod test {
             PoolFactory,
             (
                 admin,
+                Address::generate(&e),
                 BytesN::from_array(&e, &[1u8; 32]),
                 BytesN::from_array(&e, &[2u8; 32]),
             ),

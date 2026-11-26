@@ -237,6 +237,21 @@ impl InvoiceRegistry {
         InvoiceStatusChanged { id, status: InvoiceStatus::Repaid }.publish(&e);
     }
 
+    /// Recovery after default stays Defaulted, with the additional amount recorded.
+    pub fn post_recovery(e: Env, pool: Address, id: u64, amount: i128) {
+        let mut record = get_invoice_internal(&e, id);
+        assert_pool(&e, &pool, &record);
+        if amount <= 0 || record.status != InvoiceStatus::Defaulted {
+            panic_with_error!(&e, Error::InvalidStatus);
+        }
+        record.repaid = record
+            .repaid
+            .checked_add(amount)
+            .unwrap_or_else(|| panic_with_error!(&e, Error::MathOverflow));
+        persist(&e, &invoice_key(id), &record);
+        InvoiceStatusChanged { id, status: InvoiceStatus::Defaulted }.publish(&e);
+    }
+
     pub fn mark_late(e: Env, pool: Address, id: u64) {
         let mut record = get_invoice_internal(&e, id);
         assert_pool(&e, &pool, &record);

@@ -28,14 +28,14 @@ Confirm D1 (FX risk), D3 (testnet asset), D5 (multisig signers) and D6 (vault mo
 
 ## Phase 1b — Pool, epochs and accounting (L) — highest risk
 
-- [ ] P1b.1 `pool` state, config and roles: per-pool parameters, whitelist, pause, admin/ops/keeper separation.
-- [ ] P1b.2 Request queues: deposit/withdraw requests, cancellation, epoch-close settlement with partial fills and rollover.
-- [ ] P1b.3 Funding: eligibility, shipper approval, tenor, concentration cap, minimum junior ratio.
-- [ ] P1b.4 Waterfall, income accrual, late/default write-downs and recovery.
-- [ ] P1b.5 Property/invariant tests written alongside each of the above: values sum to pool value, no negative prices, min junior ratio, concentration, pause semantics.
-- [ ] P1b.6 Scenario tests against the upgraded reference model: full cycle, two pools, late, default > junior, recovery. Contract snapshots and events must match the model exactly.
+- [x] P1b.1 `pool` state, config and roles: per-pool parameters, whitelist, pause, admin/ops/keeper separation.
+- [x] P1b.2 Request queues: deposit/withdraw requests, cancellation, epoch-close settlement with partial fills and rollover.
+- [x] P1b.3 Funding: eligibility, shipper approval, tenor, concentration cap, minimum junior ratio.
+- [x] P1b.4 Waterfall, income accrual, late/default write-downs and recovery.
+- [ ] P1b.5 Property/invariant tests: invariant assertions exist in the three pool scenario tests; randomized property tests are still pending.
+- [ ] P1b.6 Differential scenario tests against the upgraded reference model (full cycle, two pools, late, default, recovery) are pending. The Rust tests currently assert invariants rather than equality with the model's snapshots.
 
-**Exit:** all invariants hold under randomized tests; contract test suite green; wasm builds reproducible; contract outputs match the reference model on every scenario.
+**Exit (current):** 11 Rust contract tests pass; clippy clean with `-D warnings`; all five wasm artifacts build. **Still required to close P1b:** randomized property tests and model-vs-contract differential comparison.
 
 ### Audit engagement (starts here, completes in Phase 4)
 
