@@ -47,10 +47,10 @@ Record the returned contract IDs as `POOL_ASSET_ADDRESS` and `SECOND_TEST_ASSET_
 
 Distribute mock USDT to `originator`, `investor-1`, `investor-2` and `ops`:
 
-1. each holder needs a trustline for `MOCKUSDT:issuer-a` (`stellar tx new change-trust --help`),
-2. the issuer sends them tokens (`stellar tx new payment --help`).
+1. each holder calls `stellar contract invoke --contract-id mock-usdt --source-account <holder> --network testnet -- trust --addr <holder-address>` — the SAC rejects `mint` before the trustline exists,
+2. the issuer mints to each holder with `-- mint --to <holder-address> --amount 10000000000000`.
 
-Use `--network testnet` and fund fees with friendbot if needed. Verify with the asset contract's `balance` function.
+Verify with `stellar contract invoke --contract-id mock-usdt --source-account <holder> --network testnet -- balance --id <holder-address>`.
 
 ## 2. Build and upload the contracts
 
@@ -85,19 +85,40 @@ Deploy the factory with the admin multisig, registry address and wasm hashes as 
 
 ## 4. Add assets and create two pools — two signatures required
 
-The factory admin is the 2-of-3 account, whose master weight is 0. A transaction must be sourced from a fee-paying G account and authorized by **two** of the three signers. With the CLI, that means passing two `--sign-with-key` flags:
+The factory admin is the 2-of-3 account whose master weight is 0. Use the multisig account itself as the transaction source and append **two** signatures. Two details matter:
+
+- `stellar tx sign` must also be given `--network testnet`, otherwise it signs with the local passphrase and the network returns `tx_bad_auth`.
+- A Soroban call must be simulated after `--build-only` and before signing, or submission returns `tx_malformed`.
 
 ```sh
-stellar contract invoke \
-  --id <factory-address> --network testnet \
-  --source-account deployer \
-  --sign-with-key admin-a --sign-with-key admin-b \
-  -- add_asset --asset <mock-usdt-address>
+TX=$(stellar contract invoke --contract-id <factory> --source-account <multisig> \
+  --network testnet --inclusion-fee 10000 --build-only -- add_asset --asset <asset>)
+TX=$(printf '%s' "$TX" | stellar tx simulate --source-account <multisig> --network testnet | tail -1)
+TX=$(printf '%s' "$TX" | stellar tx sign --sign-with-key admin-a --network testnet)
+TX=$(printf '%s' "$TX" | stellar tx sign --sign-with-key admin-b --network testnet)
+printf '%s' "$TX" | stellar tx send --network testnet
 ```
 
-Repeat with `admin-a` + `admin-c` for the second asset, then call `create_pool` twice with the two `PoolConfig` values (per-pool parameters come from the PRD and `infra/env/.env.testnet.example`). Record both pool addresses.
+For `create_pool`, pass `--config-file-path <json>` and a 32-byte hex `--salt`. The JSON fields are listed by `stellar contract invoke ... -- create_pool --help`. Use different salts and assets for the two pools.
 
 **Known gap:** the admin console currently signs with one Varial wallet and cannot yet orchestrate two admin signatures. For the faithful testnet run, execute admin actions with the CLI commands above; investor/originator actions can still use the apps with Varial. Adding two-signature support to the UI is a follow-up.
+
+### Deployment results (2026-11-26)
+
+Steps 1–4 were executed on testnet:
+
+| Item | Value |
+| --- | --- |
+| Mock USDT contract | `CCKRP4L4UZV6ZHV7K3IJF6M2WQZKMOZS7OMCQFGT42CIETAOTEINL5S4` |
+| Second asset contract | `CBM6DQBTYTPNCAHIKI7BRUXNZCTUOM2ED4P5627GU7MYFXH53KHEBQYH` |
+| Registry | `CBZPY2NZQQ7S4HDPZ5U44VXZLUCTORCP4HN5O3ZPWPBT3H3JRKVKVUI7` |
+| Factory | `CBFP2Z6IOW6PYFNHBRN2UPSXDSWEHRA246C4BS2ZZE4QCBO5CKOIFMDU` |
+| Pool 1 (mock USDT) | `CDWG7TXTP4BCSOX4SMP6L7JYFHCPZPBJLRTXAZTKUSEK2L5OY42YD5VV` |
+| Pool 2 (second asset) | `CCUGFH3SSJRNAEJYHOSPB7N7ZM6SH4XKBPC3MHBJSGUDZZHEUT4AWTV7` |
+
+Key transactions: asset deployment `2ec8155b…` and `88d2fd3a…`; assets added to factory `65db3cd5…` and `ad9ff519…`; pools created `03c32c28…` and `5d298374…`. Mock USDT was minted 1,000,000 units to originator, both investors and ops after each holder called `trust`.
+
+Note: the registry was deployed with the deployer as a placeholder `factory` argument (that field is not read at runtime); the factory itself was deployed with the real registry address.
 
 ## 5. Wire the services and apps
 

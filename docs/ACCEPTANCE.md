@@ -4,7 +4,7 @@ The MVP is accepted when all nine PRD criteria pass in one recorded testnet dry 
 
 | # | Criterion | Status | Evidence / gap |
 | --- | --- | --- | --- |
-| 1 | Two assets, two pools | **Automated** | Factory deployment test creates two pools from stored wasm. Testnet execution still to record. |
+| 1 | Two assets, two pools | **Deployed** | Two SAC assets and two pools exist on testnet (`docs/TESTNET-DEPLOYMENT.md`); still needs a recorded dry run with tx hashes. |
 | 2 | KYC + batch whitelist + blocked wallet | Partial | KYC webhook, wallet gating and batch whitelist UI implemented; testnet run pending. |
 | 3 | Deposits settle at epoch close | **Automated** | Differential test compares epoch snapshots with the reference model. |
 | 4 | 5 invoices / 3 shippers, duplicate + rule-break rejected | Partial | Invoice tests cover duplicate and eligibility; the five-invoice run is in the shared differential scenario with two shippers. |
