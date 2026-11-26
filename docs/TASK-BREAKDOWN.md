@@ -69,7 +69,7 @@ Land `apps/public` against P2 read models and show the track record from real in
 - [ ] P3.2 `apps/admin`: whitelist batch, verify invoices, rates, repayments, epochs, params, alerts.
 - [ ] P3.3 `apps/originator`: KYC, upload/register, fund, status.
 - [ ] P3.4 `apps/investor`: KYC, whitelist status, deposit/withdraw, position and share price.
-- [ ] P3.5 `apps/public`: track record from indexed data, no login.
+- [x] P3.5 `apps/public`: Next.js 16 track-record page reading pools and invoices from the API, no login. Verified rendering live indexed data on http://localhost:3000.
 - [ ] P3.6 E2E tests with a mocked wallet against testnet fixtures.
 - [ ] P3.7 Close remaining audit findings surfaced during P2/P3.
 

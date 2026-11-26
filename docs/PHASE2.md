@@ -38,5 +38,5 @@ The webhook accepts a provider-neutral shape: `{ wallet, status, providerRef?, e
 
 - Live replay has not yet been compared field-by-field with direct contract state.
 - TTL extension is reported but not yet submitted as an unsigned XDR.
-- No app reads these endpoints yet — that is Phase 3.
+- The public track-record app now reads these endpoints (P3.5); the authenticated apps are still Phase 3 work.
 - Audit findings (P2.7) cannot be fixed until an auditor is engaged.

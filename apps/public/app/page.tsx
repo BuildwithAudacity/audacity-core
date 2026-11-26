@@ -1,0 +1,137 @@
+export const dynamic = 'force-dynamic';
+
+const API_URL = process.env.API_URL ?? 'http://localhost:3001';
+
+type Pool = { address: string; asset: string; created_at: string | number; config_json: unknown };
+type Invoice = {
+  id: string | number;
+  originator: string;
+  shipper_id: string;
+  status: string;
+  face_value: string;
+  advance: string;
+  repaid: string;
+};
+
+function units(value: unknown): string {
+  const n = BigInt((value ?? 0) as string | number | bigint);
+  const scale = 10_000_000n;
+  const whole = n / scale;
+  const frac = n % scale;
+  if (frac === 0n) return whole.toString();
+  return `${whole}.${frac.toString().padStart(7, '0').replace(/0+$/, '')}`;
+}
+
+async function load() {
+  try {
+    const [poolsRes, invoicesRes] = await Promise.all([
+      fetch(`${API_URL}/pools`, { cache: 'no-store' }),
+      fetch(`${API_URL}/invoices`, { cache: 'no-store' }),
+    ]);
+    if (!poolsRes.ok || !invoicesRes.ok) throw new Error('API returned an error');
+    const pools = (await poolsRes.json()) as Pool[];
+    const invoices = (await invoicesRes.json()) as Invoice[];
+    return { pools, invoices, error: null as string | null };
+  } catch (error) {
+    return { pools: [] as Pool[], invoices: [] as Invoice[], error: String(error) };
+  }
+}
+
+export default async function Page() {
+  const { pools, invoices, error } = await load();
+
+  const byOriginator = new Map<string, Invoice[]>();
+  for (const inv of invoices) {
+    const list = byOriginator.get(inv.originator) ?? [];
+    list.push(inv);
+    byOriginator.set(inv.originator, list);
+  }
+
+  const funded = invoices.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length;
+  const repaid = invoices.filter((i) => i.status === 'Repaid').length;
+  const late = invoices.filter((i) => i.status === 'Late').length;
+  const defaulted = invoices.filter((i) => i.status === 'Defaulted').length;
+
+  return (
+    <main>
+      <h1>AudaCity Receivables</h1>
+      <p className="sub">Public track record, rebuilt from onchain events.</p>
+
+      {error && (
+        <div className="empty">
+          Indexer API is unavailable ({error}). Start the API with <code>pnpm --filter @audacity/api dev</code>.
+        </div>
+      )}
+
+      <div className="cards">
+        <div className="card"><span className="num">{pools.length}</span><span className="label">Pools</span></div>
+        <div className="card"><span className="num">{invoices.length}</span><span className="label">Invoices</span></div>
+        <div className="card"><span className="num">{funded}</span><span className="label">Funded</span></div>
+        <div className="card"><span className="num">{repaid}</span><span className="label">Repaid</span></div>
+        <div className="card"><span className="num">{late + defaulted}</span><span className="label">Late / defaulted</span></div>
+      </div>
+
+      <h2>Originator track record</h2>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Originator</th><th>Funded</th><th>Repaid</th><th>Late</th><th>Defaulted</th><th className="num">Advances (USDT)</th></tr></thead>
+          <tbody>
+            {Array.from(byOriginator.entries()).map(([originator, list]) => (
+              <tr key={originator}>
+                <td>{originator}</td>
+                <td>{list.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length}</td>
+                <td>{list.filter((i) => i.status === 'Repaid').length}</td>
+                <td>{list.filter((i) => i.status === 'Late').length}</td>
+                <td>{list.filter((i) => i.status === 'Defaulted').length}</td>
+                <td className="num">
+                  {units(list.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n).toString())}
+                </td>
+              </tr>
+            ))}
+            {!byOriginator.size && <tr><td colSpan={6}>No indexed invoices yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Pools</h2>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Contract</th><th>Asset</th><th>Created (ledger)</th></tr></thead>
+          <tbody>
+            {pools.map((pool) => (
+              <tr key={pool.address}>
+                <td>{pool.address}</td>
+                <td>{pool.asset}</td>
+                <td>{String(pool.created_at)}</td>
+              </tr>
+            ))}
+            {!pools.length && <tr><td colSpan={3}>No indexed pools yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Recent invoices</h2>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Originator</th><th>Shipper</th><th>Status</th><th className="num">Face</th><th className="num">Advance</th><th className="num">Repaid</th></tr></thead>
+          <tbody>
+            {invoices.slice(-20).reverse().map((inv) => (
+              <tr key={inv.id}>
+                <td>{String(inv.id)}</td>
+                <td>{inv.originator}</td>
+                <td>{inv.shipper_id}</td>
+                <td><span className={`badge ${inv.status}`}>{inv.status}</span></td>
+                <td className="num">{units(inv.face_value)}</td>
+                <td className="num">{units(inv.advance)}</td>
+                <td className="num">{units(inv.repaid)}</td>
+              </tr>
+            ))}
+            {!invoices.length && <tr><td colSpan={7}>No indexed invoices yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <footer>All figures are derived from indexed contract events. Chain data is authoritative.</footer>
+    </main>
+  );
+}
