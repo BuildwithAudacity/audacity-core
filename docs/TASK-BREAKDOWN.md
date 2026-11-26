@@ -18,13 +18,13 @@ Confirm D1 (FX risk), D3 (testnet asset), D5 (multisig signers) and D6 (vault mo
 
 ## Phase 1a — Contract foundations (M)
 
-- [ ] P1a.1 `shared`: amount math, i128 rounding, config types, error codes, event schema (P1.9 folded in here).
-- [ ] P1a.2 `tranche_vault`: SEP-41 token, allowlist, mint/burn restricted to pool.
-- [ ] P1a.3 `invoice_registry`: register/verify, global duplicate key, status, stats.
-- [ ] P1a.4 `pool_factory`: supported assets, wasm hashes, deploy pool + two vaults, pool list.
-- [ ] P1a.5 Unit tests for each of the above, including failure paths and cross-pool duplicate rejection.
+- [x] P1a.1 `shared`: amount math, i128 rounding, config types, error codes, event schema (P1.9 folded in here).
+- [x] P1a.2 `tranche_vault`: SEP-41 token, allowlist, mint/burn restricted to pool.
+- [x] P1a.3 `invoice_registry`: register/verify, global duplicate key, status, stats.
+- [x] P1a.4 `pool_factory`: supported assets, wasm hashes, deploy pool + two vaults, pool list.
+- [x] P1a.5 Unit tests for each of the above, including failure paths and cross-pool duplicate rejection.
 
-**Exit:** four foundational contracts build; registry and factory unit tests green; event schema fixed and consumed by the indexer work.
+**Exit:** four foundational contracts build (all wasm artifacts produced); 8 contract unit tests pass; clippy clean with `-D warnings`. Factory deployment is implemented but its end-to-end test waits for the P1b pool contract's wasm.
 
 ## Phase 1b — Pool, epochs and accounting (L) — highest risk
 

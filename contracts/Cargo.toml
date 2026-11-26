@@ -16,8 +16,9 @@ publish = false
 
 [workspace.dependencies]
 shared = { path = "shared" }
-# Pinned in Phase 0: SDK 30 pairs with stellar-cli 30.0.1.
-soroban-sdk = "=30.0.0"
+# Pinned in Phase 0: SDK 29.0.1 is the mainnet-recommended SDK for Protocol 30.
+# SDK 30 is not yet audited; stellar-cli 30.0.1 can build SDK 29 contracts.
+soroban-sdk = "=29.0.1"
 
 [profile.release]
 opt-level = "z"

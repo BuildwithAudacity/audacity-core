@@ -27,7 +27,7 @@ A minimal `hello` contract built with `stellar contract build`, deployed to the 
 | Postgres | 16.x | Installed via `brew install postgresql@16` (keg-only) |
 | Apple `container` CLI | 1.7.1 | Installed via `brew install container`; used as the local chain engine |
 
-Pinned contract SDK: **`soroban-sdk = 30.0.0`**. Build with `stellar contract build`, not `cargo build` — SDK 30 requires CLI 30+.
+Pinned contract SDK: **`soroban-sdk = 29.0.1`** — the mainnet-recommended SDK for Protocol 30. SDK 30.0.0 is not yet audited and is listed for testnet, so we do not use it for a mainnet-bound contract. Build with `stellar contract build`, not `cargo build`; CLI 30.0.1 can build SDK 29 contracts.
 
 ## D6 decision: own the share math
 
