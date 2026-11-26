@@ -221,6 +221,11 @@ fn registry_invoice(e: &Env, id: u64) -> InvoiceRecord {
     call(e, &registry(e), "get_invoice", (id,).into_val(e))
 }
 
+fn registry_status_call(e: &Env, func: &str, id: u64) {
+    let pool = e.current_contract_address();
+    let _: () = call(e, &registry(e), func, (pool, id).into_val(e));
+}
+
 fn registry_call(e: &Env, func: &str, id: u64, amount: i128) {
     let pool = e.current_contract_address();
     let _: () = call(
@@ -837,7 +842,7 @@ impl Pool {
         }
         acc.status = InvoiceStatus::Late;
         put_accounting(&e, &acc);
-        registry_call(&e, "mark_late", id, 0);
+        registry_status_call(&e, "mark_late", id);
         RiskEvent { id, kind: symbol_short!("late"), amount: 0 }.publish(&e);
     }
 
@@ -851,7 +856,7 @@ impl Pool {
         acc.write_down = write_down;
         acc.status = InvoiceStatus::Defaulted;
         put_accounting(&e, &acc);
-        registry_call(&e, "mark_default", id, 0);
+        registry_status_call(&e, "mark_default", id);
         let snap = derive(&e);
         cap_senior(&e, &snap);
         RiskEvent { id, kind: symbol_short!("default"), amount: write_down }.publish(&e);
@@ -888,12 +893,12 @@ impl Pool {
                 acc.write_down = write_down;
                 acc.status = InvoiceStatus::Defaulted;
                 put_accounting(&e, &acc);
-                registry_call(&e, "mark_default", id, 0);
+                registry_status_call(&e, "mark_default", id);
                 RiskEvent { id, kind: symbol_short!("default"), amount: write_down }.publish(&e);
             } else if past >= u64::from(cfg.late_after_days) && acc.status == InvoiceStatus::Funded {
                 acc.status = InvoiceStatus::Late;
                 put_accounting(&e, &acc);
-                registry_call(&e, "mark_late", id, 0);
+                registry_status_call(&e, "mark_late", id);
                 RiskEvent { id, kind: symbol_short!("late"), amount: 0 }.publish(&e);
             }
         }
@@ -990,8 +995,8 @@ mod test {
         pub fn mark_funded(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
         pub fn post_repayment(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
         pub fn post_recovery(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
-        pub fn mark_late(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
-        pub fn mark_default(_e: Env, _pool: Address, _id: u64, _amount: i128) {}
+        pub fn mark_late(_e: Env, _pool: Address, _id: u64) {}
+        pub fn mark_default(_e: Env, _pool: Address, _id: u64) {}
     }
 
     pub(crate) struct Setup<'a> {

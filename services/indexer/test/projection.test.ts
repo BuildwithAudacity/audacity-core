@@ -20,7 +20,7 @@ const events: JsonEvent[] = [
   },
   {
     contract: 'CREGISTRY', name: 'InvoiceRegistered', ledger: 11, txHash: 'tx2',
-    topics: ['InvoiceRegistered', '1', 'SHIP-A', POOL],
+    topics: ['InvoiceRegistered', '1', POOL, 'SHIP-A'],
     value: {
       originator: 'SPV-AudaCity', seller_ref: 'Trucki', invoice_number: 'TRK-001',
       face_value_local: '150000000', issue_date: '1700000000',

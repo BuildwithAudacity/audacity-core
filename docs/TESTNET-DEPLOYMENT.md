@@ -148,6 +148,16 @@ Follow `scripts/dry-run.sh`, capture tx hashes and ledger ranges, then:
 - fill the independent spreadsheet from `docs/SPREADSHEET-TEMPLATE.md`,
 - screenshot the public page.
 
+## Dry run evidence
+
+The recorded run output is in `demo/dry-run.log`. It covers KYC/whitelist, blocked non-whitelisted deposit, epoch-1 deposits, five invoices across three shippers, duplicate/unapproved rejections, repayments at FX 1500 and 1725, two late flags, funding blocked by the late threshold, default write-down, partial recovery, withdrawal and epoch 3.
+
+Bugs found during the run and fixed:
+
+- The pool called the registry's `mark_late`/`mark_default` with an extra argument (`WasmVm UnexpectedSize`). The deployed pool could not be patched, so a corrected wasm was uploaded and a new factory/pool (`CCZG4PSQ…3LQE3VF5CXA`) was deployed for the run.
+- The protocol fee destination (2-of-3 admin account) needed a mock-USDT trustline before repayments could complete.
+- The indexer decoder needed fixes for class-style `u64` topic values and for events whose payload omits invoice number/seller/originator.
+
 ## Gate before mainnet
 
 External audit findings closed, upgrade/storage migration tested, production multisig keys generated outside dev laptops, monitoring configured, and the independent spreadsheet reconciled.

@@ -16,6 +16,12 @@ type Xdr = {
 };
 
 function bigintFromParts(parts: any): string {
+  if (typeof parts === 'bigint' || typeof parts === 'number' || typeof parts === 'string') {
+    return BigInt(parts).toString();
+  }
+  if (parts && typeof parts === 'object' && 'value' in parts) {
+    return BigInt(parts.value as string | number | bigint).toString();
+  }
   const hi = BigInt(parts?.hi?.toString?.() ?? 0);
   const lo = BigInt(parts?.lo?.toString?.() ?? 0);
   return (hi * (1n << 64n) + lo).toString();

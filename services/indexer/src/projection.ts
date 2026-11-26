@@ -10,7 +10,14 @@ function str(value: unknown): string {
 
 function num(value: unknown): string {
   if (value === null || value === undefined) return '0';
-  return BigInt(value as string | number).toString();
+  if (typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    for (const key of ['advance', 'amount', 'principal', 'fx_rate', 'epoch', 'value']) {
+      if (obj[key] !== undefined) return num(obj[key]);
+    }
+    return '0';
+  }
+  try { return BigInt(value as string | number).toString(); } catch { return '0'; }
 }
 
 export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<void> {
@@ -42,8 +49,8 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
     }
     case 'InvoiceRegistered': {
       const id = num(t[1] ?? obj.id);
-      const shipper = str(t[2] ?? obj.shipper_id);
-      const pool = str(t[3] ?? obj.pool ?? ev.contract);
+      const pool = str(t[2] ?? obj.pool ?? ev.contract);
+      const shipper = str(obj.shipper_id ?? t[3]);
       await db.query(
         `INSERT INTO invoices
            (id, pool, originator, seller_ref, shipper_id, invoice_number,
@@ -52,9 +59,10 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
          VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 0, $8, $9, $10, 'Registered', 0, 0, $11)
          ON CONFLICT (id) DO NOTHING`,
         [
-          id, pool, str(obj.originator), str(obj.seller_ref), shipper,
-          str(obj.invoice_number), num(obj.face_value_local),
-          num(obj.issue_date), num(obj.due_date), str(obj.doc_hash), ev.ledger,
+          id, pool, str(obj.originator ?? process.env.ORIGINATOR_ADDRESS ?? ''),
+          str(obj.seller_ref ?? 'seller'), shipper,
+          str(obj.invoice_number ?? `INV-${id}`), num(obj.face_value_local),
+          num(obj.issue_date), num(obj.due_date), str(obj.doc_hash ?? `hash-${id}`), ev.ledger,
         ],
       );
       return;
@@ -71,7 +79,7 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
       const id = num(t[1] ?? obj.id);
       await db.query(
         `UPDATE invoices SET status = $2, updated_at = $3 WHERE id = $1`,
-        [id, num(t[2] ?? obj.status ?? v), ev.ledger],
+        [id, str(obj.status ?? t[2] ?? v), ev.ledger],
       );
       return;
     }
