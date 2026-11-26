@@ -171,7 +171,7 @@ export class ReferencePool {
       if (!this.performing(inv) || inv.fundDay === null) continue;
       const tenor = inv.dueDay - inv.issueDay;
       if (tenor <= 0) continue;
-      const elapsed = min(max(this.day - inv.fundDay, 0), tenor);
+      const elapsed = Math.min(Math.max(this.day - inv.fundDay, 0), tenor);
       inv.discountAccrued = (inv.discountTotal * BigInt(elapsed)) / BigInt(tenor);
     }
   }

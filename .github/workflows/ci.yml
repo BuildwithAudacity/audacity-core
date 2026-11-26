@@ -33,6 +33,19 @@ jobs:
 
   typescript:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: audacity
+          POSTGRES_PASSWORD: audacity
+          POSTGRES_DB: audacity
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://audacity:audacity@localhost:5432/audacity
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -41,11 +54,18 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: pnpm --filter @audacity/indexer db:migrate
       - name: Reference model tests
         run: node --test packages/shared/test/reference.test.ts
       - name: Differential fixture is current
         run: |
           pnpm --filter @audacity/shared reference:differential
           git diff --exit-code demo/differential/expected.json
+      - name: Service tests
+        run: |
+          pnpm --filter @audacity/indexer test
+          pnpm --filter @audacity/api test
+          pnpm --filter @audacity/keeper test
       - run: pnpm lint
       - run: pnpm build

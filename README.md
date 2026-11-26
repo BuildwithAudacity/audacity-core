@@ -13,6 +13,7 @@ Onchain freight-invoice financing pool on Stellar/Soroban.
 - [Open decisions](docs/DECISIONS.md) — confirm before implementation
 - [Reference model](docs/REFERENCE-MODEL.md) — how to run the chain-free demo validation
 - [Multi-pool rationale](docs/MULTI-POOL-RATIONALE.md) — why the PRD's "one pool at a time" still requires multi-pool capability
+- [Phase 2](docs/PHASE2.md) — indexer, API and keeper status
 
 ## Layout
 

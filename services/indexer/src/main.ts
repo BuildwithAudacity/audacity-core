@@ -1,0 +1,18 @@
+import { createDb, ingestRange, lastLedger, rebuild, runForever } from './indexer.ts';
+
+const url = process.env.DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity';
+const rpcUrl = process.env.STELLAR_RPC_URL ?? 'http://localhost:8000/rpc';
+const mode = process.argv[2] ?? 'run';
+const db = createDb(url);
+
+if (mode === 'rebuild') {
+  await rebuild(db, rpcUrl);
+  console.log('rebuild complete');
+  await db.end();
+} else if (mode === 'once') {
+  const count = await ingestRange(db, rpcUrl, (await lastLedger(db)) + 1);
+  console.log(`ingested ${count} events`);
+  await db.end();
+} else {
+  await runForever(db, rpcUrl);
+}

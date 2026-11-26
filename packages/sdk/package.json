@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "echo 'no sources yet'",
     "test": "echo 'not implemented'",
     "lint": "echo 'not implemented'"
   },

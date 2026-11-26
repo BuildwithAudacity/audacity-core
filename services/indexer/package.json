@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "echo 'not implemented'",
+    "db:migrate": "node src/migrate.ts",
+    "dev": "node src/main.ts",
     "build": "tsc -p tsconfig.json",
-    "test": "echo 'not implemented'",
+    "test": "node --test test/*.test.ts",
     "lint": "echo 'not implemented'"
   },
   "dependencies": {
-    "@audacity/shared": "workspace:*"
+    "@audacity/shared": "workspace:*",
+    "@stellar/stellar-sdk": "^17.4.0",
+    "pg": "^8.13.0"
   }
 }

@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDb } from '../src/db.ts';
+import { createApi } from '../src/server.ts';
+
+const db = createDb(process.env.TEST_DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity');
+const server = createApi(db, {
+  rpcUrl: 'http://localhost:8000/rpc',
+  networkPassphrase: 'Standalone Network ; February 2017',
+  webhookSecret: 'test-secret',
+});
+
+await new Promise<void>((resolve) => server.listen(0, resolve));
+const address = server.address();
+if (!address || typeof address === 'string') throw new Error('no port');
+const base = `http://127.0.0.1:${address.port}`;
+
+test('API serves reads, KYC webhook and document hashes', async () => {
+  await db.query('TRUNCATE kyc_records, documents RESTART IDENTITY CASCADE');
+
+  const health = await fetch(`${base}/health`).then((r) => r.json()) as any;
+  assert.equal(health.status, 'ok');
+
+  const unauthorized = await fetch(`${base}/kyc/webhook`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ wallet: 'GWALLET', status: 'approved' }),
+  });
+  assert.equal(unauthorized.status, 401);
+
+  const webhook = await fetch(`${base}/kyc/webhook`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-webhook-secret': 'test-secret' },
+    body: JSON.stringify({ wallet: 'GWALLET', status: 'approved', providerRef: 'ref-1' }),
+  });
+  assert.equal(webhook.status, 200);
+  assert.deepEqual(await webhook.json(), { ok: true, wallet: 'GWALLET', status: 'passed' });
+
+  const kyc = await fetch(`${base}/kyc/GWALLET`).then((r) => r.json()) as any;
+  assert.equal(kyc.status, 'passed');
+  assert.equal(kyc.provider_ref, 'ref-1');
+
+  const badDoc = await fetch(`${base}/documents`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ invoiceId: 1, sha256: 'not-a-hash' }),
+  });
+  assert.equal(badDoc.status, 400);
+
+  const goodDoc = await fetch(`${base}/documents`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      invoiceId: 1, objectKey: 'invoices/1.pdf', sha256: 'a'.repeat(64),
+      mime: 'application/pdf', uploadedBy: 'ops',
+    }),
+  });
+  assert.equal(goodDoc.status, 201);
+  assert.equal((await goodDoc.json() as any).sha256, 'a'.repeat(64));
+
+  const pools = await fetch(`${base}/pools`).then((r) => r.json());
+  assert.ok(Array.isArray(pools));
+});
+
+test.after(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await db.end();
+});

@@ -53,15 +53,15 @@ Land `apps/public` against P2 read models and show the track record from real in
 
 ## Phase 2 — Offchain core (M–L)
 
-- [ ] P2.1 Postgres schema + migrations matching [ARCHITECTURE.md](./ARCHITECTURE.md) §5.
-- [ ] P2.2 `indexer`: RPC event ingestion, typed decoders, idempotent projection, `rebuild` command.
-- [ ] P2.3 `api`: read endpoints, KYC webhook, document store with SHA-256, unsigned XDR builders, signed-XDR submit.
-- [ ] P2.4 `keeper`: late/default detection, TTL extension, ops alerts.
-- [ ] P2.5 AuthZ: admin/ops/keeper separation; no signing keys in backend.
-- [ ] P2.6 Replay test: rebuild DB from events and compare to direct contract state.
-- [ ] P2.7 Fix audit findings raised on the P1b contracts (audit was engaged at the P1b exit).
+- [x] P2.1 Postgres schema + migration in `infra/db/001_init.sql`, matching [ARCHITECTURE.md](./ARCHITECTURE.md) §5.
+- [x] P2.2 `indexer`: RPC event ingestion, XDR decoder, idempotent projection, `rebuild` and `once` commands. Verified against the live local chain.
+- [x] P2.3 `api`: read endpoints, provider-neutral KYC webhook (D2), document SHA-256 registration, unsigned XDR builder, signed-XDR submit.
+- [x] P2.4 `keeper`: late/default detection with ops alerts. TTL top-up is an alert today, not an automatic bump transaction.
+- [x] P2.5 AuthZ: webhook secret, no signing keys in the backend, unsigned XDR built from a public source only.
+- [ ] P2.6 Replay test: synthetic rebuild-equivalence passes; live replay compared to direct contract state is pending.
+- [ ] P2.7 Fix audit findings raised on the P1b contracts (audit engagement is still a user decision).
 
-**Exit:** a full testnet cycle is visible through the API with no manual DB edits; audit findings from the first pass are closed.
+**Exit (current):** schema applied locally; indexer, API and keeper tests pass; live local-chain ingestion works. **Still required to close P2:** live replay equivalence, TTL bump transaction, audit findings.
 
 ## Phase 3 — Apps (M)
 

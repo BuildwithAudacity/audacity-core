@@ -1,0 +1,124 @@
+// Idempotent projection of decoded contract events into Postgres.
+
+import type { JsonEvent } from '@audacity/shared/src/phase2/events.ts';
+import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
+
+function str(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value);
+}
+
+function num(value: unknown): string {
+  if (value === null || value === undefined) return '0';
+  return BigInt(value as string | number).toString();
+}
+
+export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<void> {
+  await db.query(
+    `INSERT INTO events (ledger, tx_hash, contract, name, payload_json)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (ledger, tx_hash, contract, name) DO NOTHING`,
+    [ev.ledger, ev.txHash, ev.contract, ev.name, JSON.stringify({ topics: ev.topics, value: ev.value })],
+  );
+
+  const t = ev.topics;
+  const v = ev.value as Record<string, unknown> | string | null;
+  const obj = v && typeof v === 'object' ? v : {};
+
+  switch (ev.name) {
+    case 'PoolCreated': {
+      const pool = str(t[1] ?? obj.pool);
+      const asset = str(t[2] ?? obj.asset);
+      if (!pool || !asset) return;
+      await db.query(
+        `INSERT INTO pools (address, config_json, asset, originator, created_at)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (address) DO NOTHING`,
+        [pool, JSON.stringify(obj), asset, str(obj.originator), ev.ledger],
+      );
+      return;
+    }
+    case 'InvoiceRegistered': {
+      const id = num(t[1] ?? obj.id);
+      const shipper = str(t[2] ?? obj.shipper_id);
+      const pool = str(t[3] ?? obj.pool ?? ev.contract);
+      await db.query(
+        `INSERT INTO invoices
+           (id, pool, originator, seller_ref, shipper_id, invoice_number,
+            face_value_local, fx_rate, face_value, issue_date, due_date, doc_hash,
+            status, advance, repaid, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 0, $8, $9, $10, 'Registered', 0, 0, $11)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          id, pool, str(obj.originator), str(obj.seller_ref), shipper,
+          str(obj.invoice_number), num(obj.face_value_local),
+          num(obj.issue_date), num(obj.due_date), str(obj.doc_hash), ev.ledger,
+        ],
+      );
+      return;
+    }
+    case 'InvoiceVerified': {
+      const id = num(t[1] ?? obj.id);
+      await db.query(
+        `UPDATE invoices SET fx_rate = $2, face_value = $3, status = 'Verified', updated_at = $4 WHERE id = $1`,
+        [id, num(obj.fx_rate ?? (typeof v === 'string' ? v : 0)), num(obj.face_value ?? 0), ev.ledger],
+      );
+      return;
+    }
+    case 'InvoiceStatusChanged': {
+      const id = num(t[1] ?? obj.id);
+      await db.query(
+        `UPDATE invoices SET status = $2, updated_at = $3 WHERE id = $1`,
+        [id, num(t[2] ?? obj.status ?? v), ev.ledger],
+      );
+      return;
+    }
+    case 'InvoiceFunded': {
+      const id = num(t[1] ?? obj.id);
+      await db.query(
+        `UPDATE invoices SET advance = $2, status = 'Funded', updated_at = $3 WHERE id = $1`,
+        [id, num(v), ev.ledger],
+      );
+      return;
+    }
+    case 'RepaymentPosted': {
+      const id = num(t[1] ?? obj.id);
+      await db.query(
+        `UPDATE invoices SET repaid = repaid + $2, updated_at = $3 WHERE id = $1`,
+        [id, num(obj.principal) + num(obj.income), ev.ledger],
+      );
+      return;
+    }
+    case 'EpochClosed': {
+      const pool = ev.contract;
+      await db.query(
+        `INSERT INTO epochs
+           (pool, epoch, day, cash, pool_value, senior_value, junior_value, senior_price, junior_price)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (pool, epoch) DO NOTHING`,
+        [
+          pool, num(obj.epoch), ev.ledger, num(obj.cash), num(obj.pool_value),
+          num(obj.senior_value), num(obj.junior_value), num(obj.senior_price),
+          num(obj.junior_price),
+        ],
+      );
+      return;
+    }
+    case 'DepositRequested':
+    case 'WithdrawRequested': {
+      const wallet = str(t[1] ?? obj.wallet);
+      await db.query(
+        `INSERT INTO requests (id, pool, wallet, tranche, kind, amount, filled, status, day)
+         VALUES ($1, $2, $3, $4, $5, $6, 0, 'pending', $7)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          num(obj.id ?? ev.ledger), ev.contract, wallet, str(obj.tranche),
+          ev.name === 'DepositRequested' ? 'deposit' : 'withdraw',
+          num(obj.amount ?? obj.shares), ev.ledger,
+        ],
+      );
+      return;
+    }
+    default:
+      return;
+  }
+}

@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDb } from '../src/indexer.ts';
+import { applyDecodedEvent } from '../src/projection.ts';
+import { clearProjections } from '@audacity/shared/src/phase2/db.ts';
+import type { JsonEvent } from '@audacity/shared/src/phase2/events.ts';
+
+const db = createDb(
+  process.env.TEST_DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity',
+);
+
+const POOL = 'CPOOL';
+const ASSET = 'CASSET';
+
+const events: JsonEvent[] = [
+  {
+    contract: 'CFACTORY', name: 'PoolCreated', ledger: 10, txHash: 'tx1',
+    topics: ['PoolCreated', POOL, ASSET, 'freight-pool-i'],
+    value: { originator: 'SPV-AudaCity', id: 'freight-pool-i' },
+  },
+  {
+    contract: 'CREGISTRY', name: 'InvoiceRegistered', ledger: 11, txHash: 'tx2',
+    topics: ['InvoiceRegistered', '1', 'SHIP-A', POOL],
+    value: {
+      originator: 'SPV-AudaCity', seller_ref: 'Trucki', invoice_number: 'TRK-001',
+      face_value_local: '150000000', issue_date: '1700000000',
+      due_date: '1702592000', doc_hash: 'hash-1',
+    },
+  },
+  {
+    contract: 'CREGISTRY', name: 'InvoiceVerified', ledger: 12, txHash: 'tx3',
+    topics: ['InvoiceVerified', '1'],
+    value: { fx_rate: '1500', face_value: '1000000000000' },
+  },
+  {
+    contract: 'CREGISTRY', name: 'InvoiceFunded', ledger: 13, txHash: 'tx4',
+    topics: ['InvoiceFunded', '1'], value: '85000000000',
+  },
+  {
+    contract: POOL, name: 'EpochClosed', ledger: 14, txHash: 'tx5',
+    topics: ['EpochClosed'],
+    value: {
+      epoch: '1', cash: '915000000000', pool_value: '1000000000000',
+      senior_value: '800000000000', junior_value: '200000000000',
+      senior_price: '10000000', junior_price: '10000000',
+    },
+  },
+];
+
+async function counts(): Promise<Record<string, number>> {
+  const result: Record<string, number> = {};
+  for (const table of ['pools', 'invoices', 'epochs', 'events']) {
+    const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM ${table}`);
+    result[table] = Number(rows[0].n);
+  }
+  return result;
+}
+
+test('projection is idempotent and rebuildable', async () => {
+  await clearProjections(db);
+  for (const ev of events) await applyDecodedEvent(db, ev);
+  const first = await counts();
+  assert.deepEqual(first, { pools: 1, invoices: 1, epochs: 1, events: 5 });
+
+  const { rows: inv } = await db.query('SELECT status, fx_rate, face_value, advance FROM invoices WHERE id = 1');
+  assert.equal(inv[0].status, 'Funded');
+  assert.equal(String(inv[0].fx_rate), '1500');
+  assert.equal(String(inv[0].face_value), '1000000000000');
+  assert.equal(String(inv[0].advance), '85000000000');
+
+  for (const ev of events) await applyDecodedEvent(db, ev);
+  assert.deepEqual(await counts(), first, 'replaying the same events must not duplicate rows');
+
+  await clearProjections(db);
+  assert.deepEqual(await counts(), { pools: 0, invoices: 0, epochs: 0, events: 0 });
+  for (const ev of events) await applyDecodedEvent(db, ev);
+  assert.deepEqual(await counts(), first, 'rebuild produces the same projection');
+  await db.end();
+});

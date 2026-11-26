@@ -1,0 +1,163 @@
+// REST API for apps and ops. It builds unsigned XDR and never holds a signing key.
+
+import { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import {
+  Account, Contract, Networks, TransactionBuilder, nativeToScVal, rpc,
+} from '@stellar/stellar-sdk';
+import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
+import { normalizeKycWebhook } from '@audacity/shared/src/phase2/kyc.ts';
+
+export interface ApiOptions {
+  rpcUrl: string;
+  networkPassphrase: string;
+  webhookSecret?: string;
+}
+
+type TxArg = { type: string; value: string | number | boolean };
+
+function toScVal(arg: TxArg): unknown {
+  switch (arg.type) {
+    case 'address': return nativeToScVal(String(arg.value), { type: 'address' });
+    case 'i128': return nativeToScVal(BigInt(arg.value), { type: 'i128' });
+    case 'u64': return nativeToScVal(BigInt(arg.value), { type: 'u64' });
+    case 'u32': return nativeToScVal(Number(arg.value), { type: 'u32' });
+    case 'symbol': return nativeToScVal(String(arg.value), { type: 'symbol' });
+    case 'bool': return nativeToScVal(arg.value === true || arg.value === 'true');
+    default: return nativeToScVal(String(arg.value));
+  }
+}
+
+async function body(req: IncomingMessage): Promise<unknown> {
+  let raw = '';
+  for await (const chunk of req) raw += chunk;
+  if (raw.length > 1024 * 1024) throw new Error('body too large');
+  return raw ? JSON.parse(raw) : {};
+}
+
+function json(res: ServerResponse, status: number, payload: unknown): void {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(payload));
+}
+
+export function createApi(db: Queryable, options: ApiOptions) {
+  const stellar = new rpc.Server(options.rpcUrl, { allowHttp: true });
+  const passphrase = options.networkPassphrase || Networks.TESTNET;
+
+  return httpServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      const path = url.pathname;
+
+      if (req.method === 'GET' && path === '/health') {
+        json(res, 200, { status: 'ok', chain: options.rpcUrl });
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/pools') {
+        const { rows } = await db.query('SELECT * FROM pools ORDER BY created_at');
+        json(res, 200, rows);
+        return;
+      }
+
+      if (req.method === 'GET' && path.startsWith('/pools/')) {
+        const address = decodeURIComponent(path.slice('/pools/'.length));
+        const { rows } = await db.query('SELECT * FROM pools WHERE address = $1', [address]);
+        if (!rows.length) { json(res, 404, { error: 'pool not found' }); return; }
+        json(res, 200, rows[0]);
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/invoices') {
+        const originator = url.searchParams.get('originator');
+        const { rows } = originator
+          ? await db.query('SELECT * FROM invoices WHERE originator = $1 ORDER BY id', [originator])
+          : await db.query('SELECT * FROM invoices ORDER BY id');
+        json(res, 200, rows);
+        return;
+      }
+
+      if (req.method === 'GET' && path.startsWith('/stats/')) {
+        const originator = decodeURIComponent(path.slice('/stats/'.length));
+        const { rows } = await db.query(
+          `SELECT COUNT(*) FILTER (WHERE status <> 'Registered' AND status <> 'Rejected') AS funded,
+                  COUNT(*) FILTER (WHERE status = 'Repaid') AS repaid,
+                  COUNT(*) FILTER (WHERE status = 'Late') AS late,
+                  COUNT(*) FILTER (WHERE status = 'Defaulted') AS defaulted,
+                  COALESCE(SUM(advance), 0) AS funded_amount
+             FROM invoices WHERE originator = $1`,
+          [originator],
+        );
+        json(res, 200, rows[0]);
+        return;
+      }
+
+      if (req.method === 'GET' && path.startsWith('/kyc/')) {
+        const wallet = decodeURIComponent(path.slice('/kyc/'.length));
+        const { rows } = await db.query('SELECT * FROM kyc_records WHERE wallet = $1', [wallet]);
+        json(res, rows.length ? 200 : 404, rows[0] ?? { error: 'no KYC record' });
+        return;
+      }
+
+      if (req.method === 'POST' && path === '/kyc/webhook') {
+        if (options.webhookSecret && req.headers['x-webhook-secret'] !== options.webhookSecret) {
+          json(res, 401, { error: 'invalid webhook secret' });
+          return;
+        }
+        const result = normalizeKycWebhook(await body(req));
+        await db.query(
+          `INSERT INTO kyc_records (wallet, status, provider_ref, updated_at)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (wallet) DO UPDATE SET status = EXCLUDED.status,
+             provider_ref = EXCLUDED.provider_ref, updated_at = EXCLUDED.updated_at`,
+          [result.wallet, result.status, result.providerRef ?? null, Date.now()],
+        );
+        json(res, 200, { ok: true, wallet: result.wallet, status: result.status });
+        return;
+      }
+
+      if (req.method === 'POST' && path === '/documents') {
+        const b = await body(req) as Record<string, unknown>;
+        const sha256 = String(b.sha256 ?? '');
+        if (!/^[a-f0-9]{64}$/.test(sha256)) { json(res, 400, { error: 'invalid sha256' }); return; }
+        const { rows } = await db.query(
+          `INSERT INTO documents (invoice_id, object_key, sha256, mime, uploaded_by, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+          [b.invoiceId, String(b.objectKey), sha256, String(b.mime ?? 'application/octet-stream'),
+           String(b.uploadedBy), Date.now()],
+        );
+        json(res, 201, { id: rows[0].id, sha256 });
+        return;
+      }
+
+      if (req.method === 'POST' && path === '/tx/build') {
+        const b = await body(req) as Record<string, unknown>;
+        const source = String(b.source ?? '');
+        const contract = String(b.contract ?? '');
+        const method = String(b.method ?? '');
+        if (!source || !contract || !method) { json(res, 400, { error: 'source, contract and method are required' }); return; }
+        const account = await stellar.getAccount(source);
+        const args = (Array.isArray(b.args) ? b.args : []).map(toScVal);
+        const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), { fee: '100' })
+          .addOperation(new Contract(contract).call(method, ...(args as any[])))
+          .setTimeout(60)
+          .build();
+        json(res, 200, { xdr: tx.toXDR(), networkPassphrase: passphrase });
+        return;
+      }
+
+      if (req.method === 'POST' && path === '/tx/submit') {
+        const b = await body(req) as Record<string, unknown>;
+        const signed = String(b.signedXdr ?? '');
+        if (!signed) { json(res, 400, { error: 'signedXdr required' }); return; }
+        const tx = TransactionBuilder.fromXDR(signed, passphrase);
+        const result = await stellar.sendTransaction(tx as any);
+        json(res, 202, { status: result.status, hash: result.hash });
+        return;
+      }
+
+      json(res, 404, { error: 'not found' });
+    } catch (error) {
+      json(res, 500, { error: String(error) });
+    }
+  });
+}

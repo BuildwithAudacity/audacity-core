@@ -158,7 +158,7 @@ export function fullCycle(): ScenarioResult {
 
   const defaulted = pool.invoices.get(ids[4]);
   if (!defaulted) throw new Error('missing defaulted invoice');
-  pool.postRecovery(ids[4], defaulted.advance / 2n, 'recovery-ref', true);
+  pool.postRecovery(ids[4], defaulted.advance / 2n, 'recovery-ref');
   step(r, 'Partial recovery posted', `${toHuman(defaulted.advance / 2n)} USDT back through the waterfall`);
   check(r, pool, 'after recovery');
 

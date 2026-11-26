@@ -5,7 +5,7 @@ Questions the PRD leaves open, with a proposed default. Confirm or override befo
 | ID | Decision | Status | Proposed default | Impact if changed |
 | --- | --- | --- | --- | --- |
 | D1 | Who carries FX risk when naira weakens between funding and repayment? PRD calls this "a business decision still open". | **Decided: keep PRD waterfall** | Shortfall eats seller holdback first, then fees, then income, then principal. Document it explicitly to sellers. | Changes waterfall order and scenario tests; contract `post_repayment` logic. |
-| D2 | KYC provider (Smile ID, Sumsub, other) | Blocking for P2.3 | Pick one with a webhook and SDK usable from Next.js; abstract behind `packages/shared/src/kyc`. | API webhook shape and app integration. |
+| D2 | KYC provider (Smile ID, Sumsub, other) | **Decided: abstract, defer** | Define a provider-neutral webhook/status model now; choose the concrete provider before app integration. | API webhook shape stays stable; app integration waits for the choice. |
 | D3 | Testnet pool asset | **Decided** | Mock USDT issued by us on testnet, 7 decimals; second test asset for the two-pool acceptance criterion. | Contract config tests and deploy scripts. |
 | D4 | Mainnet asset | Deferred to mainnet | USDT0 on Stellar, address/decimals from config. | Config only, by design. |
 | D5 | Admin multisig signers (2-of-3 testnet) | **Decided (testnet)** | Three test-only identities generated in the Stellar CLI keyring: `admin-a` `GD3HZ…XVU`, `admin-b` `GDQA…UTQ`, `admin-c` `GC2Y…NNV`. Public addresses in `infra/env/.env.testnet.example`; secrets stay in the local CLI keyring. Mainnet keys are a separate gate. | Deployment scripts and role setup. |
