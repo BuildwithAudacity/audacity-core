@@ -77,10 +77,12 @@ Land `apps/public` against P2 read models and show the track record from real in
 
 ## Phase 4 — Acceptance and mainnet readiness (M)
 
+- [x] P4.0 SEP-41 token movement: deposits into the pool, advances to the seller payout, repayments from ops, fee/holdback payouts and withdrawals all transfer real token units. Covered by token-balance assertions and the differential test.
+
 - [ ] P4.1 Independent spreadsheet model of tranche values and waterfall.
 - [ ] P4.2 Recorded testnet dry run covering all nine acceptance criteria in [PRD](./PRD.md).
 - [ ] P4.3 Compare onchain values to spreadsheet; investigate any drift.
-- [ ] P4.4 Monitoring/alerts: failed transactions, late invoices, keeper failures.
+- [ ] P4.4 Monitoring/alerts: keeper alert sink, API health and failed-transaction logging exist; a production alerting pipeline is not yet configured.
 - [ ] P4.5 Mainnet-readiness checklist: config externalized, upgrade path + storage migration tested, keys stored outside dev laptops, external audit **closed** (engagement started after P1b).
 
 **Exit:** MVP accepted per PRD; mainnet is config change + audit, not a rewrite.

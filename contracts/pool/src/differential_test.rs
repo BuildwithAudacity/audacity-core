@@ -80,7 +80,10 @@ fn contract_matches_reference_model() {
     let originator = Address::generate(&e);
     let ops = Address::generate(&e);
     let keeper = Address::generate(&e);
-    let asset = Address::generate(&e);
+    let asset = e.register(super::test::MockToken, ());
+    let token = super::test::MockTokenClient::new(&e, &asset);
+    token.mint(&originator, &(1_000_000 * SCALE));
+    token.mint(&ops, &(1_000_000 * SCALE));
     let senior_vault = e.register(MockVault, ());
     let junior_vault = e.register(MockVault, ());
     let registry = e.register(super::test::MockRegistry, ());
@@ -116,11 +119,23 @@ fn contract_matches_reference_model() {
         concentration_cap_bps: jstr(c, "concentrationCapBps").parse().unwrap(),
         deposit_cap_per_wallet: jstr(c, "depositCap").parse().unwrap(),
         approved_shippers: shipper_vec,
+        payout_address: Address::generate(&e),
+        servicer_address: Address::generate(&e),
+        protocol_address: Address::generate(&e),
     };
     let pool = e.register(Pool, (cfg.clone(), senior_vault, junior_vault, registry.clone()));
     let client = PoolClient::new(&e, &pool);
 
     let mut wallets: BTreeMap<StdString, Address> = BTreeMap::new();
+    let mut get_wallet = |name: &str| -> Address {
+        if let Some(addr) = wallets.get(name) {
+            return addr.clone();
+        }
+        let addr = Address::generate(&e);
+        token.mint(&addr, &(1_000_000 * SCALE));
+        wallets.insert(name.to_owned(), addr.clone());
+        addr
+    };
     let mut face_values: BTreeMap<u64, i128> = BTreeMap::new();
     let mut actual_snapshots: std::vec::Vec<(StdString, Snapshot)> = std::vec::Vec::new();
     let mut current_day = 0u64;
@@ -135,15 +150,13 @@ fn contract_matches_reference_model() {
             "whitelist" => {
                 let mut list = Vec::<Address>::new(&e);
                 for w in op["wallets"].as_array().unwrap() {
-                    let name = w.as_str().unwrap().to_owned();
-                    let addr = wallets.entry(name).or_insert_with(|| Address::generate(&e)).clone();
+                    let addr = get_wallet(w.as_str().unwrap());
                     list.push_back(addr);
                 }
                 client.whitelist(&list);
             }
             "deposit" => {
-                let name = jstr(op, "wallet");
-                let addr = wallets.entry(name).or_insert_with(|| Address::generate(&e)).clone();
+                let addr = get_wallet(&jstr(op, "wallet"));
                 client.request_deposit(
                     &addr,
                     &tranche_from(&jstr(op, "tranche")),
@@ -151,8 +164,7 @@ fn contract_matches_reference_model() {
                 );
             }
             "withdraw" => {
-                let name = jstr(op, "wallet");
-                let addr = wallets.entry(name).or_insert_with(|| Address::generate(&e)).clone();
+                let addr = get_wallet(&jstr(op, "wallet"));
                 client.request_withdraw(
                     &addr,
                     &tranche_from(&jstr(op, "tranche")),

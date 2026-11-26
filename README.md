@@ -15,6 +15,7 @@ Onchain freight-invoice financing pool on Stellar/Soroban.
 - [Multi-pool rationale](docs/MULTI-POOL-RATIONALE.md) — why the PRD's "one pool at a time" still requires multi-pool capability
 - [Phase 2](docs/PHASE2.md) — indexer, API and keeper status
 - [Phase 3](docs/PHASE3.md) — public, admin, originator and investor apps status
+- [Acceptance](docs/ACCEPTANCE.md) — Phase 4 checklist and evidence status
 
 ## Layout
 

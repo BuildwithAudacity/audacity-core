@@ -7,7 +7,7 @@
 
 use soroban_sdk::{
     contract, contractevent, contractimpl, contracttype, panic_with_error, symbol_short, Address,
-    Env, IntoVal, String, Symbol, TryFromVal, Val, Vec,
+    token::Client as TokenClient, Env, IntoVal, String, Symbol, TryFromVal, Val, Vec,
 };
 use shared::{
     annual_down, bps_down, min_signed, mul_div_down, Error, InvoiceRecord,
@@ -172,6 +172,17 @@ fn config(e: &Env) -> PoolConfig {
 
 fn registry(e: &Env) -> Address {
     e.storage().instance().get(&REGISTRY).expect("registry not set")
+}
+
+fn token(e: &Env) -> TokenClient<'_> {
+    TokenClient::new(e, &config(e).asset)
+}
+
+/// Move real SEP-41 units; zero-amount moves are skipped.
+fn transfer(e: &Env, from: &Address, to: &Address, amount: i128) {
+    if amount > 0 {
+        token(e).transfer(from, to, &amount);
+    }
 }
 
 fn vault(e: &Env, tranche: &Tranche) -> Address {
@@ -473,6 +484,7 @@ impl Pool {
             panic_with_error!(&e, Error::LimitExceeded);
         }
         Self::assert_whitelisted(&e, &wallet);
+        transfer(&e, &wallet, &e.current_contract_address(), amount);
         let id: u64 = e.storage().instance().get(&NEXT_REQUEST_ID).unwrap_or(0);
         let request = Request {
             id,
@@ -544,6 +556,7 @@ impl Pool {
         if request.kind == RequestKind::Deposit {
             let escrow: i128 = e.storage().instance().get(&ESCROW).unwrap_or(0);
             e.storage().instance().set(&ESCROW, &(escrow - request.amount));
+            transfer(&e, &e.current_contract_address(), &request.wallet, request.amount);
         }
         request.status = RequestStatus::Cancelled;
         put_request(&e, &request);
@@ -647,6 +660,7 @@ impl Pool {
                 set_senior_value(&e, senior_value(&e) - payout);
             }
             set_cash(&e, cash(&e) - payout);
+            transfer(&e, &e.current_contract_address(), &request.wallet, payout);
             request.filled += remaining;
             request.status = if request.filled == request.amount {
                 RequestStatus::Settled
@@ -750,12 +764,15 @@ impl Pool {
         e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
         registry_call(&e, "mark_funded", id, advance);
         set_cash(&e, cash(&e) - advance);
+        transfer(&e, &e.current_contract_address(), &cfg.payout_address, advance);
         InvoiceFunded { id, advance }.publish(&e);
         advance
     }
 
     fn waterfall(e: &Env, id: u64, amount: i128, recovery: bool) {
         let cfg = config(e);
+        // Ops posts the collected USDT into the pool; fees and holdback leave it here.
+        transfer(e, &cfg.ops, &e.current_contract_address(), amount);
         accrue(e);
         let mut acc = get_accounting(e, id);
         let mut remaining = amount;
@@ -778,6 +795,10 @@ impl Pool {
         acc.servicing_fee += servicing;
         acc.protocol_fee += protocol;
         acc.holdback += holdback;
+        let pool_address = e.current_contract_address();
+        transfer(e, &pool_address, &cfg.servicer_address, servicing);
+        transfer(e, &pool_address, &cfg.protocol_address, protocol);
+        transfer(e, &pool_address, &cfg.payout_address, holdback);
         set_cash(e, cash(e) + principal + income);
         let fees = servicing + protocol;
         if !recovery && acc.repaid_principal == acc.advance && acc.repaid_income == acc.discount_total {
@@ -909,6 +930,33 @@ mod test {
     }
 
     #[contract]
+    pub struct MockToken;
+
+    #[contractimpl]
+    impl MockToken {
+        pub fn transfer(e: Env, from: Address, to: Address, amount: i128) {
+            from.require_auth();
+            let from_key = (symbol_short!("bal"), from.clone());
+            let to_key = (symbol_short!("bal"), to.clone());
+            let from_balance: i128 = e.storage().persistent().get(&from_key).unwrap_or(0);
+            let to_balance: i128 = e.storage().persistent().get(&to_key).unwrap_or(0);
+            e.storage().persistent().set(&from_key, &(from_balance - amount));
+            e.storage().persistent().set(&to_key, &(to_balance + amount));
+        }
+        pub fn mint(e: Env, to: Address, amount: i128) {
+            let key = (symbol_short!("bal"), to);
+            let current: i128 = e.storage().persistent().get(&key).unwrap_or(0);
+            e.storage().persistent().set(&key, &(current + amount));
+        }
+        pub fn balance(e: Env, who: Address) -> i128 {
+            e.storage()
+                .persistent()
+                .get(&(symbol_short!("bal"), who))
+                .unwrap_or(0)
+        }
+    }
+
+    #[contract]
     pub struct MockRegistry;
 
     #[contractimpl]
@@ -935,8 +983,11 @@ mod test {
         pub(crate) e: Env,
         pub(crate) client: PoolClient<'a>,
         pub(crate) registry: MockRegistryClient<'a>,
+        pub(crate) token: MockTokenClient<'a>,
         pub(crate) originator: Address,
         pub(crate) investor: Address,
+        pub(crate) ops: Address,
+        pub(crate) payout: Address,
     }
 
     pub(crate) fn setup() -> Setup<'static> {
@@ -948,10 +999,15 @@ mod test {
         let ops = Address::generate(&e);
         let keeper = Address::generate(&e);
         let investor = Address::generate(&e);
-        let asset = Address::generate(&e);
+        let asset = e.register(MockToken, ());
+        let token = MockTokenClient::new(&e, &asset);
+        token.mint(&investor, &(2_000_000 * SCALE));
+        token.mint(&originator, &(2_000_000 * SCALE));
+        token.mint(&ops, &(2_000_000 * SCALE));
         let senior = e.register(MockVault, ());
         let junior = e.register(MockVault, ());
         let registry = e.register(MockRegistry, ());
+        let payout = Address::generate(&e);
         let cfg = PoolConfig {
             id: String::from_str(&e, "test-pool"),
             asset,
@@ -974,14 +1030,20 @@ mod test {
             concentration_cap_bps: 3_500,
             deposit_cap_per_wallet: 2_000_000 * SCALE,
             approved_shippers: Vec::from_array(&e, [String::from_str(&e, "SHIP-A")]),
+            payout_address: payout.clone(),
+            servicer_address: Address::generate(&e),
+            protocol_address: Address::generate(&e),
         };
         let pool = e.register(Pool, (cfg, senior, junior, registry.clone()));
         Setup {
             e: e.clone(),
             client: PoolClient::new(&e, &pool),
             registry: MockRegistryClient::new(&e, &registry),
+            token,
             originator,
             investor,
+            ops,
+            payout,
         }
     }
 
@@ -1030,16 +1092,22 @@ mod test {
         let s = setup();
         fund_pool(&s);
         assert_invariants(&s.client);
+        assert_eq!(s.token.balance(&s.client.address), 1_000_000 * SCALE);
+        assert_eq!(s.token.balance(&s.investor), 1_200_000 * SCALE);
         let before = s.client.snapshot().pool_value;
 
         seed_invoice(&s, 100_000 * SCALE);
         let advance = s.client.fund_invoice(&1u64);
         assert_eq!(advance, 85_000 * SCALE);
         assert_eq!(s.client.snapshot().pool_value, before);
+        assert_eq!(s.token.balance(&s.payout), 85_000 * SCALE);
+        assert_eq!(s.token.balance(&s.client.address), 915_000 * SCALE);
         assert_invariants(&s.client);
 
         s.e.ledger().set_timestamp(1_700_000_000 + 30 * 86_400);
+        let ops_before = s.token.balance(&s.ops);
         s.client.post_repayment(&1u64, &(100_000 * SCALE), &String::from_str(&s.e, "bank-1"));
+        assert_eq!(ops_before - s.token.balance(&s.ops), 100_000 * SCALE);
         let after = s.client.snapshot();
         assert!(after.cash >= 85_000 * SCALE);
         assert_invariants(&s.client);

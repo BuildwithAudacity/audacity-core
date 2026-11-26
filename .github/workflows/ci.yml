@@ -24,12 +24,12 @@ jobs:
       - name: Clippy
         working-directory: contracts
         run: cargo clippy --all -- -D warnings
-      - name: Unit tests
-        working-directory: contracts
-        run: cargo test --all
       - name: Build wasm
         working-directory: contracts
         run: stellar contract build
+      - name: Unit tests
+        working-directory: contracts
+        run: cargo test --all
 
   typescript:
     runs-on: ubuntu-latest

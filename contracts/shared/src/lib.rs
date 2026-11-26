@@ -130,6 +130,9 @@ pub struct PoolConfig {
     pub concentration_cap_bps: i128,
     pub deposit_cap_per_wallet: i128,
     pub approved_shippers: Vec<String>,
+    pub payout_address: Address,
+    pub servicer_address: Address,
+    pub protocol_address: Address,
 }
 
 impl PoolConfig {

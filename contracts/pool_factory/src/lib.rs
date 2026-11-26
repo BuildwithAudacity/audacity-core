@@ -214,3 +214,71 @@ mod test {
         assert!(client.try_add_asset(&Address::generate(&e)).is_err());
     }
 }
+
+#[cfg(test)]
+mod deployment_test {
+    use super::*;
+    use soroban_sdk::{testutils::Address as _, String as SString, Vec};
+    use shared::PoolConfig;
+
+    const POOL_WASM: &[u8] = include_bytes!("../../target/wasm32v1-none/release/pool.wasm");
+    const VAULT_WASM: &[u8] = include_bytes!("../../target/wasm32v1-none/release/tranche_vault.wasm");
+
+    fn cfg(e: &Env, id: &str, asset: &Address, admin: &Address, originator: &Address) -> PoolConfig {
+        PoolConfig {
+            id: SString::from_str(e, id),
+            asset: asset.clone(),
+            originator: originator.clone(),
+            admin: admin.clone(),
+            ops: Address::generate(e),
+            keeper: Address::generate(e),
+            advance_rate_bps: 8_500,
+            discount_rate_bps: 1_200,
+            senior_target_rate_bps: 1_000,
+            servicing_fee_bps: 100,
+            protocol_fee_bps: 50,
+            cycle_days: 30,
+            min_tenor_days: 30,
+            max_tenor_days: 90,
+            min_junior_ratio_bps: 1_500,
+            late_after_days: 30,
+            default_after_days: 90,
+            late_threshold_count: 2,
+            concentration_cap_bps: 3_500,
+            deposit_cap_per_wallet: 2_000_000 * 10_000_000,
+            approved_shippers: Vec::from_array(e, [SString::from_str(e, "SHIP-A")]),
+            payout_address: Address::generate(e),
+            servicer_address: Address::generate(e),
+            protocol_address: Address::generate(e),
+        }
+    }
+
+    #[test]
+    fn factory_deploys_two_pools_from_stored_wasm() {
+        let e = Env::default();
+        e.mock_all_auths();
+        let admin = Address::generate(&e);
+        let registry = Address::generate(&e);
+        let pool_wasm = e.deployer().upload_contract_wasm(POOL_WASM);
+        let vault_wasm = e.deployer().upload_contract_wasm(VAULT_WASM);
+        let contract = e.register(PoolFactory, (admin.clone(), registry, pool_wasm, vault_wasm));
+        let client = PoolFactoryClient::new(&e, &contract);
+
+        let asset_a = Address::generate(&e);
+        let asset_b = Address::generate(&e);
+        client.add_asset(&asset_a);
+        client.add_asset(&asset_b);
+
+        let originator = Address::generate(&e);
+        let a = client.create_pool(
+            &cfg(&e, "pool-a", &asset_a, &admin, &originator),
+            &BytesN::from_array(&e, &[1u8; 32]),
+        );
+        let b = client.create_pool(
+            &cfg(&e, "pool-b", &asset_b, &admin, &originator),
+            &BytesN::from_array(&e, &[2u8; 32]),
+        );
+        assert_ne!(a, b);
+        assert_eq!(client.pools().len(), 2);
+    }
+}
