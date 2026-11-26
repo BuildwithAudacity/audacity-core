@@ -23,6 +23,8 @@ function toScVal(arg: TxArg): unknown {
     case 'u32': return nativeToScVal(Number(arg.value), { type: 'u32' });
     case 'symbol': return nativeToScVal(String(arg.value), { type: 'symbol' });
     case 'bool': return nativeToScVal(arg.value === true || arg.value === 'true');
+    case 'bytes32':
+      return nativeToScVal(Buffer.from(String(arg.value).replace(/^0x/, ''), 'hex'), { type: 'bytes' });
     default: return nativeToScVal(String(arg.value));
   }
 }
@@ -35,7 +37,12 @@ async function body(req: IncomingMessage): Promise<unknown> {
 }
 
 function json(res: ServerResponse, status: number, payload: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json' });
+  res.writeHead(status, {
+    'content-type': 'application/json',
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'content-type, x-webhook-secret',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+  });
   res.end(JSON.stringify(payload));
 }
 
@@ -47,6 +54,11 @@ export function createApi(db: Queryable, options: ApiOptions) {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const path = url.pathname;
+
+      if (req.method === 'OPTIONS') {
+        json(res, 204, {});
+        return;
+      }
 
       if (req.method === 'GET' && path === '/health') {
         json(res, 200, { status: 'ok', chain: options.rpcUrl });
@@ -72,6 +84,15 @@ export function createApi(db: Queryable, options: ApiOptions) {
         const { rows } = originator
           ? await db.query('SELECT * FROM invoices WHERE originator = $1 ORDER BY id', [originator])
           : await db.query('SELECT * FROM invoices ORDER BY id');
+        json(res, 200, rows);
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/epochs') {
+        const pool = url.searchParams.get('pool');
+        const { rows } = pool
+          ? await db.query('SELECT * FROM epochs WHERE pool = $1 ORDER BY epoch DESC LIMIT 50', [pool])
+          : await db.query('SELECT * FROM epochs ORDER BY pool, epoch DESC LIMIT 50');
         json(res, 200, rows);
         return;
       }

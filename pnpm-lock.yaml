@@ -29,33 +29,28 @@ importers:
       '@audacity/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      next:
+        specifier: 16.4.6
+        version: 16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
 
   apps/investor:
     dependencies:
       '@audacity/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@audacity/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@audacity/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-
-  apps/originator:
-    dependencies:
-      '@audacity/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@audacity/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@audacity/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-
-  apps/public:
-    dependencies:
       '@audacity/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -79,6 +74,59 @@ importers:
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
 
+  apps/originator:
+    dependencies:
+      '@audacity/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@audacity/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      next:
+        specifier: 16.4.6
+        version: 16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+
+  apps/public:
+    dependencies:
+      '@audacity/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@audacity/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      next:
+        specifier: 16.4.6
+        version: 16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.3)
+
   packages/sdk:
     dependencies:
       '@audacity/shared':
@@ -87,7 +135,21 @@ importers:
 
   packages/shared: {}
 
-  packages/ui: {}
+  packages/ui:
+    dependencies:
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
 
   services/api:
     dependencies:

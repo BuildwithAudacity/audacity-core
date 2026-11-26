@@ -3,14 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "echo 'not implemented'",
-    "build": "echo 'not implemented'",
-    "test": "echo 'not implemented'",
+    "dev": "next dev -p 3011",
+    "build": "next build",
+    "start": "next start -p 3011",
+    "test": "echo 'no tests yet'",
     "lint": "echo 'not implemented'"
   },
   "dependencies": {
     "@audacity/shared": "workspace:*",
     "@audacity/ui": "workspace:*",
-    "@audacity/sdk": "workspace:*"
+    "@audacity/sdk": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
   }
 }

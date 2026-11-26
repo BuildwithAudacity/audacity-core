@@ -65,10 +65,10 @@ Land `apps/public` against P2 read models and show the track record from real in
 
 ## Phase 3 — Apps (M)
 
-- [ ] P3.1 `packages/shared`, `packages/sdk`, `packages/ui`; wallet-kit integration.
-- [ ] P3.2 `apps/admin`: whitelist batch, verify invoices, rates, repayments, epochs, params, alerts.
-- [ ] P3.3 `apps/originator`: KYC, upload/register, fund, status.
-- [ ] P3.4 `apps/investor`: KYC, whitelist status, deposit/withdraw, position and share price.
+- [x] P3.1 `packages/ui` shared components, Freighter wallet provider and unsigned-XDR action helper. `packages/sdk` remains a placeholder.
+- [ ] P3.2 `apps/admin`: ops queue, pause, epoch close, late/default and repayment actions are wired. Batch whitelist and parameter editing remain to be added.
+- [x] P3.3 `apps/originator`: invoice list, document SHA-256 registration, onchain register and fund actions.
+- [x] P3.4 `apps/investor`: KYC check, epoch history, deposit/withdraw/cancel request actions.
 - [x] P3.5 `apps/public`: Next.js 16 track-record page reading pools and invoices from the API, no login. Verified rendering live indexed data on http://localhost:3000.
 - [ ] P3.6 E2E tests with a mocked wallet against testnet fixtures.
 - [ ] P3.7 Close remaining audit findings surfaced during P2/P3.

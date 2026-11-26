@@ -1,0 +1,43 @@
+:root {
+  --ink: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --bg: #f9fafb;
+  --accent: #2563eb;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+main { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+
+h1 { font-size: 34px; letter-spacing: -0.025em; margin: 0 0 6px; }
+h2 { font-size: 20px; margin: 40px 0 12px; }
+p.sub { color: var(--muted); margin: 0 0 28px; }
+
+.cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 8px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 160px; }
+.card .num { font-size: 26px; font-weight: 650; display: block; }
+.card .label { font-size: 12px; color: var(--muted); }
+
+.table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #f0f1f3; }
+th { background: #fafafa; color: #4b5563; font-weight: 600; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #f3f4f6; }
+.badge.Repaid { background: #d1fae5; color: #065f46; }
+.badge.Defaulted { background: #fee2e2; color: #991b1b; }
+.badge.Late { background: #fef3c7; color: #92400e; }
+.badge.Funded { background: #dbeafe; color: #1e40af; }
+
+.empty { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 16px; border-radius: 10px; }
+footer { margin-top: 48px; color: var(--muted); font-size: 12px; }

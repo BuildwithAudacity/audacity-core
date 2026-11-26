@@ -1,0 +1,46 @@
+'use client';
+
+import { useState } from 'react';
+import { performAction, useWallet, type TxArg } from '@audacity/ui';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+export function AdminActions({ defaultPool }: { defaultPool: string }) {
+  const wallet = useWallet();
+  const [pool, setPool] = useState(defaultPool);
+  const [invoiceId, setInvoiceId] = useState('1');
+  const [amount, setAmount] = useState('0');
+  const [message, setMessage] = useState('');
+
+  async function run(method: string, args: TxArg[] = []) {
+    try {
+      setMessage('building transaction…');
+      const source = wallet.address ?? await wallet.connect();
+      const result = await performAction({ apiUrl: API_URL, source, contract: pool, method, args, sign: wallet.sign });
+      setMessage(`${method} submitted: ${result.hash ?? 'accepted'}`);
+    } catch (error) {
+      setMessage(`error: ${String(error)}`);
+    }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <label>Pool contract <input value={pool} onChange={(e) => setPool(e.target.value)} style={{ width: '100%' }} /></label>
+      <label>Invoice ID <input value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} /></label>
+      <label>Repayment amount (7dp units) <input value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <button onClick={() => void run('close_epoch')}>Close epoch</button>
+        <button onClick={() => void run('pause', [{ type: 'bool', value: true }])}>Pause</button>
+        <button onClick={() => void run('pause', [{ type: 'bool', value: false }])}>Unpause</button>
+        <button onClick={() => void run('mark_late', [{ type: 'u64', value: invoiceId }])}>Mark late</button>
+        <button onClick={() => void run('mark_default', [{ type: 'u64', value: invoiceId }])}>Mark default</button>
+        <button onClick={() => void run('post_repayment', [
+          { type: 'u64', value: invoiceId },
+          { type: 'i128', value: amount },
+          { type: 'string', value: 'ops-posted' },
+        ])}>Post repayment</button>
+      </div>
+      {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
+    </div>
+  );
+}
