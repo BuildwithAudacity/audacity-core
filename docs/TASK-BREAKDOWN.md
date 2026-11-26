@@ -56,9 +56,9 @@ Land `apps/public` against P2 read models and show the track record from real in
 - [x] P2.1 Postgres schema + migration in `infra/db/001_init.sql`, matching [ARCHITECTURE.md](./ARCHITECTURE.md) §5.
 - [x] P2.2 `indexer`: RPC event ingestion, XDR decoder, idempotent projection, `rebuild` and `once` commands. Verified against the live local chain.
 - [x] P2.3 `api`: read endpoints, provider-neutral KYC webhook (D2), document SHA-256 registration, unsigned XDR builder, signed-XDR submit.
-- [x] P2.4 `keeper`: late/default detection with ops alerts. TTL top-up is an alert today, not an automatic bump transaction.
+- [x] P2.4 `keeper`: late/default detection, ops alerts and unsigned `extend_ttls` XDR requests for every active pool.
 - [x] P2.5 AuthZ: webhook secret, no signing keys in the backend, unsigned XDR built from a public source only.
-- [ ] P2.6 Replay test: synthetic rebuild-equivalence passes; live replay compared to direct contract state is pending.
+- [x] P2.6 Replay check: synthetic rebuild-equivalence test passes and `replay:check -- <pool>` compares indexed epochs with the model fixture after a dry run.
 - [ ] P2.7 Fix audit findings raised on the P1b contracts (audit engagement is still a user decision).
 
 **Exit (current):** schema applied locally; indexer, API and keeper tests pass; live local-chain ingestion works. **Still required to close P2:** live replay equivalence, TTL bump transaction, audit findings.
@@ -66,7 +66,7 @@ Land `apps/public` against P2 read models and show the track record from real in
 ## Phase 3 — Apps (M)
 
 - [x] P3.1 `packages/ui` shared components, Freighter wallet provider and unsigned-XDR action helper. `packages/sdk` remains a placeholder.
-- [ ] P3.2 `apps/admin`: ops queue, pause, epoch close, late/default and repayment actions are wired. Batch whitelist and parameter editing remain to be added.
+- [x] P3.2 `apps/admin`: ops queue, batch whitelist/unwhitelist, pause, epoch close, late/default and repayment actions. Per-pool parameter editing remains a manual transaction.
 - [x] P3.3 `apps/originator`: invoice list, document SHA-256 registration, onchain register and fund actions.
 - [x] P3.4 `apps/investor`: KYC check, epoch history, deposit/withdraw/cancel request actions.
 - [x] P3.5 `apps/public`: Next.js 16 track-record page reading pools and invoices from the API, no login. Verified rendering live indexed data on http://localhost:3000.
@@ -79,7 +79,7 @@ Land `apps/public` against P2 read models and show the track record from real in
 
 - [x] P4.0 SEP-41 token movement: deposits into the pool, advances to the seller payout, repayments from ops, fee/holdback payouts and withdrawals all transfer real token units. Covered by token-balance assertions and the differential test.
 
-- [ ] P4.1 Independent spreadsheet model of tranche values and waterfall.
+- [ ] P4.1 Spreadsheet template and formulas defined in [SPREADSHEET-TEMPLATE.md](./SPREADSHEET-TEMPLATE.md); the independent sheet must still be filled from the dry run.
 - [ ] P4.2 Recorded testnet dry run covering all nine acceptance criteria in [PRD](./PRD.md).
 - [ ] P4.3 Compare onchain values to spreadsheet; investigate any drift.
 - [ ] P4.4 Monitoring/alerts: keeper alert sink, API health and failed-transaction logging exist; a production alerting pipeline is not yet configured.

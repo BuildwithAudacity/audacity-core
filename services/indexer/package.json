@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "db:migrate": "node src/migrate.ts",
+    "replay:check": "node src/replay-check.ts",
     "dev": "node src/main.ts",
     "build": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.ts",

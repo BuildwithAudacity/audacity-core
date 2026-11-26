@@ -16,6 +16,7 @@ Onchain freight-invoice financing pool on Stellar/Soroban.
 - [Phase 2](docs/PHASE2.md) — indexer, API and keeper status
 - [Phase 3](docs/PHASE3.md) — public, admin, originator and investor apps status
 - [Acceptance](docs/ACCEPTANCE.md) — Phase 4 checklist and evidence status
+- [Spreadsheet template](docs/SPREADSHEET-TEMPLATE.md) — independent epoch/invoice check for criterion 8
 
 ## Layout
 

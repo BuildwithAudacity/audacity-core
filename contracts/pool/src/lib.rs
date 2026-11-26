@@ -857,6 +857,21 @@ impl Pool {
         RiskEvent { id, kind: symbol_short!("default"), amount: write_down }.publish(&e);
     }
 
+    /// Keeper-only TTL top-up for open invoice positions.
+    pub fn extend_ttls(e: Env) {
+        config(&e).keeper.require_auth();
+        for id in accounting_ids(&e).iter() {
+            let acc = get_accounting(&e, id);
+            if acc.status == InvoiceStatus::Funded || acc.status == InvoiceStatus::Late {
+                e.storage().persistent().extend_ttl(
+                    &PoolDataKey::Accounting(id),
+                    TTL_THRESHOLD,
+                    TTL_EXTEND,
+                );
+            }
+        }
+    }
+
     pub fn run_keeper(e: Env) {
         config(&e).keeper.require_auth();
         let now = e.ledger().timestamp();

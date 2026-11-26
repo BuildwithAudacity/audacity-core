@@ -10,6 +10,7 @@ export function AdminActions({ defaultPool }: { defaultPool: string }) {
   const [pool, setPool] = useState(defaultPool);
   const [invoiceId, setInvoiceId] = useState('1');
   const [amount, setAmount] = useState('0');
+  const [wallets, setWallets] = useState('');
   const [message, setMessage] = useState('');
 
   async function run(method: string, args: TxArg[] = []) {
@@ -28,7 +29,10 @@ export function AdminActions({ defaultPool }: { defaultPool: string }) {
       <label>Pool contract <input value={pool} onChange={(e) => setPool(e.target.value)} style={{ width: '100%' }} /></label>
       <label>Invoice ID <input value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} /></label>
       <label>Repayment amount (7dp units) <input value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label>Wallets to whitelist (comma-separated) <input value={wallets} onChange={(e) => setWallets(e.target.value)} style={{ width: '100%' }} /></label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <button onClick={() => void run('whitelist', [{ type: 'address[]', value: wallets }])}>Whitelist batch</button>
+        <button onClick={() => void run('unwhitelist', [{ type: 'address[]', value: wallets }])}>Unwhitelist batch</button>
         <button onClick={() => void run('close_epoch')}>Close epoch</button>
         <button onClick={() => void run('pause', [{ type: 'bool', value: true }])}>Pause</button>
         <button onClick={() => void run('pause', [{ type: 'bool', value: false }])}>Unpause</button>

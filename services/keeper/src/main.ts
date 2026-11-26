@@ -26,7 +26,16 @@ async function tick(db: pg.Pool, sink: AlertSink): Promise<number> {
       sink.alert(`failed to build ${action.method} for invoice ${action.invoiceId}: ${response.status}`);
     }
   }
-  sink.alert(`TTL extension due for open invoices (${rows.length} active)`);
+  const pools = Array.from(new Set(rows.map((r: any) => r.pool as string)));
+  for (const pool of pools) {
+    const response = await fetch(`${apiUrl}/tx/build`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ source: keeperKey, contract: pool, method: 'extend_ttls', args: [] }),
+    });
+    if (!response.ok) sink.alert(`failed to build TTL extension for pool ${pool}: ${response.status}`);
+  }
+  sink.alert(`TTL extension requested for ${pools.length} pools (${rows.length} active invoices)`);
   return actions.length;
 }
 

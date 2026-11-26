@@ -25,6 +25,11 @@ function toScVal(arg: TxArg): unknown {
     case 'bool': return nativeToScVal(arg.value === true || arg.value === 'true');
     case 'bytes32':
       return nativeToScVal(Buffer.from(String(arg.value).replace(/^0x/, ''), 'hex'), { type: 'bytes' });
+    case 'address[]':
+      return nativeToScVal(
+        String(arg.value).split(',').map((v) => v.trim()).filter(Boolean),
+        { type: ['address'] },
+      );
     default: return nativeToScVal(String(arg.value));
   }
 }
