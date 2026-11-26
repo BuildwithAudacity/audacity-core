@@ -65,6 +65,19 @@ export function createApi(db: Queryable, options: ApiOptions) {
         return;
       }
 
+      if (req.method === 'GET' && path === '/') {
+        json(res, 200, {
+          service: 'audacity-api',
+          status: 'ok',
+          note: 'This is a JSON API, not a website. Use the apps on ports 3000/3011/3012/3013, or try one of the endpoints.',
+          endpoints: [
+            '/health', '/pools', '/pools/:address', '/invoices', '/epochs',
+            '/stats/:originator', '/kyc/:wallet', '/tx/build', '/tx/submit',
+          ],
+        });
+        return;
+      }
+
       if (req.method === 'GET' && path === '/health') {
         json(res, 200, { status: 'ok', chain: options.rpcUrl });
         return;

@@ -30,6 +30,8 @@ All three are already running on your machine in practice mode.
 
 There is also a **practice blockchain** running locally, a **copy machine** that copies everything from the blockchain into a fast list, and an **alarm clock** that checks for late bills.
 
+Port `3001` is the **API**, not a website. Opening it in a browser shows JSON, not a page. Try `http://localhost:3001/health` or `/pools`, `/invoices`, `/epochs`.
+
 ## The characters and what each one does
 
 ### You, the tester
