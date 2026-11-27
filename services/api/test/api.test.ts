@@ -82,6 +82,16 @@ test('API serves reads, KYC webhook and document hashes', async () => {
   assert.equal(hashed.sha256, expectedHash);
   assert.equal(hashed.objectKey, 'invoice.pdf');
 
+  const draft = await fetch(`${base}/documents`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      invoiceId: 999999, fileName: 'draft.pdf', mime: 'application/pdf',
+      contentBase64: content.toString('base64'), uploadedBy: 'originator',
+    }),
+  });
+  assert.equal(draft.status, 201);
+  assert.equal((await draft.json() as { linked: boolean }).linked, false);
+
   const pools = await fetch(`${base}/pools`).then((r) => r.json());
   assert.ok(Array.isArray(pools));
 });

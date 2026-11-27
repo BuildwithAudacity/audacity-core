@@ -188,13 +188,23 @@ export function createApi(db: Queryable, options: ApiOptions) {
         }
 
         if (!/^[a-f0-9]{64}$/.test(sha256)) { json(res, 400, { error: 'invalid sha256' }); return; }
+
+        // A draft document may be uploaded before the invoice exists onchain.
+        let invoiceId: number | null = b.invoiceId ? Number(b.invoiceId) : null;
+        if (invoiceId !== null && Number.isFinite(invoiceId)) {
+          const found = await db.query('SELECT 1 FROM invoices WHERE id = $1', [invoiceId]);
+          if (!found.rows.length) invoiceId = null;
+        } else {
+          invoiceId = null;
+        }
+
         const { rows } = await db.query(
           `INSERT INTO documents (invoice_id, object_key, sha256, mime, uploaded_by, created_at)
            VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-          [b.invoiceId, objectKey, sha256, String(b.mime ?? 'application/octet-stream'),
+          [invoiceId, objectKey, sha256, String(b.mime ?? 'application/octet-stream'),
            String(b.uploadedBy), Date.now()],
         );
-        json(res, 201, { id: rows[0].id, sha256, objectKey });
+        json(res, 201, { id: rows[0].id, sha256, objectKey, linked: invoiceId !== null });
         return;
       }
 

@@ -52,10 +52,10 @@ export function OriginatorActions({
           uploadedBy: wallet.address ?? 'originator',
         }),
       });
-      const result = await response.json() as { sha256?: string; error?: string };
+      const result = await response.json() as { sha256?: string; linked?: boolean; error?: string };
       if (!response.ok || !result.sha256) throw new Error(result.error ?? `HTTP ${response.status}`);
       setDocHash(result.sha256);
-      setMessage(`document fingerprint: ${result.sha256}`);
+      setMessage(`${result.linked ? 'document fingerprint' : 'draft fingerprint (invoice not onchain yet)'}: ${result.sha256}`);
     } catch (error) { setMessage(String(error)); }
   }
 
