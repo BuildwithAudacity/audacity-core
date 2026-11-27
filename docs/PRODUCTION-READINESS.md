@@ -10,7 +10,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 
 | # | Item | Status | Notes / next action |
 | --- | --- | --- | --- |
-| P1 | Shared `PoolSelect` with readable names, full asset address on public page | **Done** | Used by admin, originator and investor. Admin also has the custom-address escape hatch. |
+| P1 | Shared `PoolSelect` with readable names, full asset address on public page | **Done** | Used by admin, originator and investor. Admin also has the custom-address escape hatch. `/config` marks active pools; the old duplicate-labeled pool is shown as `OLD (do not use)` with a short pool-address suffix. |
 | P2 | Originator **uploads a file** and the system computes the SHA-256 automatically | **Done** | File input in the originator app; API hashes uploaded bytes and returns the SHA-256. `Register onchain` is disabled until the hash exists. Actual file persistence is P3. |
 | P3 | Private encrypted document store (S3-compatible), accessible only to ops and the pool originator | **Not started** | `/documents` stores metadata and hash only. No real file storage connected. |
 | P4 | Admin **Verify invoice** action in the UI | **Done** | Admin console calls `registry.verify(id, fx_rate)` using the registry address from `GET /config`. Ops can complete verification without the CLI. |
@@ -34,6 +34,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | I7 | Monitoring/alerting sink for failed transactions, late invoices, keeper failures | **Not started** | Hooks exist; external sink not configured. |
 | I8 | API hardening: auth/rate limits, CORS allowlist, webhook signature verification | **Not started** | Webhook uses a shared secret; CORS is currently `*`. |
 | I9 | Indexer lag monitoring and replay check on the acceptance pool | **Partial** | `replay:check -- <pool>` exists; fixture is for the shared model scenario, not the recorded dry run. |
+| I10 | Show the originator's invoice number in indexed reads | **Partial** | The registry `InvoiceRegistered` event does not carry the user-supplied number, so the indexer stores `INV-<id>` and reads show that placeholder. Needs the register args from the transaction envelope or an event change. |
 
 ## 3. Security, audit and compliance
 
