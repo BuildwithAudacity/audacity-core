@@ -63,7 +63,7 @@ export default async function Page() {
           ])}
         />
         <p style={{ color: '#9ca3af', fontSize: 12 }}>
-          <StatusBadge status="Verified" /> = documents checked, ready to fund. Use the Fund button on that invoice's row.
+          <StatusBadge status="Verified" /> = documents checked, ready to fund. Use Fund invoice on that row.
         </p>
       </Card>
 

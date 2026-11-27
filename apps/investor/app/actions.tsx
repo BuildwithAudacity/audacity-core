@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
+import { errorMessage, performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -15,11 +15,11 @@ export function InvestorActions({ pools }: { pools: PoolOption[] }) {
 
   async function run(method: string, args: TxArg[]) {
     try {
-      setMessage('building transaction…');
+      setMessage('Building transaction…');
       const source = wallet.address ?? await wallet.connect();
       const result = await performAction({ apiUrl: API_URL, source, contract: pool, method, args, sign: wallet.sign });
-      setMessage(`${method} submitted: ${result.hash ?? 'accepted'}`);
-    } catch (error) { setMessage(`error: ${String(error)}`); }
+      setMessage(`${method} submitted. Transaction ${result.hash ?? 'accepted'}`);
+    } catch (error) { setMessage(`Unable to complete ${method.replace(/_/g, ' ')}. ${errorMessage(error)}`); }
   }
 
   async function checkKyc() {
@@ -27,8 +27,8 @@ export function InvestorActions({ pools }: { pools: PoolOption[] }) {
       const address = wallet.address ?? await wallet.connect();
       const response = await fetch(`${API_URL}/kyc/${address}`);
       const data = await response.json() as { status?: string };
-      setMessage(response.ok ? `KYC: ${data.status}` : 'No KYC record yet');
-    } catch (error) { setMessage(String(error)); }
+      setMessage(response.ok ? `KYC status: ${data.status}` : 'No KYC record for this wallet yet. Ask ops to whitelist it after approval.');
+    } catch (error) { setMessage(`Unable to check KYC. ${errorMessage(error)}`); }
   }
 
   const trancheArg = (): TxArg => ({ type: 'symbol', value: tranche });
@@ -38,11 +38,12 @@ export function InvestorActions({ pools }: { pools: PoolOption[] }) {
       <PoolSelect pools={pools} value={pool} onChange={setPool} />
       <label>Tranche
         <select value={tranche} onChange={(e) => setTranche(e.target.value)}>
-          <option value="Senior">senior</option>
-          <option value="Junior">junior</option>
+          <option value="Senior">Senior</option>
+          <option value="Junior">Junior</option>
         </select>
       </label>
-      <label>Amount / shares (7dp units) <input value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label>Amount <input value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>Enter USDT in the smallest units: 10,000,000 units = 1 USDT.</p>
       <label>Request ID <input value={requestId} onChange={(e) => setRequestId(e.target.value)} /></label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => void checkKyc()}>Check KYC</button>

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import {
   disconnect, getAddress, isConnected, requestAccess, signTransaction, WatchWalletChanges,
 } from '@stellar/varial-sdk';
+import { errorMessage } from './actions.ts';
 
 interface WalletState {
   address: string | null;
@@ -92,11 +93,11 @@ export function WalletButton() {
   const { address, connect, switchAccount } = useWallet();
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-      <button onClick={() => void connect().catch((e) => alert(String(e)))}>
+      <button onClick={() => void connect().catch((e) => alert(errorMessage(e)))}>
         {address ? `${address.slice(0, 8)}…${address.slice(-4)}` : 'Connect Varial wallet'}
       </button>
       {address && (
-        <button onClick={() => void switchAccount().catch((e) => alert(String(e)))}>
+        <button onClick={() => void switchAccount().catch((e) => alert(errorMessage(e)))}>
           Switch account
         </button>
       )}

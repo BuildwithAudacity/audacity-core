@@ -36,6 +36,7 @@ export default async function Page() {
         <DataTable
           headers={['Epoch', 'Pool value', 'Senior value', 'Junior value', 'Senior price', 'Junior price']}
           rows={epochs.map((e) => [e.epoch, e.pool_value, e.senior_value, e.junior_value, e.senior_price, e.junior_price])}
+          empty="No epochs yet. An epoch appears after ops closes the first one."
         />
       </Card>
 

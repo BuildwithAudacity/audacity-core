@@ -69,10 +69,10 @@ Open `http://localhost:3011`.
 
 Some buttons are too important for one person: pause, upgrade, migrate and pool parameters. Like the user is five: **two grown-ups must turn their keys before the door opens.** In the *Admin multisig (two signatures)* card:
 
-1. Choose the contract and action, then press **1. Build unsigned** — this makes a permission slip that says who is allowed to act.
-2. Press **2. Sign with key one** while the first admin account is active in Varial.
-3. Press **3. Switch & sign with key two**; pick the second admin account in the Varial popup.
-4. Press **4. Combine & submit** — the two key turns are glued together and sent.
+1. Choose the contract and action, then press **Build transaction** — this makes a permission slip that says who is allowed to act.
+2. Press **Sign with first key** while the first admin account is active in Varial.
+3. Press **Switch and sign with second key**; pick the second admin account in the Varial popup.
+4. Press **Combine and submit** — the two key turns are glued together and sent.
 
 For *Edit pool parameters*, press **Load current config** first, change the numbers you need, then follow the four steps. Verified on testnet with pause, unpause and a no-op parameter update.
 

@@ -21,7 +21,11 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
   );
 }
 
-export function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
+export function DataTable({ headers, rows, empty }: {
+  headers: string[];
+  rows: ReactNode[][];
+  empty?: ReactNode;
+}) {
   return (
     <div style={{ overflowX: 'auto' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
@@ -38,7 +42,11 @@ export function DataTable({ headers, rows }: { headers: string[]; rows: ReactNod
               {row.map((cell, j) => <td key={j} style={{ padding: '8px 10px', borderBottom: '1px solid #f0f1f3' }}>{cell}</td>)}
             </tr>
           ))}
-          {!rows.length && <tr><td colSpan={headers.length} style={{ padding: 12, color: '#9ca3af' }}>No records</td></tr>}
+          {!rows.length && (
+            <tr><td colSpan={headers.length} style={{ padding: 12, color: '#9ca3af' }}>
+              {empty ?? 'Nothing here yet.'}
+            </td></tr>
+          )}
         </tbody>
       </table>
     </div>

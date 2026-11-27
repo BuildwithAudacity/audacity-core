@@ -1,3 +1,9 @@
+/** Strip runtime prefixes from thrown errors so UI messages stay plain. */
+export function errorMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  return raw.replace(/^(?:error:\s*|Error:\s*)+/i, '').trim();
+}
+
 export interface TxArg {
   type: string;
   value: string | number | boolean | Record<string, unknown>;

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  buildUnsignedXdr, combineAndSubmit, PoolSelect, useWallet, type PoolOption, type TxArg,
+  buildUnsignedXdr, combineAndSubmit, errorMessage, PoolSelect, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -76,65 +76,65 @@ export function MultisigAdmin({
   }
 
   async function build() {
-    if (!contract || !admin) { setMessage('no admin address or contract configured'); return; }
+    if (!contract || !admin) { setMessage('Unable to build the transaction. No admin address or contract is configured.'); return; }
     try {
-      setMessage('building unsigned transaction…');
+      setMessage('Building transaction…');
       const built = await buildUnsignedXdr({
         apiUrl: API_URL, source: admin, contract, method: action === 'set_params' ? 'set_params' : action, args: argsFor(),
       });
       setUnsigned(built.xdr);
       setPassphrase(built.networkPassphrase);
       setSig1(''); setSig2('');
-      setMessage('unsigned XDR ready — sign it with the first admin key');
-    } catch (error) { setMessage(String(error)); }
+      setMessage('Transaction ready. Sign it with the first admin key.');
+    } catch (error) { setMessage(errorMessage(error)); }
   }
 
   async function signFirst() {
-    if (!unsigned) { setMessage('build the transaction first'); return; }
+    if (!unsigned) { setMessage('Build the transaction first.'); return; }
     try {
       const signed = await wallet.sign(unsigned, passphrase);
       setSig1(signed);
-      setMessage(`first signature added by ${wallet.address?.slice(0, 8) ?? 'wallet'} — switch to the second admin key`);
-    } catch (error) { setMessage(String(error)); }
+      setMessage(`First signature added by ${wallet.address?.slice(0, 8) ?? 'wallet'}. Switch to the second admin key.`);
+    } catch (error) { setMessage(errorMessage(error)); }
   }
 
   async function signSecond() {
-    if (!sig1) { setMessage('add the first signature first'); return; }
+    if (!sig1) { setMessage('Add the first signature first.'); return; }
     try {
-      setMessage('switching account — choose the second admin key in Varial');
+      setMessage('Switching account. Choose the second admin key in Varial.');
       await wallet.switchAccount();
       const signed = await wallet.sign(unsigned, passphrase);
       setSig2(signed);
-      setMessage(`second signature added by ${wallet.address?.slice(0, 8) ?? 'wallet'} — combine and submit`);
-    } catch (error) { setMessage(String(error)); }
+      setMessage(`Second signature added by ${wallet.address?.slice(0, 8) ?? 'wallet'}. Combine and submit.`);
+    } catch (error) { setMessage(errorMessage(error)); }
   }
 
   async function finish() {
-    if (!sig1 || !sig2) { setMessage('two signatures are required'); return; }
+    if (!sig1 || !sig2) { setMessage('Two signatures are required before this action can be submitted.'); return; }
     try {
-      setMessage('combining and submitting…');
+      setMessage('Combining signatures and submitting…');
       const result = await combineAndSubmit(API_URL, [sig1, sig2]);
-      setMessage(`${action} submitted: ${result.hash ?? result.status ?? 'accepted'}`);
+      setMessage(`${action.replace(/_/g, ' ')} submitted. Transaction ${result.hash ?? result.status ?? 'accepted'}`);
       setUnsigned(''); setSig1(''); setSig2('');
-    } catch (error) { setMessage(String(error)); }
+    } catch (error) { setMessage(errorMessage(error)); }
   }
 
   async function loadConfig() {
-    if (!pool) { setMessage('select a pool first'); return; }
+    if (!pool) { setMessage('Select a pool first.'); return; }
     try {
       const response = await fetch(`${API_URL}/pool-config?pool=${encodeURIComponent(pool)}`, { cache: 'no-store' });
       const config = await response.json() as Record<string, unknown> & { error?: string };
       if (!response.ok) throw new Error(config.error ?? `HTTP ${response.status}`);
       setConfigJson(JSON.stringify(describeConfig(config), null, 2));
-      setMessage('current pool config loaded — edit values, then build');
-    } catch (error) { setMessage(String(error)); }
+      setMessage('Current pool config loaded. Edit the values, then build the transaction.');
+    } catch (error) { setMessage(errorMessage(error)); }
   }
 
   return (
     <div style={{ display: 'grid', gap: 10, borderTop: '1px solid #e5e7eb', paddingTop: 12 }}>
       <p style={{ fontSize: 12, color: '#6b7280', margin: 0 }}>
-        Admin multisig: {admin.slice(0, 8)}… — needs two different signer keys in Varial.
-        Use <strong>Switch account</strong> at the top of the page between signatures.
+        Admin approval uses two of three keys. The multisig address is {admin.slice(0, 8)}….
+        Sign with one key, use <strong>Switch account</strong> at the top of the page, then sign with a second key.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <label>Contract
@@ -146,10 +146,10 @@ export function MultisigAdmin({
         {target === 'pool' && <PoolSelect pools={pools} value={pool} onChange={setPool} />}
         <label>Action
           <select value={action} onChange={(e) => setAction(e.target.value as ActionKey)}>
-            <option value="pause">Pause (set_paused true)</option>
-            <option value="unpause">Unpause (set_paused false)</option>
-            <option value="upgrade">Upgrade (new wasm hash)</option>
-            <option value="migrate">Migrate (storage version)</option>
+            <option value="pause">Pause pool</option>
+            <option value="unpause">Unpause pool</option>
+            <option value="upgrade">Upgrade contract</option>
+            <option value="migrate">Migrate storage</option>
             <option value="set_params">Edit pool parameters</option>
           </select>
         </label>
@@ -172,11 +172,12 @@ export function MultisigAdmin({
           />
         </>
       )}
+      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>Use these steps in order.</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button onClick={() => void build()}>1. Build unsigned</button>
-        <button disabled={!unsigned} onClick={() => void signFirst()}>2. Sign with key one</button>
-        <button disabled={!sig1} onClick={() => void signSecond()}>3. Switch & sign with key two</button>
-        <button disabled={!sig1 || !sig2} onClick={() => void finish()}>4. Combine & submit</button>
+        <button onClick={() => void build()}>Build transaction</button>
+        <button disabled={!unsigned} onClick={() => void signFirst()}>Sign with first key</button>
+        <button disabled={!sig1} onClick={() => void signSecond()}>Switch and sign with second key</button>
+        <button disabled={!sig1 || !sig2} onClick={() => void finish()}>Combine and submit</button>
       </div>
       {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
     </div>

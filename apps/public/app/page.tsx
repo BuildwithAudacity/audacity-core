@@ -66,7 +66,7 @@ export default async function Page() {
 
       {error && (
         <div className="empty">
-          Indexer API is unavailable ({error}). Start the API with <code>pnpm --filter @audacity/api dev</code>.
+          Live onchain data is unavailable right now. Refresh the page to try again.
         </div>
       )}
 
@@ -95,7 +95,7 @@ export default async function Page() {
                 </td>
               </tr>
             ))}
-            {!byOriginator.size && <tr><td colSpan={6}>No indexed invoices yet.</td></tr>}
+            {!byOriginator.size && <tr><td colSpan={6}>No invoices yet. Invoices appear here after an originator registers one.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -113,7 +113,7 @@ export default async function Page() {
                 <td>{String(pool.created_at)}</td>
               </tr>
             ))}
-            {!pools.length && <tr><td colSpan={4}>No indexed pools yet.</td></tr>}
+            {!pools.length && <tr><td colSpan={4}>No pools yet. Pools appear here after the factory creates them.</td></tr>}
           </tbody>
         </table>
       </div>

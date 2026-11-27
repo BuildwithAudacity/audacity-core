@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
+import { errorMessage, performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -36,19 +36,19 @@ export function OriginatorActions({
     if (wrongWallet) { setMessage('switch to the originator wallet in Varial first'); return; }
     if (!contract) { setMessage('error: no pool or registry configured'); return; }
     try {
-      setMessage('building transaction…');
+      setMessage('Building transaction…');
       const source = wallet.address ?? await wallet.connect();
       const result = await performAction({ apiUrl: API_URL, source, contract, method, args, sign: wallet.sign });
-      setMessage(`${method} ${result.status ?? 'accepted'}: ${result.hash ?? ''}`);
+      setMessage(`Invoice registered. Transaction ${result.hash ?? result.status ?? 'accepted'}`);
     } catch (error) {
-      setMessage(`error: ${String(error)}`);
+      setMessage(`Unable to register the invoice. ${errorMessage(error)}`);
     }
   }
 
   async function uploadDocument() {
     if (!file) { setMessage('choose a file first'); return; }
     try {
-      setMessage('computing document fingerprint…');
+      setMessage('Computing document fingerprint…');
       const bytes = new Uint8Array(await file.arrayBuffer());
       let binary = '';
       for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -65,8 +65,8 @@ export function OriginatorActions({
       const result = await response.json() as { sha256?: string; linked?: boolean; error?: string };
       if (!response.ok || !result.sha256) throw new Error(result.error ?? `HTTP ${response.status}`);
       setDocHash(result.sha256);
-      setMessage(`${result.linked ? 'document fingerprint' : 'draft fingerprint (invoice not onchain yet)'}: ${result.sha256}`);
-    } catch (error) { setMessage(String(error)); }
+      setMessage(`${result.linked ? 'Document fingerprint' : 'Draft fingerprint (invoice not onchain yet)'}: ${result.sha256}`);
+    } catch (error) { setMessage(`Unable to compute the document fingerprint. ${errorMessage(error)}`); }
   }
 
   return (
@@ -74,17 +74,20 @@ export function OriginatorActions({
       <PoolSelect pools={pools} value={pool} onChange={setPool} />
       {wrongWallet && (
         <div style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8, fontSize: 13 }}>
-          Connected wallet {wallet.address?.slice(0, 8)}… is not the originator ({originator.slice(0, 8)}…).
-          Switch the account in Varial before registering or funding.
+          Varial is connected to {wallet.address?.slice(0, 8)}…, not the originator ({originator.slice(0, 8)}…).
+          Use Switch account to change it before registering or funding.
         </div>
       )}
       <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
       <label>Face value (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
-      <label>Issue date (unix seconds) <input value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></label>
-      <label>Due date (unix seconds) <input value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
+      <label>Issue date <input value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></label>
+      <label>Due date <input value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
+      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>
+        Enter dates as Unix timestamps (seconds since 1970). The form starts with a valid example.
+      </p>
       <p style={{ fontSize: 11, color: badTenor ? '#b91c1c' : '#6b7280', margin: 0 }}>
-        Tenor: {Number.isFinite(tenorDays) ? tenorDays : '?'} days — the pool funds {rules.minTenorDays}–{rules.maxTenorDays} day invoices.
+        Payment window: {Number.isFinite(tenorDays) ? tenorDays : '?'} days. The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
       </p>
       <label>Invoice document
         <input
@@ -93,9 +96,10 @@ export function OriginatorActions({
           style={{ width: '100%' }}
         />
       </label>
+      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>We compute the SHA-256 fingerprint from the file you choose.</p>
       {docHash && <p style={{ fontSize: 11, color: '#6b7280' }}>SHA-256: {docHash}</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button onClick={() => void uploadDocument()}>Upload document & compute hash</button>
+        <button onClick={() => void uploadDocument()}>Upload document</button>
         <button
           disabled={!docHash || wrongWallet || badTenor}
           onClick={() => void run(registry, 'register', [
@@ -109,7 +113,7 @@ export function OriginatorActions({
             { type: 'u64', value: dueDate },
             { type: 'bytes32', value: docHash },
           ])}
-        >Register onchain</button>
+        >Register invoice</button>
       </div>
       {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
     </div>
