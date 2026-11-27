@@ -13,7 +13,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | P1 | Shared `PoolSelect` with readable names, full asset address on public page | **Done** | Used by admin, originator and investor. Admin also has the custom-address escape hatch. |
 | P2 | Originator **uploads a file** and the system computes the SHA-256 automatically | **Done** | File input in the originator app; API hashes uploaded bytes and returns the SHA-256. `Register onchain` is disabled until the hash exists. Actual file persistence is P3. |
 | P3 | Private encrypted document store (S3-compatible), accessible only to ops and the pool originator | **Not started** | `/documents` stores metadata and hash only. No real file storage connected. |
-| P4 | Admin **Verify invoice** action in the UI | **Not started** | Verification currently needs the CLI (`registry.verify`). Ops cannot complete the invoice lifecycle from the console alone. |
+| P4 | Admin **Verify invoice** action in the UI | **Done** | Admin console calls `registry.verify(id, fx_rate)` using the registry address from `GET /config`. Ops can complete verification without the CLI. |
 | P5 | Admin batch whitelist / unwhitelist | **Done** | Wallet list entered as comma-separated addresses; could be improved with a wallet directory later. |
 | P6 | Admin parameter editing UI (`set_params`) | **Not started** | Contract supports it; UI does not. Currently a multisig CLI transaction. |
 | P7 | Two-signature admin console | **Not started** | Contracts enforce 2-of-3; admin actions are signed with one wallet in the UI, so faithful admin actions still use the CLI with two keys. |

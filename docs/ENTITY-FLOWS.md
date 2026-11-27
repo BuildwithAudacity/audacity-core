@@ -29,7 +29,7 @@ The onchain "create invoice" step is the originator calling the registry with:
 - issue and due dates,
 - a SHA-256 fingerprint of the documents.
 
-Ops then **verifies** the invoice and fixes the exchange rate. Only after that can the originator **fund** it.
+Ops then **verifies** the invoice from the admin console and fixes the exchange rate. Only after that can the originator **fund** it.
 
 So the sequence is:
 
