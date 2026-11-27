@@ -1,0 +1,78 @@
+# Production readiness tracker
+
+Status of the MVP against a real production launch. **"Done" means done on testnet/demo** — it does not mean production-operational. Anything marked External needs a decision, a key, or a third party.
+
+Legend: **Done** · **Partial** · **Not started** · **External**
+
+---
+
+## 1. Product and app UX
+
+| # | Item | Status | Notes / next action |
+| --- | --- | --- | --- |
+| P1 | Shared `PoolSelect` with readable names, full asset address on public page | **Done** | Used by admin, originator and investor. Admin also has the custom-address escape hatch. |
+| P2 | Originator **uploads a file** and the system computes the SHA-256 automatically | **Not started** | Today the originator types a 64-character hash into the app. Finished product: file input → API hashes bundle → hash returned and used automatically by `register`. |
+| P3 | Private encrypted document store (S3-compatible), accessible only to ops and the pool originator | **Not started** | `/documents` stores metadata and hash only. No real file storage connected. |
+| P4 | Admin **Verify invoice** action in the UI | **Not started** | Verification currently needs the CLI (`registry.verify`). Ops cannot complete the invoice lifecycle from the console alone. |
+| P5 | Admin batch whitelist / unwhitelist | **Done** | Wallet list entered as comma-separated addresses; could be improved with a wallet directory later. |
+| P6 | Admin parameter editing UI (`set_params`) | **Not started** | Contract supports it; UI does not. Currently a multisig CLI transaction. |
+| P7 | Two-signature admin console | **Not started** | Contracts enforce 2-of-3; admin actions are signed with one wallet in the UI, so faithful admin actions still use the CLI with two keys. |
+| P8 | Investor statements / position history | **Partial** | Epoch history and live position are shown; downloadable statements are not built. |
+| P9 | KYC provider integration and webhook mapping | **External** | Provider-neutral adapter and seeded webhook work; concrete provider (Smile ID / Sumsub) not chosen. |
+| P10 | Varial mobile / WalletConnect support | **Not started** | Desktop extension integration works via `@stellar/varial-sdk`; mobile is an optional enhancement. |
+
+## 2. Offchain infrastructure
+
+| # | Item | Status | Notes / next action |
+| --- | --- | --- | --- |
+| I1 | Postgres schema and migrations | **Done** | `infra/db/001_init.sql`; idempotent apply. |
+| I2 | Indexer with cursor pagination and idempotent projection | **Done** | Rebuild from `INDEXER_START_LEDGER`; handles SDK v17 event shapes. |
+| I3 | API: reads, unsigned XDR build, signed XDR submit | **Done** | No signing keys held by backend. |
+| I4 | API `/config` for system-fetched addresses | **Done** | Apps no longer ask developers for contract addresses. |
+| I5 | Keeper late/default detection and TTL bump XDR | **Done** | Alerts currently go to stdout. |
+| I6 | Production Postgres, backups, connection pooling | **Not started** | Local DB used so far. |
+| I7 | Monitoring/alerting sink for failed transactions, late invoices, keeper failures | **Not started** | Hooks exist; external sink not configured. |
+| I8 | API hardening: auth/rate limits, CORS allowlist, webhook signature verification | **Not started** | Webhook uses a shared secret; CORS is currently `*`. |
+| I9 | Indexer lag monitoring and replay check on the acceptance pool | **Partial** | `replay:check -- <pool>` exists; fixture is for the shared model scenario, not the recorded dry run. |
+
+## 3. Security, audit and compliance
+
+| # | Item | Status | Notes / next action |
+| --- | --- | --- | --- |
+| S1 | Contracts implemented with invariant/property/differential tests | **Done** | Audit package in `audit/`. |
+| S2 | Upgrade + storage migration tested on testnet | **Done** | `docs/UPGRADE.md`. Must be repeated with audit-fixed wasm. |
+| S3 | External audit completed and findings fixed | **External** | Auditor not chosen. Branch from `audit-freeze-2026-11-27`. |
+| S4 | Production 2-of-3 multisig keys generated outside developer laptops | **External** | Test identities are in the CLI keyring and must never be reused. |
+| S5 | Ops and keeper production keys, separate from admin | **External** | Test identities exist; production keys not generated. |
+| S6 | Mainnet config: USDT0 address/decimals, payout/servicer/protocol addresses | **External** | Config is externalised; real values still required. |
+| S7 | No PII onchain; documents as hashes; wallets as addresses | **Done by design** | Verify again during audit. |
+| S8 | Legal/operational: true sale, notice of assignment, recourse policy | **External** | Business/legal work outside the code. |
+
+## 4. Acceptance evidence
+
+| # | Item | Status | Notes |
+| --- | --- | --- | --- |
+| A1 | Nine PRD acceptance criteria on testnet | **Done** | `docs/ACCEPTANCE.md`, `demo/dry-run.log`. |
+| A2 | Independent spreadsheet reconciliation | **Done** | `demo/acceptance-sheet.csv`. |
+| A3 | Recorded dry run repeated after audit fixes | **Not started** | Required before mainnet go-live. |
+
+---
+
+## Definition of "finished product"
+
+This system is production-ready when:
+
+1. **P2, P3, P4, P7, I6, I7, I8** are done — an operator can run the whole lifecycle from the apps, documents are uploaded and stored safely, and monitoring works.
+2. **S3, S4, S5, S6** are closed — audit findings fixed, real keys and mainnet config in place.
+3. **A3** passes — the full dry run is repeated with the final wasm and recorded again.
+
+Until then it is a working, tested MVP on testnet — not a production service.
+
+## Related docs
+
+- [What are we building?](./WHAT-ARE-WE-BUILDING.md)
+- [Entity flows](./ENTITY-FLOWS.md)
+- [How to test it](./HOW-TO-TEST.md)
+- [Acceptance status](./ACCEPTANCE.md)
+- [Audit package](../audit/README.md)
+- [Upgrades](./UPGRADE.md)
