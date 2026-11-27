@@ -61,6 +61,20 @@ Open `http://localhost:3011`.
 
 **Pass test:** after pressing a button you get a message like "close_epoch submitted" with a transaction hash. Your wallet signed it and the blockchain accepted it.
 
+#### Verify an invoice, step by step
+
+This is the hand-off between the trucker and ops. Like the user is five:
+
+1. The trucker registers a bill. It is now a **registered** invoice — the pot has not paid for it yet.
+2. Ops checks the paperwork, then in the admin console types the invoice **ID** from the *Ops queue* table.
+3. Ops picks the NGN/USDT rate. The page shows a **live rate** fetched by the API (Nigerian P2P mid from TLT, with CoinGecko and Coinbase as backups) and a *Use live rate* button. Ops can still type a different number — ops is the person signing, so ops is responsible for the rate that goes onchain.
+4. Ops presses **Verify invoice**. The wallet must be the **ops key** (`GB42CYCD6T3N…` on testnet), not the trucker's key and not the 2-of-3 admin account. Import that test key into Varial first (locally: `stellar keys show ops`; never paste a secret into chat).
+5. The bill becomes **verified** and gets its USDT face value. Now the trucker can press *Fund invoice* in their app.
+
+What can go wrong: wrong wallet in Varial (the button now tells you to switch), an invoice that is not in *Registered* state, or a rate of zero. Pause/Unpause are different — they need both admin signatures, so those buttons are disabled until the two-signature console exists.
+
+**Pass test:** invoice 15 was verified on testnet with rate 1442 in transaction `d6533c8d…`; the onchain invoice shows `status: Verified`.
+
 ### The trucker (called the originator)
 
 Open `http://localhost:3012`.

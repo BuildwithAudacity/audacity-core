@@ -29,7 +29,7 @@ The onchain "create invoice" step is the originator calling the registry with:
 - issue and due dates,
 - a SHA-256 fingerprint of the documents.
 
-Ops then **verifies** the invoice from the admin console and fixes the exchange rate. Only after that can the originator **fund** it.
+Ops then **verifies** the invoice from the admin console and fixes the exchange rate. The console offers a live NGN/USDT rate fetched by the API (TLT Nigerian P2P mid, with CoinGecko and Coinbase as backups); ops reviews it and signs the integer rate they choose with the **ops key** (`OPS_ADDRESS` from `/config`). Only after that can the originator **fund** it. Pause, parameter changes and upgrades are different: they require the 2-of-3 admin multisig, not the ops key.
 
 So the sequence is:
 

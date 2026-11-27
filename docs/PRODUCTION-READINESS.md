@@ -13,13 +13,14 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | P1 | Shared `PoolSelect` with readable names, full asset address on public page | **Done** | Used by admin, originator and investor. Admin also has the custom-address escape hatch. `/config` marks active pools; the old duplicate-labeled pool is shown as `OLD (do not use)` with a short pool-address suffix. |
 | P2 | Originator **uploads a file** and the system computes the SHA-256 automatically | **Done** | File input in the originator app; API hashes uploaded bytes and returns the SHA-256. `Register onchain` is disabled until the hash exists. Actual file persistence is P3. |
 | P3 | Private encrypted document store (S3-compatible), accessible only to ops and the pool originator | **Not started** | `/documents` stores metadata and hash only. No real file storage connected. |
-| P4 | Admin **Verify invoice** action in the UI | **Done** | Admin console calls `registry.verify(id, fx_rate)` using the registry address from `GET /config`. Ops can complete verification without the CLI. |
+| P4 | Admin **Verify invoice** action in the UI | **Done** | Admin console calls `registry.verify(id, fx_rate)` using the registry address from `GET /config`. Must be signed by the ops address from `/config`; verified end-to-end on testnet (invoice 15, tx `d6533c8d…`). Pause/params/upgrade still need the 2-of-3 admin (P7). |
 | P5 | Admin batch whitelist / unwhitelist | **Done** | Wallet list entered as comma-separated addresses; could be improved with a wallet directory later. |
 | P6 | Admin parameter editing UI (`set_params`) | **Not started** | Contract supports it; UI does not. Currently a multisig CLI transaction. |
 | P7 | Two-signature admin console | **Not started** | Contracts enforce 2-of-3; admin actions are signed with one wallet in the UI, so faithful admin actions still use the CLI with two keys. |
 | P8 | Investor statements / position history | **Partial** | Epoch history and live position are shown; downloadable statements are not built. |
 | P9 | KYC provider integration and webhook mapping | **External** | Provider-neutral adapter and seeded webhook work; concrete provider (Smile ID / Sumsub) not chosen. |
 | P10 | Varial mobile / WalletConnect support | **Not started** | Desktop extension integration works via `@stellar/varial-sdk`; mobile is an optional enhancement. |
+| P11 | Live NGN/USDT rate for verification | **Partial** | `GET /fx-rate` fetches a sourced, timestamped quote (TLT P2P mid → CoinGecko → Coinbase, 60s cache) and the admin UI can fill the rate from it. Ops still reviews and signs the integer. No contracted oracle/SLA or onchain price feed yet; free keyless sources must be replaced for production. |
 
 ## 2. Offchain infrastructure
 
@@ -34,7 +35,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | I7 | Monitoring/alerting sink for failed transactions, late invoices, keeper failures | **Not started** | Hooks exist; external sink not configured. |
 | I8 | API hardening: auth/rate limits, CORS allowlist, webhook signature verification | **Not started** | Webhook uses a shared secret; CORS is currently `*`. |
 | I9 | Indexer lag monitoring and replay check on the acceptance pool | **Partial** | `replay:check -- <pool>` exists; fixture is for the shared model scenario, not the recorded dry run. |
-| I10 | Show the originator's invoice number in indexed reads | **Partial** | The registry `InvoiceRegistered` event does not carry the user-supplied number, so the indexer stores `INV-<id>` and reads show that placeholder. Needs the register args from the transaction envelope or an event change. |
+| I10 | Show the originator's invoice number in indexed reads | **Partial** | The contract does store the number (verified onchain), but the `InvoiceRegistered` event payload omits it, so the indexer falls back to `INV-<id>`. Needs the register args from the transaction envelope or an event change. |
 
 ## 3. Security, audit and compliance
 

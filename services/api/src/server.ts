@@ -7,6 +7,7 @@ import {
 } from '@stellar/stellar-sdk';
 import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
 import { normalizeKycWebhook } from '@audacity/shared/src/phase2/kyc.ts';
+import { currentFxRate } from './fx-rate.ts';
 
 export interface ApiOptions {
   rpcUrl: string;
@@ -73,7 +74,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
           note: 'This is a JSON API, not a website. Use the apps on ports 3000/3011/3012/3013, or try one of the endpoints.',
           endpoints: [
             '/health', '/config', '/pools', '/pools/:address', '/invoices', '/epochs',
-            '/stats/:originator', '/kyc/:wallet', '/tx/build', '/tx/submit',
+            '/stats/:originator', '/kyc/:wallet', '/fx-rate', '/tx/build', '/tx/submit',
           ],
         });
         return;
@@ -92,6 +93,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
           factory: process.env.FACTORY_ADDRESS ?? '',
           pools: [process.env.POOL_1_ADDRESS, process.env.POOL_2_ADDRESS].filter(Boolean),
           admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
+          ops: process.env.OPS_ADDRESS ?? '',
           originator: process.env.ORIGINATOR_ADDRESS ?? '',
           poolAsset: process.env.POOL_ASSET_ADDRESS ?? '',
           secondTestAsset: process.env.SECOND_TEST_ASSET_ADDRESS ?? '',
@@ -102,6 +104,15 @@ export function createApi(db: Queryable, options: ApiOptions) {
               : {}),
           },
         });
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/fx-rate') {
+        try {
+          json(res, 200, await currentFxRate(url.searchParams.has('refresh')));
+        } catch (error) {
+          json(res, 502, { error: String(error) });
+        }
         return;
       }
 

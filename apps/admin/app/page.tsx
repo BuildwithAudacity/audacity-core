@@ -15,7 +15,7 @@ async function load() {
     if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok) throw new Error('API unavailable');
     const rows = await poolsRes.json() as { address: string; asset: string; config_json?: { id?: string } }[];
     const config = await configRes.json() as {
-      assetLabels?: Record<string, string>; registry?: string; pools?: string[];
+      assetLabels?: Record<string, string>; registry?: string; ops?: string; pools?: string[];
     };
     const poolOptions: PoolOption[] = buildPoolOptions(rows, config);
     return {
@@ -25,15 +25,16 @@ async function load() {
         face_value: string; advance: string; repaid: string;
       }[],
       registry: config.registry ?? '',
+      ops: config.ops ?? '',
       error: null as string | null,
     };
   } catch (error) {
-    return { pools: [] as PoolOption[], invoices: [] as any[], registry: '', error: String(error) };
+    return { pools: [] as PoolOption[], invoices: [] as any[], registry: '', ops: '', error: String(error) };
   }
 }
 
 export default async function Page() {
-  const { pools, invoices, registry, error } = await load();
+  const { pools, invoices, registry, ops, error } = await load();
   const pending = invoices.filter((i) => i.status === 'Registered' || i.status === 'Verified');
 
   return (
@@ -56,7 +57,7 @@ export default async function Page() {
       </Card>
 
       <Card title="Onchain actions">
-        <AdminActions pools={pools} registry={registry} />
+        <AdminActions pools={pools} registry={registry} ops={ops} />
       </Card>
 
       <p style={{ color: '#9ca3af', fontSize: 12 }}>
