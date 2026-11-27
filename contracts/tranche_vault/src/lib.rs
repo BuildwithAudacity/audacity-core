@@ -4,8 +4,8 @@
 //! Transfers are gated by an ops-managed allowlist.
 
 use soroban_sdk::{
-    contract, contractevent, contractimpl, panic_with_error, symbol_short, Address, Env, String,
-    Symbol,
+    contract, contractevent, contractimpl, panic_with_error, symbol_short, Address, BytesN,
+    ContractExecutable, Env, String, Symbol,
 };
 use shared::Error;
 
@@ -62,6 +62,7 @@ const TICKER: Symbol = symbol_short!("symbol");
 const DECIMALS: Symbol = symbol_short!("decimals");
 const TOTAL_SUPPLY: Symbol = symbol_short!("supply");
 const INITIALIZED: Symbol = symbol_short!("init");
+const STORAGE_VERSION: Symbol = symbol_short!("version");
 
 const TTL_THRESHOLD: u32 = 100_000;
 const TTL_EXTEND: u32 = 200_000;
@@ -106,6 +107,27 @@ impl TrancheVault {
         e.storage().instance().set(&DECIMALS, &7u32);
         e.storage().instance().set(&TOTAL_SUPPLY, &0i128);
         e.storage().instance().set(&INITIALIZED, &true);
+        e.storage().instance().set(&STORAGE_VERSION, &1u32);
+        e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
+    }
+
+    pub fn storage_version(e: Env) -> u32 {
+        e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1)
+    }
+
+    pub fn upgrade(e: Env, new_wasm: BytesN<32>) {
+        owner_pool(&e).require_auth();
+        e.deployer()
+            .update_current_contract(ContractExecutable::Wasm(new_wasm));
+    }
+
+    pub fn migrate(e: Env, to_version: u32) {
+        owner_pool(&e).require_auth();
+        let current: u32 = e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1);
+        if to_version <= current {
+            panic_with_error!(&e, Error::InvalidVersion);
+        }
+        e.storage().instance().set(&STORAGE_VERSION, &to_version);
         e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 

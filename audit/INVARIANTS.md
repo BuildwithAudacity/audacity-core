@@ -21,7 +21,7 @@
 
 ## Deliberately not yet proven
 
-- Contract upgrade path and storage migration (`P4.5`).
+- Contract upgrade path and storage migration with the final audit-fixed wasm (`P4.5`); the mechanism is tested on testnet.
 - Production multisig threshold behaviour with real keys.
 - External audit of these invariants by a third party.
 - Full testnet acceptance run (nine criteria in `docs/ACCEPTANCE.md`).

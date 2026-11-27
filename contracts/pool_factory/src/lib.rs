@@ -17,6 +17,7 @@ const POOL_WASM: Symbol = symbol_short!("pool_wasm");
 const VAULT_WASM: Symbol = symbol_short!("vaultwasm");
 const POOLS: Symbol = symbol_short!("pools");
 const INITIALIZED: Symbol = symbol_short!("init");
+const STORAGE_VERSION: Symbol = symbol_short!("version");
 
 const TTL_THRESHOLD: u32 = 100_000;
 const TTL_EXTEND: u32 = 200_000;
@@ -67,6 +68,7 @@ impl PoolFactory {
         e.storage().instance().set(&VAULT_WASM, &vault_wasm);
         e.storage().instance().set(&POOLS, &Vec::<Address>::new(&e));
         e.storage().instance().set(&INITIALIZED, &true);
+        e.storage().instance().set(&STORAGE_VERSION, &1u32);
         e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 
@@ -96,6 +98,26 @@ impl PoolFactory {
             .persistent()
             .get(&FactoryDataKey::Asset(asset))
             .unwrap_or(false)
+    }
+
+    pub fn storage_version(e: Env) -> u32 {
+        e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1)
+    }
+
+    pub fn upgrade(e: Env, new_wasm: BytesN<32>) {
+        admin(&e).require_auth();
+        e.deployer()
+            .update_current_contract(ContractExecutable::Wasm(new_wasm));
+    }
+
+    pub fn migrate(e: Env, to_version: u32) {
+        admin(&e).require_auth();
+        let current: u32 = e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1);
+        if to_version <= current {
+            panic_with_error!(&e, Error::InvalidVersion);
+        }
+        e.storage().instance().set(&STORAGE_VERSION, &to_version);
+        e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 
     /// Admin-only. Deploys the pool and both vaults, then records the pool.

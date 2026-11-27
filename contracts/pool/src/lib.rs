@@ -7,7 +7,8 @@
 
 use soroban_sdk::{
     contract, contractevent, contractimpl, contracttype, panic_with_error, symbol_short, Address,
-    token::Client as TokenClient, Env, IntoVal, String, Symbol, TryFromVal, Val, Vec,
+    token::Client as TokenClient, BytesN, ContractExecutable, Env, IntoVal, String, Symbol,
+    TryFromVal, Val, Vec,
 };
 use shared::{
     annual_down, bps_down, min_signed, mul_div_down, Error, InvoiceRecord,
@@ -32,6 +33,8 @@ const ACCOUNTING_IDS: Symbol = symbol_short!("acc_ids");
 const NEXT_REQUEST_ID: Symbol = symbol_short!("req_id");
 const REQUEST_IDS: Symbol = symbol_short!("req_ids");
 const INITIALIZED: Symbol = symbol_short!("init");
+const STORAGE_VERSION: Symbol = symbol_short!("version");
+const MIGRATED_TO: Symbol = symbol_short!("migrated");
 
 const TTL_THRESHOLD: u32 = 100_000;
 const TTL_EXTEND: u32 = 200_000;
@@ -414,6 +417,7 @@ impl Pool {
         e.storage().instance().set(&REQUEST_IDS, &Vec::<u64>::new(&e));
         e.storage().instance().set(&NEXT_REQUEST_ID, &0u64);
         e.storage().instance().set(&INITIALIZED, &true);
+        e.storage().instance().set(&STORAGE_VERSION, &1u32);
         e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 
@@ -440,6 +444,30 @@ impl Pool {
             panic_with_error!(&e, Error::InvalidConfig);
         }
         e.storage().instance().set(&CONFIG, &new_config);
+        e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
+    }
+
+    /// Storage schema version, checked by `migrate` before any migration runs.
+    pub fn storage_version(e: Env) -> u32 {
+        e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1)
+    }
+
+    /// Admin multisig replaces this contract's Wasm. Migration is a separate step.
+    pub fn upgrade(e: Env, new_wasm: BytesN<32>) {
+        config(&e).admin.require_auth();
+        e.deployer()
+            .update_current_contract(ContractExecutable::Wasm(new_wasm));
+    }
+
+    /// Run after `upgrade`. Rejects stale versions and records the applied version.
+    pub fn migrate(e: Env, to_version: u32) {
+        config(&e).admin.require_auth();
+        let current: u32 = e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1);
+        if to_version <= current {
+            panic_with_error!(&e, Error::InvalidVersion);
+        }
+        e.storage().instance().set(&MIGRATED_TO, &to_version);
+        e.storage().instance().set(&STORAGE_VERSION, &to_version);
         e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 
@@ -1184,6 +1212,24 @@ mod test {
         s.client.set_paused(&true);
         assert!(s.client.try_fund_invoice(&2u64).is_err());
         s.client.post_repayment(&1u64, &(100_000 * SCALE), &String::from_str(&s.e, "paid"));
+        assert_invariants(&s.client);
+    }
+
+    #[test]
+    fn upgrade_and_migration_check_version() {
+        let s = setup();
+        assert_eq!(s.client.storage_version(), 1);
+
+        let wasm = soroban_sdk::Bytes::from_slice(
+            &s.e,
+            include_bytes!("../../target/wasm32v1-none/release/pool.wasm"),
+        );
+        let new_wasm = s.e.deployer().upload_contract_wasm(wasm);
+        s.client.upgrade(&new_wasm);
+
+        assert!(s.client.try_migrate(&1u32).is_err(), "stale version must be rejected");
+        s.client.migrate(&2u32);
+        assert_eq!(s.client.storage_version(), 2);
         assert_invariants(&s.client);
     }
 }

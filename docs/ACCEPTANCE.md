@@ -14,6 +14,6 @@ The MVP is accepted when all nine PRD criteria pass in one recorded testnet dry 
 | 8 | Spreadsheet match | **Done** | `scripts/reconcile_spreadsheet.py` recomputes tranche values and prices in Python from the recorded run's raw components and compares them with indexed epochs. Result: `demo/acceptance-sheet.csv` — all three epochs match. Note: the contract events publish pool value and prices, not cash/tranche splits, so the comparison covers those published fields plus the formula chain. |
 | 9 | Public track record + indexer rebuild | **Done** | Public page renders the real pool and 15 invoices from testnet events; indexer rebuild from cursor works. |
 
-Cross-cutting gates: external audit (auditor not yet chosen), mainnet config externalised in `infra/env/`, upgrade/migration test not yet performed, production multisig keys not generated here.
+Cross-cutting gates: external audit (auditor not yet chosen), mainnet config externalised in `infra/env/`, upgrade/migration tested on testnet (`docs/UPGRADE.md`) but must be repeated with audit-fixed wasm, production multisig keys not generated here.
 
 `scripts/dry-run.sh` prints the checklist and commands for the recorded run.

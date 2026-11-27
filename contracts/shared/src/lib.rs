@@ -30,6 +30,7 @@ pub enum Error {
     ZeroAssets = 114,
     InsufficientBalance = 115,
     InsufficientAllowance = 116,
+    InvalidVersion = 117,
 }
 
 /// Rounded-down product: (a * b) / d. Mirrors the reference model's pool-favour rounding.

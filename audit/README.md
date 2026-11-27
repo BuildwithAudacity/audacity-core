@@ -31,7 +31,7 @@ Out of scope for this package: TypeScript offchain services, Next.js apps, and t
 ## Known limitations to highlight to the auditor
 
 - Admin parameter changes are exposed as `set_params` but not yet wired into the admin UI.
-- Contract upgrade path and storage migration are not yet implemented or tested.
+- Contract upgrade path and storage migration are implemented and tested on testnet (`docs/UPGRADE.md`), but must be repeated with the final audit-fixed wasm.
 - Production multisig keys are out of scope; testnet uses three test-only identities.
 - No external monitoring/alerting pipeline yet; keeper alerts go to stdout.
 - The pool holds real SEP-41 token units, but fee/holdback recipient addresses are configuration fields that must be set correctly at deployment.

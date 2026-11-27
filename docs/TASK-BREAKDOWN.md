@@ -83,7 +83,7 @@ Land `apps/public` against P2 read models and show the track record from real in
 - [ ] P4.2 Recorded testnet dry run covering all nine acceptance criteria in [PRD](./PRD.md).
 - [ ] P4.3 Compare onchain values to spreadsheet; investigate any drift.
 - [ ] P4.4 Monitoring/alerts: keeper alert sink, API health and failed-transaction logging exist; a production alerting pipeline is not yet configured.
-- [ ] P4.5 Mainnet-readiness checklist: config externalized, upgrade path + storage migration tested, keys stored outside dev laptops, external audit **closed** (engagement started after P1b).
+- [ ] P4.5 Mainnet-readiness checklist: config externalized, upgrade path + storage migration tested on testnet (`docs/UPGRADE.md`), keys stored outside dev laptops, external audit **closed** (engagement started after P1b). Final audit-fixed upgrade re-test still pending.
 
 **Exit:** MVP accepted per PRD; mainnet is config change + audit, not a rewrite.
 

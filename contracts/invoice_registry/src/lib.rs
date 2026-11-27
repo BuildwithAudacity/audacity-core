@@ -6,7 +6,7 @@
 
 use soroban_sdk::{
     contract, contractevent, contractimpl, contracttype, panic_with_error, symbol_short,
-    Address, Bytes, BytesN, Env, String, Symbol, Vec,
+    Address, Bytes, BytesN, ContractExecutable, Env, String, Symbol, Vec,
 };
 use shared::{local_to_pool, Error, InvoiceRecord, InvoiceStatus, OriginatorStats};
 
@@ -19,6 +19,7 @@ const FACTORY: Symbol = symbol_short!("factory");
 const NEXT_ID: Symbol = symbol_short!("next_id");
 const IDS: Symbol = symbol_short!("ids");
 const INITIALIZED: Symbol = symbol_short!("init");
+const STORAGE_VERSION: Symbol = symbol_short!("version");
 
 const TTL_THRESHOLD: u32 = 100_000;
 const TTL_EXTEND: u32 = 200_000;
@@ -112,6 +113,7 @@ impl InvoiceRegistry {
         e.storage().instance().set(&NEXT_ID, &0u64);
         e.storage().instance().set(&IDS, &Vec::<u64>::new(&e));
         e.storage().instance().set(&INITIALIZED, &true);
+        e.storage().instance().set(&STORAGE_VERSION, &1u32);
         e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 
@@ -207,6 +209,28 @@ impl InvoiceRegistry {
 
     pub fn get_invoice(e: Env, id: u64) -> InvoiceRecord {
         get_invoice_internal(&e, id)
+    }
+
+    pub fn storage_version(e: Env) -> u32 {
+        e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1)
+    }
+
+    pub fn upgrade(e: Env, new_wasm: BytesN<32>) {
+        let admin: Address = e.storage().instance().get(&ADMIN).expect("admin not set");
+        admin.require_auth();
+        e.deployer()
+            .update_current_contract(ContractExecutable::Wasm(new_wasm));
+    }
+
+    pub fn migrate(e: Env, to_version: u32) {
+        let admin: Address = e.storage().instance().get(&ADMIN).expect("admin not set");
+        admin.require_auth();
+        let current: u32 = e.storage().instance().get(&STORAGE_VERSION).unwrap_or(1);
+        if to_version <= current {
+            panic_with_error!(&e, Error::InvalidVersion);
+        }
+        e.storage().instance().set(&STORAGE_VERSION, &to_version);
+        e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 
     /// Pool-only state transitions. The invoker must be the pool recorded on the invoice.

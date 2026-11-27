@@ -19,6 +19,7 @@ Onchain freight-invoice financing pool on Stellar/Soroban.
 - [Spreadsheet template](docs/SPREADSHEET-TEMPLATE.md) — independent epoch/invoice check for criterion 8
 - [Audit package](audit/README.md) — scope, contract surface, invariants and test evidence
 - [Testnet deployment](docs/TESTNET-DEPLOYMENT.md) — identities, multisig, asset and contract deployment runbook
+- [Upgrades](docs/UPGRADE.md) — upgrade and storage-migration path tested on testnet
 
 ## Layout
 
