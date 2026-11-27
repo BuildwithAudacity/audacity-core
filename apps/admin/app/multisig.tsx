@@ -1,0 +1,184 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  buildUnsignedXdr, combineAndSubmit, PoolSelect, useWallet, type PoolOption, type TxArg,
+} from '@audacity/ui';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+type ActionKey = 'pause' | 'unpause' | 'upgrade' | 'migrate' | 'set_params';
+type Target = 'pool' | 'registry';
+
+const ADDRESS_FIELDS = new Set([
+  'asset', 'originator', 'admin', 'ops', 'keeper', 'payout_address',
+  'servicer_address', 'protocol_address',
+]);
+const BPS_FIELDS = new Set([
+  'advance_rate_bps', 'discount_rate_bps', 'senior_target_rate_bps',
+  'servicing_fee_bps', 'protocol_fee_bps', 'min_junior_ratio_bps',
+  'concentration_cap_bps', 'deposit_cap_per_wallet',
+]);
+const U32_FIELDS = new Set([
+  'cycle_days', 'min_tenor_days', 'max_tenor_days',
+  'late_after_days', 'default_after_days', 'late_threshold_count',
+]);
+
+/** Turn a live /pool-config response into typed descriptors the API can encode. */
+function describeConfig(config: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(config)) {
+    if (Array.isArray(value)) result[key] = { type: 'string[]', value };
+    else if (ADDRESS_FIELDS.has(key)) result[key] = { type: 'address', value: String(value) };
+    else if (BPS_FIELDS.has(key) || (typeof value === 'string' && /^\d{5,}$/.test(value))) {
+      result[key] = { type: 'i128', value: String(value) };
+    } else if (U32_FIELDS.has(key) || (typeof value === 'number')) {
+      result[key] = { type: 'u32', value: String(value) };
+    } else {
+      result[key] = { type: 'string', value: String(value) };
+    }
+  }
+  return result;
+}
+
+export function MultisigAdmin({
+  pools,
+  registry,
+  admin,
+}: {
+  pools: PoolOption[];
+  registry: string;
+  admin: string;
+}) {
+  const wallet = useWallet();
+  const [pool, setPool] = useState(pools.find((p) => !p.deprecated)?.address ?? pools[0]?.address ?? '');
+  const [action, setAction] = useState<ActionKey>('pause');
+  const [target, setTarget] = useState<Target>('pool');
+  const [wasmHash, setWasmHash] = useState('');
+  const [version, setVersion] = useState('2');
+  const [configJson, setConfigJson] = useState('{}');
+  const [unsigned, setUnsigned] = useState('');
+  const [passphrase, setPassphrase] = useState('');
+  const [sig1, setSig1] = useState('');
+  const [sig2, setSig2] = useState('');
+  const [message, setMessage] = useState('');
+
+  const contract = target === 'registry' ? registry : pool;
+
+  function argsFor(): TxArg[] {
+    switch (action) {
+      case 'pause': return [{ type: 'bool', value: true }];
+      case 'unpause': return [{ type: 'bool', value: false }];
+      case 'upgrade': return [{ type: 'bytes32', value: wasmHash }];
+      case 'migrate': return [{ type: 'u32', value: version }];
+      case 'set_params': return [{ type: 'struct', value: JSON.parse(configJson) }];
+    }
+  }
+
+  async function build() {
+    if (!contract || !admin) { setMessage('no admin address or contract configured'); return; }
+    try {
+      setMessage('building unsigned transaction…');
+      const built = await buildUnsignedXdr({
+        apiUrl: API_URL, source: admin, contract, method: action === 'set_params' ? 'set_params' : action, args: argsFor(),
+      });
+      setUnsigned(built.xdr);
+      setPassphrase(built.networkPassphrase);
+      setSig1(''); setSig2('');
+      setMessage('unsigned XDR ready — sign it with the first admin key');
+    } catch (error) { setMessage(String(error)); }
+  }
+
+  async function signFirst() {
+    if (!unsigned) { setMessage('build the transaction first'); return; }
+    try {
+      const signed = await wallet.sign(unsigned, passphrase);
+      setSig1(signed);
+      setMessage(`first signature added by ${wallet.address?.slice(0, 8) ?? 'wallet'} — switch to the second admin key`);
+    } catch (error) { setMessage(String(error)); }
+  }
+
+  async function signSecond() {
+    if (!sig1) { setMessage('add the first signature first'); return; }
+    try {
+      setMessage('switching account — choose the second admin key in Varial');
+      await wallet.switchAccount();
+      const signed = await wallet.sign(unsigned, passphrase);
+      setSig2(signed);
+      setMessage(`second signature added by ${wallet.address?.slice(0, 8) ?? 'wallet'} — combine and submit`);
+    } catch (error) { setMessage(String(error)); }
+  }
+
+  async function finish() {
+    if (!sig1 || !sig2) { setMessage('two signatures are required'); return; }
+    try {
+      setMessage('combining and submitting…');
+      const result = await combineAndSubmit(API_URL, [sig1, sig2]);
+      setMessage(`${action} submitted: ${result.hash ?? result.status ?? 'accepted'}`);
+      setUnsigned(''); setSig1(''); setSig2('');
+    } catch (error) { setMessage(String(error)); }
+  }
+
+  async function loadConfig() {
+    if (!pool) { setMessage('select a pool first'); return; }
+    try {
+      const response = await fetch(`${API_URL}/pool-config?pool=${encodeURIComponent(pool)}`, { cache: 'no-store' });
+      const config = await response.json() as Record<string, unknown> & { error?: string };
+      if (!response.ok) throw new Error(config.error ?? `HTTP ${response.status}`);
+      setConfigJson(JSON.stringify(describeConfig(config), null, 2));
+      setMessage('current pool config loaded — edit values, then build');
+    } catch (error) { setMessage(String(error)); }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 10, borderTop: '1px solid #e5e7eb', paddingTop: 12 }}>
+      <p style={{ fontSize: 12, color: '#6b7280', margin: 0 }}>
+        Admin multisig: {admin.slice(0, 8)}… — needs two different signer keys in Varial.
+        Use <strong>Switch account</strong> at the top of the page between signatures.
+      </p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <label>Contract
+          <select value={target} onChange={(e) => setTarget(e.target.value as Target)}>
+            <option value="pool">Pool</option>
+            <option value="registry">Registry</option>
+          </select>
+        </label>
+        {target === 'pool' && <PoolSelect pools={pools} value={pool} onChange={setPool} />}
+        <label>Action
+          <select value={action} onChange={(e) => setAction(e.target.value as ActionKey)}>
+            <option value="pause">Pause (set_paused true)</option>
+            <option value="unpause">Unpause (set_paused false)</option>
+            <option value="upgrade">Upgrade (new wasm hash)</option>
+            <option value="migrate">Migrate (storage version)</option>
+            <option value="set_params">Edit pool parameters</option>
+          </select>
+        </label>
+      </div>
+      {action === 'upgrade' && (
+        <label>New wasm hash <input value={wasmHash} onChange={(e) => setWasmHash(e.target.value)} style={{ width: '100%' }} /></label>
+      )}
+      {action === 'migrate' && (
+        <label>Target version <input value={version} onChange={(e) => setVersion(e.target.value)} /></label>
+      )}
+      {action === 'set_params' && (
+        <>
+          <button onClick={() => void loadConfig()}>Load current config</button>
+          <textarea
+            value={configJson}
+            onChange={(e) => setConfigJson(e.target.value)}
+            rows={12}
+            spellCheck={false}
+            style={{ width: '100%', fontFamily: 'monospace', fontSize: 11 }}
+          />
+        </>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <button onClick={() => void build()}>1. Build unsigned</button>
+        <button disabled={!unsigned} onClick={() => void signFirst()}>2. Sign with key one</button>
+        <button disabled={!sig1} onClick={() => void signSecond()}>3. Switch & sign with key two</button>
+        <button disabled={!sig1 || !sig2} onClick={() => void finish()}>4. Combine & submit</button>
+      </div>
+      {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
+    </div>
+  );
+}

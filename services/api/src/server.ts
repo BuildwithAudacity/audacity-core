@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import {
-  Account, Contract, Networks, TransactionBuilder, nativeToScVal, rpc,
+  Account, Contract, Networks, Transaction, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
 import { normalizeKycWebhook } from '@audacity/shared/src/phase2/kyc.ts';
@@ -15,13 +15,25 @@ export interface ApiOptions {
   webhookSecret?: string;
 }
 
-type TxArg = { type: string; value: string | number | boolean };
+type TxArg = { type: string; value: string | number | boolean | Record<string, unknown> };
+
+/** Struct/map argument: each field is sent as a typed descriptor from the UI. */
+function toStructScVal(value: Record<string, unknown>): unknown {
+  const entries = Object.entries(value).map(([key, descriptor]) => {
+    const d = descriptor as { type: string; value: string | number | boolean };
+    return new xdr.ScMapEntry({
+      key: nativeToScVal(key, { type: 'symbol' }),
+      val: toScVal(d) as any,
+    });
+  });
+  return xdr.ScVal.scvMap(entries);
+}
 
 function toScVal(arg: TxArg): unknown {
   switch (arg.type) {
     case 'address': return nativeToScVal(String(arg.value), { type: 'address' });
-    case 'i128': return nativeToScVal(BigInt(arg.value), { type: 'i128' });
-    case 'u64': return nativeToScVal(BigInt(arg.value), { type: 'u64' });
+    case 'i128': return nativeToScVal(BigInt(String(arg.value)), { type: 'i128' });
+    case 'u64': return nativeToScVal(BigInt(String(arg.value)), { type: 'u64' });
     case 'u32': return nativeToScVal(Number(arg.value), { type: 'u32' });
     case 'symbol': return nativeToScVal(String(arg.value), { type: 'symbol' });
     case 'bool': return nativeToScVal(arg.value === true || arg.value === 'true');
@@ -32,6 +44,12 @@ function toScVal(arg: TxArg): unknown {
         String(arg.value).split(',').map((v) => v.trim()).filter(Boolean),
         { type: ['address'] },
       );
+    case 'string[]':
+      return nativeToScVal(
+        Array.isArray(arg.value) ? arg.value.map(String) : String(arg.value).split(',').map((v) => v.trim()).filter(Boolean),
+        { type: ['string'] },
+      );
+    case 'struct': return toStructScVal(arg.value as Record<string, unknown>);
     default: return nativeToScVal(String(arg.value));
   }
 }
@@ -73,7 +91,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
           status: 'ok',
           note: 'This is a JSON API, not a website. Use the apps on ports 3000/3011/3012/3013, or try one of the endpoints.',
           endpoints: [
-            '/health', '/config', '/pools', '/pools/:address', '/invoices', '/epochs',
+            '/health', '/config', '/pools', '/pools/:address', '/pool-config', '/invoices', '/epochs',
             '/stats/:originator', '/kyc/:wallet', '/fx-rate', '/tx/build', '/tx/submit',
           ],
         });
@@ -131,6 +149,29 @@ export function createApi(db: Queryable, options: ApiOptions) {
         const { rows } = await db.query('SELECT * FROM pools WHERE address = $1', [address]);
         if (!rows.length) { json(res, 404, { error: 'pool not found' }); return; }
         json(res, 200, rows[0]);
+        return;
+      }
+
+      // Live pool configuration for the admin set_params editor.
+      if (req.method === 'GET' && path === '/pool-config') {
+        const pool = String(url.searchParams.get('pool') ?? '');
+        if (!pool) { json(res, 400, { error: 'pool is required' }); return; }
+        try {
+          const source = process.env.OPS_ADDRESS || process.env.ORIGINATOR_ADDRESS || pool;
+          const account = await stellar.getAccount(source);
+          const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+            fee: '100', networkPassphrase: passphrase,
+          })
+            .addOperation(new Contract(pool).call('config'))
+            .setTimeout(60)
+            .build();
+          const simulation = await stellar.simulateTransaction(tx) as any;
+          if (rpc.Api.isSimulationError(simulation)) throw new Error(String(simulation.error));
+          const config = scValToNative(simulation.result.retval);
+          json(res, 200, JSON.parse(JSON.stringify(config, (_, v) => typeof v === 'bigint' ? v.toString() : v)));
+        } catch (error) {
+          json(res, 502, { error: String(error) });
+        }
         return;
       }
 
@@ -257,20 +298,32 @@ export function createApi(db: Queryable, options: ApiOptions) {
         const signed = Array.isArray(b.signedXdrs) ? b.signedXdrs.map(String) : [];
         if (signed.length < 2) { json(res, 400, { error: 'at least two signed XDRs required' }); return; }
         const transactions = signed.map((xdrText) => TransactionBuilder.fromXDR(xdrText, passphrase) as any);
-        const combined = transactions[0];
+        // v17 transactions are immutable: rebuild from the first envelope with
+        // the deduplicated signatures attached.
+        const envelope = transactions[0].toEnvelope() as any;
         const seen = new Set<string>();
         const signatures: any[] = [];
         for (const tx of transactions) {
           for (const sig of tx.signatures ?? []) {
-            const hint = Buffer.from(sig.hint()).toString('hex');
-            const value = Buffer.from(sig.signature()).toString('hex');
+            // SDK v17 wraps these in SignatureHint/Signature objects with a
+            // Uint8Array `value`; older SDKs used accessor methods.
+            const bytesOf = (v: any): Uint8Array => {
+              if (typeof v === 'function') return bytesOf(v());
+              if (v && typeof v === 'object' && v.value instanceof Uint8Array) return v.value;
+              if (v instanceof Uint8Array) return v;
+              return Uint8Array.from(v ?? []);
+            };
+            const hint = Buffer.from(bytesOf(sig.hint)).toString('hex');
+            const value = Buffer.from(bytesOf(sig.signature)).toString('hex');
             const key = `${hint}:${value}`;
             if (seen.has(key)) continue;
             seen.add(key);
             signatures.push(sig);
           }
         }
-        combined.signatures = signatures;
+        if (envelope.v1) envelope.v1.signatures = signatures;
+        else envelope.signatures = signatures;
+        const combined = new Transaction(envelope, passphrase);
         json(res, 200, { xdr: combined.toXDR() });
         return;
       }

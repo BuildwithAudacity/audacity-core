@@ -1,6 +1,6 @@
 export interface TxArg {
   type: string;
-  value: string | number | boolean;
+  value: string | number | boolean | Record<string, unknown>;
 }
 
 export interface ActionRequest {
@@ -10,6 +10,28 @@ export interface ActionRequest {
   method: string;
   args: TxArg[];
   sign: (xdr: string, passphrase: string) => Promise<string>;
+}
+
+/** Merge two wallet signatures into one transaction and submit it. */
+export async function combineAndSubmit(apiUrl: string, signedXdrs: string[]): Promise<{ hash?: string; status?: string; xdr: string }> {
+  const combined = await fetch(`${apiUrl}/tx/combine`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ signedXdrs }),
+  });
+  if (!combined.ok) throw await errorDetail(combined, 'combine failed');
+  const { xdr } = await combined.json() as { xdr: string };
+  const submit = await fetch(`${apiUrl}/tx/submit`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ signedXdr: xdr }),
+  });
+  if (!submit.ok) throw await errorDetail(submit, 'submit failed');
+  const result = await submit.json() as { hash?: string; status?: string; error?: string };
+  if (result.status === 'FAILED' || result.status === 'ERROR') {
+    throw new Error(explainContractError(result.error ?? `transaction ${result.status}`));
+  }
+  return { ...result, xdr };
 }
 
 export interface UnsignedRequest {

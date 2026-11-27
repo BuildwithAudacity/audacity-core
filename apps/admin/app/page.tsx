@@ -1,5 +1,6 @@
 import { buildPoolOptions, Card, DataTable, Notice, PageShell, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
 import { AdminActions } from './actions.tsx';
+import { MultisigAdmin } from './multisig.tsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,8 @@ async function load() {
     if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok) throw new Error('API unavailable');
     const rows = await poolsRes.json() as { address: string; asset: string; config_json?: { id?: string } }[];
     const config = await configRes.json() as {
-      assetLabels?: Record<string, string>; registry?: string; ops?: string; pools?: string[];
+      assetLabels?: Record<string, string>; registry?: string; ops?: string;
+      admin?: string; pools?: string[];
     };
     const poolOptions: PoolOption[] = buildPoolOptions(rows, config);
     return {
@@ -26,15 +28,16 @@ async function load() {
       }[],
       registry: config.registry ?? '',
       ops: config.ops ?? '',
+      admin: config.admin ?? '',
       error: null as string | null,
     };
   } catch (error) {
-    return { pools: [] as PoolOption[], invoices: [] as any[], registry: '', ops: '', error: String(error) };
+    return { pools: [] as PoolOption[], invoices: [] as any[], registry: '', ops: '', admin: '', error: String(error) };
   }
 }
 
 export default async function Page() {
-  const { pools, invoices, registry, ops, error } = await load();
+  const { pools, invoices, registry, ops, admin, error } = await load();
   const pending = invoices.filter((i) => i.status === 'Registered' || i.status === 'Verified');
 
   return (
@@ -58,6 +61,10 @@ export default async function Page() {
 
       <Card title="Onchain actions">
         <AdminActions pools={pools} registry={registry} ops={ops} />
+      </Card>
+
+      <Card title="Admin multisig (two signatures)">
+        <MultisigAdmin pools={pools} registry={registry} admin={admin} />
       </Card>
 
       <p style={{ color: '#9ca3af', fontSize: 12 }}>

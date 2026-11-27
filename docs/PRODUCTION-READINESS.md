@@ -15,8 +15,8 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | P3 | Private encrypted document store (S3-compatible), accessible only to ops and the pool originator | **Not started** | `/documents` stores metadata and hash only. No real file storage connected. |
 | P4 | Admin **Verify invoice** action in the UI | **Done** | Admin console calls `registry.verify(id, fx_rate)` using the registry address from `GET /config`. Must be signed by the ops address from `/config`; verified end-to-end on testnet (invoice 15, tx `d6533c8d…`). Pause/params/upgrade still need the 2-of-3 admin (P7). |
 | P5 | Admin batch whitelist / unwhitelist | **Done** | Wallet list entered as comma-separated addresses; could be improved with a wallet directory later. |
-| P6 | Admin parameter editing UI (`set_params`) | **Not started** | Contract supports it; UI does not. Currently a multisig CLI transaction. |
-| P7 | Two-signature admin console | **Not started** | Contracts enforce 2-of-3; admin actions are signed with one wallet in the UI, so faithful admin actions still use the CLI with two keys. |
+| P6 | Admin parameter editing UI (`set_params`) | **Done** | `GET /pool-config` reads the live contract config; the admin console loads typed fields, edits them, and runs `set_params` through the multisig flow. No-op update verified on testnet (tx `516acee3…`). |
+| P7 | Two-signature admin console | **Done** | Admin actions are built with the multisig address as source, signed by two different Varial accounts, combined via `/tx/combine` and submitted. Pause/unpause verified on testnet (`5a3424d7…`, `ca3b00b0…`). Upgrade and migrate are available in the same panel. |
 | P8 | Investor statements / position history | **Partial** | Epoch history and live position are shown; downloadable statements are not built. |
 | P9 | KYC provider integration and webhook mapping | **External** | Provider-neutral adapter and seeded webhook work; concrete provider (Smile ID / Sumsub) not chosen. |
 | P10 | Varial mobile / WalletConnect support | **Not started** | Desktop extension integration works via `@stellar/varial-sdk`; mobile is an optional enhancement. |
