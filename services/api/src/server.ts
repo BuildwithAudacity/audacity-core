@@ -217,13 +217,21 @@ export function createApi(db: Queryable, options: ApiOptions) {
         if (!source || !contract || !method) { json(res, 400, { error: 'source, contract and method are required' }); return; }
         const account = await stellar.getAccount(source);
         const args = (Array.isArray(b.args) ? b.args : []).map(toScVal);
-        const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+        let tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
           fee: '100',
           networkPassphrase: passphrase,
         })
           .addOperation(new Contract(contract).call(method, ...(args as any[])))
           .setTimeout(60)
           .build();
+
+        // Soroban calls need simulation to populate auth entries and resource fees.
+        const simulation = await stellar.simulateTransaction(tx) as any;
+        if (rpc.Api.isSimulationError(simulation)) {
+          json(res, 400, { error: String(simulation.error ?? 'simulation failed'), result: (simulation as any).result });
+          return;
+        }
+        tx = rpc.assembleTransaction(tx, simulation).build();
         json(res, 200, { xdr: tx.toXDR(), networkPassphrase: passphrase });
         return;
       }
