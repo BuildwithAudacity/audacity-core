@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDb } from '../src/db.ts';
@@ -66,6 +67,20 @@ test('API serves reads, KYC webhook and document hashes', async () => {
   });
   assert.equal(goodDoc.status, 201);
   assert.equal((await goodDoc.json() as any).sha256, 'a'.repeat(64));
+
+  const content = Buffer.from('invoice bundle contents');
+  const expectedHash = createHash('sha256').update(content).digest('hex');
+  const hashedDoc = await fetch(`${base}/documents`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      invoiceId: 1, fileName: 'invoice.pdf', mime: 'application/pdf',
+      contentBase64: content.toString('base64'), uploadedBy: 'originator',
+    }),
+  });
+  assert.equal(hashedDoc.status, 201);
+  const hashed = await hashedDoc.json() as { sha256: string; objectKey: string };
+  assert.equal(hashed.sha256, expectedHash);
+  assert.equal(hashed.objectKey, 'invoice.pdf');
 
   const pools = await fetch(`${base}/pools`).then((r) => r.json());
   assert.ok(Array.isArray(pools));

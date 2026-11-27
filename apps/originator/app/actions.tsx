@@ -17,7 +17,8 @@ export function OriginatorActions({
   const [faceLocal, setFaceLocal] = useState('150000000');
   const [shipper, setShipper] = useState('SHIP-A');
   const [number, setNumber] = useState('TRK-100');
-  const [docHash, setDocHash] = useState('a'.repeat(64));
+  const [file, setFile] = useState<File | null>(null);
+  const [docHash, setDocHash] = useState('');
   const [invoiceId, setInvoiceId] = useState('1');
   const [message, setMessage] = useState('');
 
@@ -33,17 +34,28 @@ export function OriginatorActions({
     }
   }
 
-  async function registerDocument() {
+  async function uploadDocument() {
+    if (!file) { setMessage('choose a file first'); return; }
     try {
+      setMessage('computing document fingerprint…');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = '';
+      for (const byte of bytes) binary += String.fromCharCode(byte);
       const response = await fetch(`${API_URL}/documents`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          invoiceId: Number(invoiceId), objectKey: `invoices/${invoiceId}.pdf`,
-          sha256: docHash, mime: 'application/pdf', uploadedBy: wallet.address ?? 'originator',
+          invoiceId: Number(invoiceId),
+          fileName: file.name,
+          mime: file.type || 'application/octet-stream',
+          contentBase64: btoa(binary),
+          uploadedBy: wallet.address ?? 'originator',
         }),
       });
-      setMessage(response.ok ? 'document hash registered' : `document failed: ${response.status}`);
+      const result = await response.json() as { sha256?: string; error?: string };
+      if (!response.ok || !result.sha256) throw new Error(result.error ?? `HTTP ${response.status}`);
+      setDocHash(result.sha256);
+      setMessage(`document fingerprint: ${result.sha256}`);
     } catch (error) { setMessage(String(error)); }
   }
 
@@ -54,20 +66,30 @@ export function OriginatorActions({
       <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
       <label>Face value (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
-      <label>Document SHA-256 <input value={docHash} onChange={(e) => setDocHash(e.target.value)} style={{ width: '100%' }} /></label>
+      <label>Invoice document
+        <input
+          type="file"
+          onChange={(e) => { setFile(e.target.files?.[0] ?? null); setDocHash(''); }}
+          style={{ width: '100%' }}
+        />
+      </label>
+      {docHash && <p style={{ fontSize: 11, color: '#6b7280' }}>SHA-256: {docHash}</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button onClick={() => void registerDocument()}>Register document hash</button>
-        <button onClick={() => void run(registry, 'register', [
-          { type: 'address', value: pool },
-          { type: 'address', value: wallet.address ?? '' },
-          { type: 'string', value: 'Trucki' },
-          { type: 'string', value: shipper },
-          { type: 'string', value: number },
-          { type: 'i128', value: faceLocal },
-          { type: 'u64', value: '1700000000' },
-          { type: 'u64', value: '1700259200' },
-          { type: 'bytes32', value: docHash },
-        ])}>Register onchain</button>
+        <button onClick={() => void uploadDocument()}>Upload document & compute hash</button>
+        <button
+          disabled={!docHash}
+          onClick={() => void run(registry, 'register', [
+            { type: 'address', value: pool },
+            { type: 'address', value: wallet.address ?? '' },
+            { type: 'string', value: 'Trucki' },
+            { type: 'string', value: shipper },
+            { type: 'string', value: number },
+            { type: 'i128', value: faceLocal },
+            { type: 'u64', value: '1700000000' },
+            { type: 'u64', value: '1700259200' },
+            { type: 'bytes32', value: docHash },
+          ])}
+        >Register onchain</button>
         <button onClick={() => void run(pool, 'fund_invoice', [{ type: 'u64', value: invoiceId }])}>Fund invoice</button>
       </div>
       {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}

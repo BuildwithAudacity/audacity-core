@@ -11,7 +11,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | # | Item | Status | Notes / next action |
 | --- | --- | --- | --- |
 | P1 | Shared `PoolSelect` with readable names, full asset address on public page | **Done** | Used by admin, originator and investor. Admin also has the custom-address escape hatch. |
-| P2 | Originator **uploads a file** and the system computes the SHA-256 automatically | **Not started** | Today the originator types a 64-character hash into the app. Finished product: file input → API hashes bundle → hash returned and used automatically by `register`. |
+| P2 | Originator **uploads a file** and the system computes the SHA-256 automatically | **Done** | File input in the originator app; API hashes uploaded bytes and returns the SHA-256. `Register onchain` is disabled until the hash exists. Actual file persistence is P3. |
 | P3 | Private encrypted document store (S3-compatible), accessible only to ops and the pool originator | **Not started** | `/documents` stores metadata and hash only. No real file storage connected. |
 | P4 | Admin **Verify invoice** action in the UI | **Not started** | Verification currently needs the CLI (`registry.verify`). Ops cannot complete the invoice lifecycle from the console alone. |
 | P5 | Admin batch whitelist / unwhitelist | **Done** | Wallet list entered as comma-separated addresses; could be improved with a wallet directory later. |

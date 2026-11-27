@@ -34,7 +34,7 @@ Ops then **verifies** the invoice and fixes the exchange rate. Only after that c
 So the sequence is:
 
 ```text
-originator uploads documents -> API stores hash
+originator uploads documents -> API computes and stores SHA-256 fingerprint
 originator registers invoice onchain
 ops verifies documents and posts NGN/USDT rate
 originator funds invoice -> advance goes to seller payout address

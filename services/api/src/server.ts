@@ -1,5 +1,6 @@
 // REST API for apps and ops. It builds unsigned XDR and never holds a signing key.
 
+import { createHash } from 'node:crypto';
 import { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import {
   Account, Contract, Networks, TransactionBuilder, nativeToScVal, rpc,
@@ -174,15 +175,25 @@ export function createApi(db: Queryable, options: ApiOptions) {
 
       if (req.method === 'POST' && path === '/documents') {
         const b = await body(req) as Record<string, unknown>;
-        const sha256 = String(b.sha256 ?? '');
+        let sha256 = String(b.sha256 ?? '');
+        let objectKey = String(b.objectKey ?? '');
+
+        // Finished-product path: the client uploads file bytes; the server fingerprints them.
+        if (b.contentBase64) {
+          const bytes = Buffer.from(String(b.contentBase64), 'base64');
+          if (!bytes.length) { json(res, 400, { error: 'empty document' }); return; }
+          sha256 = createHash('sha256').update(bytes).digest('hex');
+          objectKey = String(b.fileName ?? `invoices/${b.invoiceId ?? 'draft'}`);
+        }
+
         if (!/^[a-f0-9]{64}$/.test(sha256)) { json(res, 400, { error: 'invalid sha256' }); return; }
         const { rows } = await db.query(
           `INSERT INTO documents (invoice_id, object_key, sha256, mime, uploaded_by, created_at)
            VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-          [b.invoiceId, String(b.objectKey), sha256, String(b.mime ?? 'application/octet-stream'),
+          [b.invoiceId, objectKey, sha256, String(b.mime ?? 'application/octet-stream'),
            String(b.uploadedBy), Date.now()],
         );
-        json(res, 201, { id: rows[0].id, sha256 });
+        json(res, 201, { id: rows[0].id, sha256, objectKey });
         return;
       }
 
