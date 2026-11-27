@@ -1,3 +1,4 @@
+import { backfillInvoices } from './backfill.ts';
 import { createDb, ingestRange, lastLedger, rebuild, runForever } from './indexer.ts';
 
 const url = process.env.DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity';
@@ -12,6 +13,16 @@ if (mode === 'rebuild') {
 } else if (mode === 'once') {
   const count = await ingestRange(db, rpcUrl, (await lastLedger(db)) + 1);
   console.log(`ingested ${count} events`);
+  await db.end();
+} else if (mode === 'backfill-invoices') {
+  const count = await backfillInvoices(
+    db,
+    rpcUrl,
+    process.env.REGISTRY_ADDRESS ?? '',
+    process.env.STELLAR_NETWORK_PASSPHRASE ?? '',
+    process.env.OPS_ADDRESS ?? '',
+  );
+  console.log(`refreshed ${count} invoices from the registry contract`);
   await db.end();
 } else {
   await runForever(db, rpcUrl);

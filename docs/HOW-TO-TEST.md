@@ -40,6 +40,8 @@ You don't need an account to start. Open the **public page** and just look. To p
 
 Install it from `varialwallet.com`, create a practice wallet, and fund it with practice money on the local network.
 
+Each app has a **Switch account** button next to the connected address. It drops the site's wallet grant and asks Varial again, so you can pick the originator, ops or investor test account without leaving the page. If your Varial build remembers the active account instead of asking, choose the account inside the extension — the app notices and updates automatically.
+
 ### The public viewer (no login)
 
 1. Open `http://localhost:3000`.
@@ -82,7 +84,7 @@ Open `http://localhost:3012`.
 1. **See my invoices** — registered, verified, funded or repaid.
 2. **Register a document hash** — a fingerprint of the invoice PDF. The API stores the fingerprint, not the document.
 3. **Register onchain** — shipper, invoice number and naira amount. The bill now exists in the public notebook.
-4. **Fund invoice** — once ops verified the papers, the trucker gets the USDT advance.
+4. **Fund** — once ops verified the papers, use the Fund button on that invoice's row in *My invoices*. The trucker gets the USDT advance. The funding button is deliberately not in the *Submit an invoice* form: that form is only for creating a new bill.
 
 **Pass test:** the invoice status changes and the public page reflects it.
 

@@ -21,7 +21,6 @@ export function OriginatorActions({
   const [number, setNumber] = useState('TRK-100');
   const [file, setFile] = useState<File | null>(null);
   const [docHash, setDocHash] = useState('');
-  const [invoiceId, setInvoiceId] = useState('1');
   const [message, setMessage] = useState('');
 
   const wrongWallet = Boolean(wallet.address && originator && wallet.address !== originator);
@@ -50,7 +49,6 @@ export function OriginatorActions({
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          invoiceId: Number(invoiceId),
           fileName: file.name,
           mime: file.type || 'application/octet-stream',
           contentBase64: btoa(binary),
@@ -73,7 +71,6 @@ export function OriginatorActions({
           Switch the account in Varial before registering or funding.
         </div>
       )}
-      <label>Invoice ID <input value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} /></label>
       <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
       <label>Face value (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
@@ -101,7 +98,6 @@ export function OriginatorActions({
             { type: 'bytes32', value: docHash },
           ])}
         >Register onchain</button>
-        <button disabled={wrongWallet} onClick={() => void run(pool, 'fund_invoice', [{ type: 'u64', value: invoiceId }])}>Fund invoice</button>
       </div>
       {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
     </div>

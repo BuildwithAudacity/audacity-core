@@ -6,6 +6,7 @@
   "scripts": {
     "db:migrate": "node src/migrate.ts",
     "replay:check": "node src/replay-check.ts",
+    "backfill:invoices": "node src/main.ts backfill-invoices",
     "dev": "node src/main.ts",
     "build": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.ts",

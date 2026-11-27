@@ -1,5 +1,6 @@
 import { buildPoolOptions, Card, DataTable, Notice, PageShell, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
+import { FundInvoiceButton } from './fund-button.tsx';
 
 export const dynamic = 'force-dynamic';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
@@ -42,10 +43,16 @@ export default async function Page() {
 
       <Card title="My invoices">
         <DataTable
-          headers={['ID', 'Shipper', 'Status', 'Face', 'Advance', 'Repaid']}
-          rows={invoices.map((inv) => [inv.id, inv.shipper_id, inv.status, inv.face_value, inv.advance, inv.repaid])}
+          headers={['ID', 'Shipper', 'Status', 'Face', 'Advance', 'Repaid', 'Action']}
+          rows={invoices.map((inv) => [
+            inv.id, inv.shipper_id, <StatusBadge status={inv.status} key={`s-${inv.id}`} />,
+            inv.face_value, inv.advance, inv.repaid,
+            <FundInvoiceButton key={`f-${inv.id}`} pool={inv.pool} id={String(inv.id)} originator={originator} />,
+          ])}
         />
-        <p style={{ color: '#9ca3af', fontSize: 12 }}><StatusBadge status="Verified" /> = documents checked, ready to fund</p>
+        <p style={{ color: '#9ca3af', fontSize: 12 }}>
+          <StatusBadge status="Verified" /> = documents checked, ready to fund. Use the Fund button on that invoice's row.
+        </p>
       </Card>
 
       <Card title="Submit an invoice">

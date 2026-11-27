@@ -62,11 +62,18 @@ test('projection is idempotent and rebuildable', async () => {
   const first = await counts();
   assert.deepEqual(first, { pools: 1, invoices: 1, epochs: 1, events: 5 });
 
-  const { rows: inv } = await db.query('SELECT status, fx_rate, face_value, advance FROM invoices WHERE id = 1');
+  const { rows: inv } = await db.query(
+    `SELECT status, fx_rate, face_value, advance, invoice_number, seller_ref, originator, doc_hash
+     FROM invoices WHERE id = 1`,
+  );
   assert.equal(inv[0].status, 'Funded');
   assert.equal(String(inv[0].fx_rate), '1500');
   assert.equal(String(inv[0].face_value), '1000000000000');
   assert.equal(String(inv[0].advance), '85000000000');
+  assert.equal(inv[0].invoice_number, 'TRK-001');
+  assert.equal(inv[0].seller_ref, 'Trucki');
+  assert.equal(inv[0].originator, 'SPV-AudaCity');
+  assert.equal(inv[0].doc_hash, 'hash-1');
 
   for (const ev of events) await applyDecodedEvent(db, ev);
   assert.deepEqual(await counts(), first, 'replaying the same events must not duplicate rows');

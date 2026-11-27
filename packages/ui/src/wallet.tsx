@@ -1,17 +1,21 @@
 'use client';
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { getAddress, isConnected, requestAccess, signTransaction } from '@stellar/varial-sdk';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  disconnect, getAddress, isConnected, requestAccess, signTransaction, WatchWalletChanges,
+} from '@stellar/varial-sdk';
 
 interface WalletState {
   address: string | null;
   connect: () => Promise<string>;
+  switchAccount: () => Promise<string>;
   sign: (xdr: string, passphrase: string) => Promise<string>;
 }
 
 const WalletContext = createContext<WalletState>({
   address: null,
   connect: async () => { throw new Error('WalletProvider missing'); },
+  switchAccount: async () => { throw new Error('WalletProvider missing'); },
   sign: async () => { throw new Error('WalletProvider missing'); },
 });
 
@@ -36,6 +40,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return result.address;
   }, []);
 
+  // Disconnect drops the site's grant so Varial asks again; the popup lets the
+  // user pick a different account. A change made inside Varial is picked up by
+  // the watcher below.
+  const switchAccount = useCallback(async () => {
+    const result = await disconnect();
+    if (result.error) throw new Error(messageOf(result.error, 'Varial disconnect failed'));
+    setAddress(null);
+    const access = await requestAccess();
+    if (access.error || !access.address) {
+      throw new Error(messageOf(access.error, 'No account selected in Varial'));
+    }
+    setAddress(access.address);
+    return access.address;
+  }, []);
+
+  useEffect(() => {
+    let watcher: WatchWalletChanges | undefined;
+    try {
+      watcher = new WatchWalletChanges();
+      watcher.watch(({ address: next, error }) => {
+        if (!error && next) setAddress(next);
+      });
+      getAddress().then((r) => { if (r.address && !r.error) setAddress(r.address); }).catch(() => {});
+    } catch {
+      // WatchWalletChanges is optional; connect() still works without it.
+    }
+    return () => watcher?.stop();
+  }, []);
+
   const sign = useCallback(async (xdr: string, passphrase: string) => {
     const result = await signTransaction(xdr, { networkPassphrase: passphrase });
     if (result.error || !result.signedTxXdr) {
@@ -44,7 +77,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return result.signedTxXdr;
   }, []);
 
-  return <WalletContext.Provider value={{ address, connect, sign }}>{children}</WalletContext.Provider>;
+  return (
+    <WalletContext.Provider value={{ address, connect, switchAccount, sign }}>
+      {children}
+    </WalletContext.Provider>
+  );
 }
 
 export function useWallet(): WalletState {
@@ -52,10 +89,17 @@ export function useWallet(): WalletState {
 }
 
 export function WalletButton() {
-  const { address, connect } = useWallet();
+  const { address, connect, switchAccount } = useWallet();
   return (
-    <button onClick={() => void connect().catch((e) => alert(String(e)))}>
-      {address ?? 'Connect Varial wallet'}
-    </button>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <button onClick={() => void connect().catch((e) => alert(String(e)))}>
+        {address ? `${address.slice(0, 8)}…${address.slice(-4)}` : 'Connect Varial wallet'}
+      </button>
+      {address && (
+        <button onClick={() => void switchAccount().catch((e) => alert(String(e)))}>
+          Switch account
+        </button>
+      )}
+    </div>
   );
 }

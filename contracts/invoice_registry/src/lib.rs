@@ -31,7 +31,14 @@ pub struct InvoiceRegistered {
     pub id: u64,
     #[topic]
     pub pool: Address,
+    pub originator: Address,
+    pub seller_ref: String,
     pub shipper_id: String,
+    pub invoice_number: String,
+    pub face_value_local: i128,
+    pub issue_date: u64,
+    pub due_date: u64,
+    pub doc_hash: BytesN<32>,
 }
 
 #[contractevent]
@@ -40,6 +47,7 @@ pub struct InvoiceVerified {
     #[topic]
     pub id: u64,
     pub fx_rate: i128,
+    pub face_value: i128,
 }
 
 #[contractevent]
@@ -172,7 +180,18 @@ impl InvoiceRegistry {
         ids.push_back(id);
         e.storage().instance().set(&IDS, &ids);
         e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
-        InvoiceRegistered { id, pool, shipper_id }.publish(&e);
+        InvoiceRegistered {
+            id,
+            pool,
+            originator,
+            seller_ref: record.seller_ref.clone(),
+            shipper_id: record.shipper_id.clone(),
+            invoice_number: record.invoice_number.clone(),
+            face_value_local: record.face_value_local,
+            issue_date: record.issue_date,
+            due_date: record.due_date,
+            doc_hash: record.doc_hash.clone(),
+        }.publish(&e);
         id
     }
 
@@ -192,7 +211,7 @@ impl InvoiceRegistry {
             .unwrap_or_else(|_| panic_with_error!(&e, Error::MathOverflow));
         record.status = InvoiceStatus::Verified;
         persist(&e, &invoice_key(id), &record);
-        InvoiceVerified { id, fx_rate }.publish(&e);
+        InvoiceVerified { id, fx_rate, face_value: record.face_value }.publish(&e);
     }
 
     pub fn reject(e: Env, id: u64) {
