@@ -79,6 +79,8 @@ What can go wrong: wrong wallet in Varial (the button now tells you to switch), 
 
 Funding has its own guards. The pool only funds invoices with a tenor between its configured minimum and maximum (30–90 days on testnet), and only when liquidity, concentration cap and junior ratio pass. Old test invoices used a 3-day tenor and now show a disabled Fund button with the reason. Contract error codes are translated into plain language in the UI (`#106` invalid config/tenor, `#109` limit exceeded, etc.).
 
+Like the user is five: the bill needs at least a month to be paid, and the pot has two piggy banks — the safe one and the brave one that takes the first bump. The brave one must always hold at least 15 out of every 100 coins in the pot. It dipped to just under that, so we poured more coins into the brave jar from the investor test wallet and had ops do a month-end tidy-up (`close_epoch`). The jar is now at about 15.6%, so invoice 18 (`TRK-FUND-1`) is ready to fund.
+
 ### The trucker (called the originator)
 
 Open `http://localhost:3012`.
