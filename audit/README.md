@@ -16,6 +16,10 @@ Five Rust crates under `contracts/`, built with `soroban-sdk = 29.0.1` and `stel
 
 Out of scope for this package: TypeScript offchain services, Next.js apps, and the external KYC/document providers. They are documented in `docs/PHASE2.md` and `docs/PHASE3.md` for context.
 
+## Freeze
+
+The audited snapshot is tagged `audit-freeze-2026-11-27`. See [FREEZE.md](./FREEZE.md) for artifact hashes, scope and open review items.
+
 ## Documents
 
 - [CONTRACTS.md](./CONTRACTS.md) — function/auth/event surface for each contract.
