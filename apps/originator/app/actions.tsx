@@ -5,10 +5,21 @@ import { performAction, useWallet, type TxArg } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-export function OriginatorActions({ defaultPool }: { defaultPool: string }) {
+export interface PoolOption {
+  address: string;
+  label: string;
+  asset: string;
+}
+
+export function OriginatorActions({
+  pools,
+  registry,
+}: {
+  pools: PoolOption[];
+  registry: string;
+}) {
   const wallet = useWallet();
-  const [pool, setPool] = useState(defaultPool);
-  const [registry, setRegistry] = useState('');
+  const [pool, setPool] = useState(pools[0]?.address ?? '');
   const [faceLocal, setFaceLocal] = useState('150000000');
   const [shipper, setShipper] = useState('SHIP-A');
   const [number, setNumber] = useState('TRK-100');
@@ -17,6 +28,7 @@ export function OriginatorActions({ defaultPool }: { defaultPool: string }) {
   const [message, setMessage] = useState('');
 
   async function run(contract: string, method: string, args: TxArg[]) {
+    if (!contract) { setMessage('error: no pool or registry configured'); return; }
     try {
       setMessage('building transaction…');
       const source = wallet.address ?? await wallet.connect();
@@ -43,8 +55,16 @@ export function OriginatorActions({ defaultPool }: { defaultPool: string }) {
 
   return (
     <div style={{ display: 'grid', gap: 10 }}>
-      <label>Pool contract <input value={pool} onChange={(e) => setPool(e.target.value)} style={{ width: '100%' }} /></label>
-      <label>Registry contract <input value={registry} onChange={(e) => setRegistry(e.target.value)} style={{ width: '100%' }} /></label>
+      <label>Pool
+        <select value={pool} onChange={(e) => setPool(e.target.value)} style={{ width: '100%' }}>
+          {!pools.length && <option value="">No pools available</option>}
+          {pools.map((option) => (
+            <option key={option.address} value={option.address}>
+              {option.label} — {option.asset}
+            </option>
+          ))}
+        </select>
+      </label>
       <label>Invoice ID <input value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} /></label>
       <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>

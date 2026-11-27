@@ -6,7 +6,7 @@ Four Next.js 16 apps share `packages/ui` (page shell, cards, tables, badges, Var
 | --- | --- | --- |
 | `apps/public` | 3000 | Pool list, originator track record, recent invoices |
 | `apps/admin` | 3011 | Ops queue, invoice list, pause/unpause, close epoch, mark late/default, post repayment |
-| `apps/originator` | 3012 | KYC-aware invoice list, document SHA-256 registration, onchain register and fund |
+| `apps/originator` | 3012 | KYC-aware invoice list, document SHA-256 registration, onchain register and fund. Registry address is fetched from `GET /config`; pool choice is a labelled `<select>` built from `GET /pools`. |
 | `apps/investor` | 3013 | KYC check, epoch history, deposit/withdraw/cancel requests |
 
 All four were built and rendered against the live local API during implementation.

@@ -1,21 +1,36 @@
 import { Card, DataTable, Notice, PageShell, StatusBadge, WalletButton } from '@audacity/ui';
-import { OriginatorActions } from './actions.tsx';
+import { OriginatorActions, type PoolOption } from './actions.tsx';
 
 export const dynamic = 'force-dynamic';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 
+type PoolRow = {
+  address: string;
+  asset: string;
+  config_json?: { id?: string };
+};
+
 export default async function Page() {
   let invoices: any[] = [];
-  let pools: any[] = [];
+  let poolOptions: PoolOption[] = [];
+  let registry = '';
   let error: string | null = null;
   try {
-    const [i, p] = await Promise.all([
+    const [invoiceRes, poolRes, configRes] = await Promise.all([
       fetch(`${API_URL}/invoices`, { cache: 'no-store' }),
       fetch(`${API_URL}/pools`, { cache: 'no-store' }),
+      fetch(`${API_URL}/config`, { cache: 'no-store' }),
     ]);
-    invoices = await i.json();
-    pools = await p.json();
-  } catch (e) { error = String(e); }
+    invoices = await invoiceRes.json();
+    const pools = await poolRes.json() as PoolRow[];
+    poolOptions = pools.map((p) => ({
+      address: p.address,
+      label: p.config_json?.id ?? p.address.slice(0, 8),
+      asset: p.asset.slice(0, 8),
+    }));
+    const config = await configRes.json() as { registry?: string };
+    registry = config.registry ?? '';
+  } catch (err) { error = String(err); }
 
   return (
     <PageShell title="Originator app" subtitle="Upload invoices, register them onchain and draw advances.">
@@ -31,7 +46,8 @@ export default async function Page() {
       </Card>
 
       <Card title="Submit an invoice">
-        <OriginatorActions defaultPool={pools[0]?.address ?? ''} />
+        {!registry && <Notice>The registry contract address was not returned by the API. Check the API configuration.</Notice>}
+        <OriginatorActions pools={poolOptions} registry={registry} />
       </Card>
     </PageShell>
   );

@@ -71,7 +71,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
           status: 'ok',
           note: 'This is a JSON API, not a website. Use the apps on ports 3000/3011/3012/3013, or try one of the endpoints.',
           endpoints: [
-            '/health', '/pools', '/pools/:address', '/invoices', '/epochs',
+            '/health', '/config', '/pools', '/pools/:address', '/invoices', '/epochs',
             '/stats/:originator', '/kyc/:wallet', '/tx/build', '/tx/submit',
           ],
         });
@@ -80,6 +80,18 @@ export function createApi(db: Queryable, options: ApiOptions) {
 
       if (req.method === 'GET' && path === '/health') {
         json(res, 200, { status: 'ok', chain: options.rpcUrl });
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/config') {
+        json(res, 200, {
+          networkPassphrase: passphrase,
+          rpcUrl: options.rpcUrl,
+          registry: process.env.REGISTRY_ADDRESS ?? '',
+          factory: process.env.FACTORY_ADDRESS ?? '',
+          poolAsset: process.env.POOL_ASSET_ADDRESS ?? '',
+          secondTestAsset: process.env.SECOND_TEST_ASSET_ADDRESS ?? '',
+        });
         return;
       }
 
