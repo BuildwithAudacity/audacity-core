@@ -73,15 +73,15 @@ export default async function Page() {
       <div className="cards">
         <div className="card"><span className="num">{pools.length}</span><span className="label">Pools</span></div>
         <div className="card"><span className="num">{invoices.length}</span><span className="label">Invoices</span></div>
-        <div className="card"><span className="num">{funded}</span><span className="label">Funded</span></div>
+        <div className="card"><span className="num">{funded}</span><span className="label">Invoices funded</span></div>
         <div className="card"><span className="num">{repaid}</span><span className="label">Repaid</span></div>
-        <div className="card"><span className="num">{late + defaulted}</span><span className="label">Late / defaulted</span></div>
+        <div className="card"><span className="num">{late + defaulted}</span><span className="label">Overdue / written off</span></div>
       </div>
 
       <h2>Originator track record</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Originator</th><th>Funded</th><th>Repaid</th><th>Late</th><th>Defaulted</th><th className="num">Advances (USDT)</th></tr></thead>
+          <thead><tr><th>Originator</th><th>Invoices funded</th><th>Repaid</th><th>Overdue</th><th>Written off</th><th className="num">Funding paid (USDT)</th></tr></thead>
           <tbody>
             {Array.from(byOriginator.entries()).map(([originator, list]) => (
               <tr key={originator}>
@@ -121,7 +121,7 @@ export default async function Page() {
       <h2>Recent invoices</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>ID</th><th>Originator</th><th>Shipper</th><th>Status</th><th className="num">Face</th><th className="num">Advance</th><th className="num">Repaid</th></tr></thead>
+          <thead><tr><th>ID</th><th>Originator</th><th>Customer</th><th>Status</th><th className="num">Invoice amount</th><th className="num">Funding received</th><th className="num">Repaid</th></tr></thead>
           <tbody>
             {invoices.slice(-20).reverse().map((inv) => (
               <tr key={inv.id}>
@@ -134,7 +134,7 @@ export default async function Page() {
                 <td className="num">{units(inv.repaid)}</td>
               </tr>
             ))}
-            {!invoices.length && <tr><td colSpan={7}>No indexed invoices yet.</td></tr>}
+            {!invoices.length && <tr><td colSpan={7}>No invoices yet. Registered invoices appear here once the indexer catches up.</td></tr>}
           </tbody>
         </table>
       </div>

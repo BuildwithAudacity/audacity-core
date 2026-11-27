@@ -78,9 +78,10 @@ export function OriginatorActions({
           Use Switch account to change it before registering or funding.
         </div>
       )}
-      <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
+      <label>Customer <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
+      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>The company that owes the invoice.</p>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
-      <label>Face value (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
+      <label>Invoice amount (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
       <label>Issue date <input value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></label>
       <label>Due date <input value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
       <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>

@@ -46,7 +46,7 @@ export default async function Page() {
 
       <Card title="My invoices">
         <DataTable
-          headers={['ID', 'Shipper', 'Status', 'Face', 'Advance', 'Repaid', 'Action']}
+          headers={['ID', 'Customer', 'Status', 'Invoice amount', 'Funding received', 'Repaid', 'Action']}
           rows={invoices.map((inv) => [
             inv.id, inv.shipper_id, <StatusBadge status={inv.status} key={`s-${inv.id}`} />,
             inv.face_value, inv.advance, inv.repaid,
@@ -61,6 +61,7 @@ export default async function Page() {
               rules={poolRules}
             />,
           ])}
+          empty="No invoices yet. Register your first invoice below."
         />
         <p style={{ color: '#9ca3af', fontSize: 12 }}>
           <StatusBadge status="Verified" /> = documents checked, ready to fund. Use Fund invoice on that row.
