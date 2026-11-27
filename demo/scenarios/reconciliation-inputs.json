@@ -1,0 +1,21 @@
+{
+  "note": "Raw components for the recorded testnet dry run. Amounts are in pool-asset smallest units (7dp).",
+  "scale": 10000000,
+  "epochs": [
+    {
+      "label": "liquidity", "epoch": 1,
+      "cash": "10000000000000", "advances": "0", "income": "0",
+      "seniorValue": "8000000000000", "seniorSupply": "8000000000000", "juniorSupply": "2000000000000"
+    },
+    {
+      "label": "funded", "epoch": 2,
+      "cash": "5750000000000", "advances": "4250000000000", "income": "0",
+      "seniorValue": "8065753424657", "seniorSupply": "8000000000000", "juniorSupply": "2000000000000"
+    },
+    {
+      "label": "final", "epoch": 3,
+      "cash": "6733494100000", "advances": "1615000000000", "income": "0",
+      "seniorValue": "7115541388421", "seniorSupply": "7000000000000", "juniorSupply": "2000000000000"
+    }
+  ]
+}

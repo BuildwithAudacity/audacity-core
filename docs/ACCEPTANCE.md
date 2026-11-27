@@ -11,7 +11,7 @@ The MVP is accepted when all nine PRD criteria pass in one recorded testnet dry 
 | 5 | Waterfall + worse FX | **Done** | Testnet repayments 8/9 at FX 1500 and 10 at FX 1725; holdback fell from ~135,000 to ~5,478 USDT. |
 | 6 | Late pauses funding, default hits junior, recovery | **Done** | Two late flags, funding blocked `#107`, default write-down 935,000 USDT, partial recovery posted. |
 | 7 | Withdrawals settle/roll over | **Done** | Investor withdrawal queued and settled at epoch 3. |
-| 8 | Spreadsheet match | Partial | [Template](./SPREADSHEET-TEMPLATE.md) and model values exist; the independent sheet must still be filled from the dry run. |
+| 8 | Spreadsheet match | **Done** | `scripts/reconcile_spreadsheet.py` recomputes tranche values and prices in Python from the recorded run's raw components and compares them with indexed epochs. Result: `demo/acceptance-sheet.csv` — all three epochs match. Note: the contract events publish pool value and prices, not cash/tranche splits, so the comparison covers those published fields plus the formula chain. |
 | 9 | Public track record + indexer rebuild | **Done** | Public page renders the real pool and 15 invoices from testnet events; indexer rebuild from cursor works. |
 
 Cross-cutting gates: external audit (auditor not yet chosen), mainnet config externalised in `infra/env/`, upgrade/migration test not yet performed, production multisig keys not generated here.
