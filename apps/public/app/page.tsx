@@ -2,7 +2,12 @@ export const dynamic = 'force-dynamic';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 
-type Pool = { address: string; asset: string; created_at: string | number; config_json: unknown };
+type Pool = {
+  address: string;
+  asset: string;
+  created_at: string | number;
+  config_json?: { id?: string };
+};
 type Invoice = {
   id: string | number;
   originator: string;
@@ -24,21 +29,23 @@ function units(value: unknown): string {
 
 async function load() {
   try {
-    const [poolsRes, invoicesRes] = await Promise.all([
+    const [poolsRes, invoicesRes, configRes] = await Promise.all([
       fetch(`${API_URL}/pools`, { cache: 'no-store' }),
       fetch(`${API_URL}/invoices`, { cache: 'no-store' }),
+      fetch(`${API_URL}/config`, { cache: 'no-store' }),
     ]);
-    if (!poolsRes.ok || !invoicesRes.ok) throw new Error('API returned an error');
+    if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok) throw new Error('API returned an error');
     const pools = (await poolsRes.json()) as Pool[];
     const invoices = (await invoicesRes.json()) as Invoice[];
-    return { pools, invoices, error: null as string | null };
+    const config = (await configRes.json()) as { assetLabels?: Record<string, string> };
+    return { pools, invoices, assetLabels: config.assetLabels ?? {}, error: null as string | null };
   } catch (error) {
-    return { pools: [] as Pool[], invoices: [] as Invoice[], error: String(error) };
+    return { pools: [] as Pool[], invoices: [] as Invoice[], assetLabels: {}, error: String(error) };
   }
 }
 
 export default async function Page() {
-  const { pools, invoices, error } = await load();
+  const { pools, invoices, assetLabels, error } = await load();
 
   const byOriginator = new Map<string, Invoice[]>();
   for (const inv of invoices) {
@@ -96,16 +103,17 @@ export default async function Page() {
       <h2>Pools</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Contract</th><th>Asset</th><th>Created (ledger)</th></tr></thead>
+          <thead><tr><th>Pool</th><th>Asset</th><th>Asset contract</th><th>Created (ledger)</th></tr></thead>
           <tbody>
             {pools.map((pool) => (
               <tr key={pool.address}>
-                <td>{pool.address}</td>
-                <td>{pool.asset}</td>
+                <td>{pool.config_json?.id ?? pool.address}</td>
+                <td>{assetLabels[pool.asset] ?? 'Asset'}</td>
+                <td style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{pool.asset}</td>
                 <td>{String(pool.created_at)}</td>
               </tr>
             ))}
-            {!pools.length && <tr><td colSpan={3}>No indexed pools yet.</td></tr>}
+            {!pools.length && <tr><td colSpan={4}>No indexed pools yet.</td></tr>}
           </tbody>
         </table>
       </div>

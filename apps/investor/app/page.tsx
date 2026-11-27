@@ -1,18 +1,30 @@
-import { Card, DataTable, Notice, PageShell, WalletButton } from '@audacity/ui';
+import { Card, DataTable, Notice, PageShell, WalletButton, type PoolOption } from '@audacity/ui';
 import { InvestorActions } from './actions.tsx';
 
 export const dynamic = 'force-dynamic';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 
+type PoolRow = { address: string; asset: string; config_json?: { id?: string } };
+
 export default async function Page() {
-  let pools: any[] = [];
+  let poolOptions: PoolOption[] = [];
   let epochs: any[] = [];
   let error: string | null = null;
   try {
-    const p = await fetch(`${API_URL}/pools`, { cache: 'no-store' });
-    pools = await p.json();
-    if (pools[0]?.address) {
-      const e = await fetch(`${API_URL}/epochs?pool=${encodeURIComponent(pools[0].address)}`, { cache: 'no-store' });
+    const [poolRes, configRes] = await Promise.all([
+      fetch(`${API_URL}/pools`, { cache: 'no-store' }),
+      fetch(`${API_URL}/config`, { cache: 'no-store' }),
+    ]);
+    const rows = await poolRes.json() as PoolRow[];
+    const config = await configRes.json() as { assetLabels?: Record<string, string> };
+    poolOptions = rows.map((p) => ({
+      address: p.address,
+      label: p.config_json?.id ?? p.address.slice(0, 8),
+      asset: p.asset,
+      assetLabel: config.assetLabels?.[p.asset] ?? 'Asset',
+    }));
+    if (poolOptions[0]?.address) {
+      const e = await fetch(`${API_URL}/epochs?pool=${encodeURIComponent(poolOptions[0].address)}`, { cache: 'no-store' });
       if (e.ok) epochs = await e.json();
     }
   } catch (err) { error = String(err); }
@@ -30,7 +42,7 @@ export default async function Page() {
       </Card>
 
       <Card title="Requests">
-        <InvestorActions defaultPool={pools[0]?.address ?? ''} />
+        <InvestorActions pools={poolOptions} />
       </Card>
     </PageShell>
   );

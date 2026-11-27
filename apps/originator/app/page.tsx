@@ -1,5 +1,5 @@
-import { Card, DataTable, Notice, PageShell, StatusBadge, WalletButton } from '@audacity/ui';
-import { OriginatorActions, type PoolOption } from './actions.tsx';
+import { Card, DataTable, Notice, PageShell, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
+import { OriginatorActions } from './actions.tsx';
 
 export const dynamic = 'force-dynamic';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
@@ -26,10 +26,17 @@ export default async function Page() {
     poolOptions = pools.map((p) => ({
       address: p.address,
       label: p.config_json?.id ?? p.address.slice(0, 8),
-      asset: p.asset.slice(0, 8),
+      asset: p.asset,
     }));
-    const config = await configRes.json() as { registry?: string };
+    const config = await configRes.json() as {
+      registry?: string;
+      assetLabels?: Record<string, string>;
+    };
     registry = config.registry ?? '';
+    poolOptions = poolOptions.map((option) => ({
+      ...option,
+      assetLabel: config.assetLabels?.[option.asset] ?? 'Asset',
+    }));
   } catch (err) { error = String(err); }
 
   return (

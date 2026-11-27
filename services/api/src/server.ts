@@ -91,6 +91,12 @@ export function createApi(db: Queryable, options: ApiOptions) {
           factory: process.env.FACTORY_ADDRESS ?? '',
           poolAsset: process.env.POOL_ASSET_ADDRESS ?? '',
           secondTestAsset: process.env.SECOND_TEST_ASSET_ADDRESS ?? '',
+          assetLabels: {
+            ...(process.env.POOL_ASSET_ADDRESS ? { [process.env.POOL_ASSET_ADDRESS]: 'Mock USDT' } : {}),
+            ...(process.env.SECOND_TEST_ASSET_ADDRESS
+              ? { [process.env.SECOND_TEST_ASSET_ADDRESS]: 'Second test asset' }
+              : {}),
+          },
         });
         return;
       }

@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { performAction, useWallet, type TxArg } from '@audacity/ui';
+import { performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-export function AdminActions({ defaultPool }: { defaultPool: string }) {
+export function AdminActions({ pools }: { pools: PoolOption[] }) {
   const wallet = useWallet();
-  const [pool, setPool] = useState(defaultPool);
+  const [pool, setPool] = useState(pools[0]?.address ?? '');
   const [invoiceId, setInvoiceId] = useState('1');
   const [amount, setAmount] = useState('0');
   const [wallets, setWallets] = useState('');
@@ -26,7 +26,7 @@ export function AdminActions({ defaultPool }: { defaultPool: string }) {
 
   return (
     <div style={{ display: 'grid', gap: 12 }}>
-      <label>Pool contract <input value={pool} onChange={(e) => setPool(e.target.value)} style={{ width: '100%' }} /></label>
+      <PoolSelect pools={pools} value={pool} onChange={setPool} allowCustom />
       <label>Invoice ID <input value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} /></label>
       <label>Repayment amount (7dp units) <input value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
       <label>Wallets to whitelist (comma-separated) <input value={wallets} onChange={(e) => setWallets(e.target.value)} style={{ width: '100%' }} /></label>

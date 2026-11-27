@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { performAction, useWallet, type TxArg } from '@audacity/ui';
+import { performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-export function InvestorActions({ defaultPool }: { defaultPool: string }) {
+export function InvestorActions({ pools }: { pools: PoolOption[] }) {
   const wallet = useWallet();
-  const [pool, setPool] = useState(defaultPool);
+  const [pool, setPool] = useState(pools[0]?.address ?? '');
   const [tranche, setTranche] = useState('Senior');
   const [amount, setAmount] = useState('100000000000');
   const [requestId, setRequestId] = useState('1');
@@ -35,7 +35,7 @@ export function InvestorActions({ defaultPool }: { defaultPool: string }) {
 
   return (
     <div style={{ display: 'grid', gap: 10 }}>
-      <label>Pool contract <input value={pool} onChange={(e) => setPool(e.target.value)} style={{ width: '100%' }} /></label>
+      <PoolSelect pools={pools} value={pool} onChange={setPool} />
       <label>Tranche
         <select value={tranche} onChange={(e) => setTranche(e.target.value)}>
           <option value="Senior">senior</option>

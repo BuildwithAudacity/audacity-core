@@ -1,4 +1,4 @@
-import { Card, DataTable, Notice, PageShell, StatusBadge, WalletButton } from '@audacity/ui';
+import { Card, DataTable, Notice, PageShell, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
 import { AdminActions } from './actions.tsx';
 
 export const dynamic = 'force-dynamic';
@@ -7,13 +7,22 @@ const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 
 async function load() {
   try {
-    const [poolsRes, invoicesRes] = await Promise.all([
+    const [poolsRes, invoicesRes, configRes] = await Promise.all([
       fetch(`${API_URL}/pools`, { cache: 'no-store' }),
       fetch(`${API_URL}/invoices`, { cache: 'no-store' }),
+      fetch(`${API_URL}/config`, { cache: 'no-store' }),
     ]);
-    if (!poolsRes.ok || !invoicesRes.ok) throw new Error('API unavailable');
+    if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok) throw new Error('API unavailable');
+    const rows = await poolsRes.json() as { address: string; asset: string; config_json?: { id?: string } }[];
+    const config = await configRes.json() as { assetLabels?: Record<string, string> };
+    const poolOptions: PoolOption[] = rows.map((p) => ({
+      address: p.address,
+      label: p.config_json?.id ?? p.address.slice(0, 8),
+      asset: p.asset,
+      assetLabel: config.assetLabels?.[p.asset] ?? 'Asset',
+    }));
     return {
-      pools: await poolsRes.json() as { address: string; asset: string; created_at: string }[],
+      pools: poolOptions,
       invoices: await invoicesRes.json() as {
         id: string; shipper_id: string; status: string;
         face_value: string; advance: string; repaid: string;
@@ -21,7 +30,7 @@ async function load() {
       error: null as string | null,
     };
   } catch (error) {
-    return { pools: [] as { address: string; asset: string; created_at: string }[], invoices: [] as any[], error: String(error) };
+    return { pools: [] as PoolOption[], invoices: [] as any[], error: String(error) };
   }
 }
 
@@ -49,7 +58,7 @@ export default async function Page() {
       </Card>
 
       <Card title="Onchain actions">
-        <AdminActions defaultPool={pools[0]?.address ?? ''} />
+        <AdminActions pools={pools} />
       </Card>
 
       <p style={{ color: '#9ca3af', fontSize: 12 }}>

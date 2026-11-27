@@ -1,15 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { performAction, useWallet, type TxArg } from '@audacity/ui';
+import { performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-
-export interface PoolOption {
-  address: string;
-  label: string;
-  asset: string;
-}
 
 export function OriginatorActions({
   pools,
@@ -55,16 +49,7 @@ export function OriginatorActions({
 
   return (
     <div style={{ display: 'grid', gap: 10 }}>
-      <label>Pool
-        <select value={pool} onChange={(e) => setPool(e.target.value)} style={{ width: '100%' }}>
-          {!pools.length && <option value="">No pools available</option>}
-          {pools.map((option) => (
-            <option key={option.address} value={option.address}>
-              {option.label} — {option.asset}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PoolSelect pools={pools} value={pool} onChange={setPool} />
       <label>Invoice ID <input value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} /></label>
       <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
