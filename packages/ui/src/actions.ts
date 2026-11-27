@@ -31,6 +31,12 @@ export async function buildUnsignedXdr(req: UnsignedRequest): Promise<{ xdr: str
   return await response.json() as { xdr: string; networkPassphrase: string };
 }
 
+async function errorDetail(response: Response, fallback: string): Promise<Error> {
+  const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+  const parts = [payload.error, payload.status, payload.hash].filter(Boolean).map(String);
+  return new Error(parts.length ? parts.join(' — ') : `${fallback}: ${response.status}`);
+}
+
 /** Build unsigned XDR via the API, sign in the wallet, submit the signed XDR. */
 export async function performAction(req: ActionRequest): Promise<{ hash?: string; status?: string; xdr: string }> {
   const build = await fetch(`${req.apiUrl}/tx/build`, {
@@ -38,7 +44,7 @@ export async function performAction(req: ActionRequest): Promise<{ hash?: string
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source: req.source, contract: req.contract, method: req.method, args: req.args }),
   });
-  if (!build.ok) throw new Error(`build failed: ${build.status}`);
+  if (!build.ok) throw await errorDetail(build, 'build failed');
   const built = await build.json() as { xdr: string; networkPassphrase: string };
   const signedXdr = await req.sign(built.xdr, built.networkPassphrase);
   const submit = await fetch(`${req.apiUrl}/tx/submit`, {
@@ -46,7 +52,7 @@ export async function performAction(req: ActionRequest): Promise<{ hash?: string
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ signedXdr }),
   });
-  if (!submit.ok) throw new Error(`submit failed: ${submit.status}`);
+  if (!submit.ok) throw await errorDetail(submit, 'submit failed');
   const result = await submit.json() as { hash?: string; status?: string; error?: string };
   if (result.status === 'FAILED' || result.status === 'ERROR') {
     throw new Error(result.error ?? `transaction ${result.status}`);

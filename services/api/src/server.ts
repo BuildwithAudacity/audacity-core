@@ -269,6 +269,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
         }
 
         if (status === 'FAILED' || status === 'ERROR') {
+          console.error('tx submit failed', { status, hash, source: String(req.headers['x-source'] ?? '') });
           json(res, 400, { error: 'transaction failed onchain', status, hash });
           return;
         }
