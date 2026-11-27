@@ -33,6 +33,10 @@ TX=$(printf '%s' "$TX" | stellar tx sign --sign-with-key admin-b --network testn
 printf '%s' "$TX" | stellar tx send --network testnet
 ```
 
+## Registry event payload fix (testnet)
+
+The registry currently deployed on testnet (`CBZPY2NZ…VUI7`) was built before `upgrade`/`migrate` were added, so its spec has no `upgrade` function. A corrected `invoice_registry` wasm containing full register/verify event payloads was built and uploaded (`814f57e4…30b15b`, tx `7fdd00b0…db38`) but **cannot be installed in place**. It must be deployed as a new registry with pools/factory repointed and state migrated. Until then, the indexer hydrates missing event fields from `get_invoice`, and `pnpm --filter @audacity/indexer backfill:invoices` refreshes all indexed invoices from contract state. Future deployments should use the event-carrying wasm.
+
 ## Mainnet gate
 
 Before mainnet, repeat this against the final audit-fixed wasm and document the exact storage transformation for any schema change. The current `migrate` records the version marker; a future schema change must add its own data rewrite before setting the new version.

@@ -5,6 +5,7 @@ import pg from 'pg';
 import { makeDecoder, type JsonEvent } from '@audacity/shared/src/phase2/events.ts';
 import { clearProjections, type Queryable } from '@audacity/shared/src/phase2/db.ts';
 import { applyDecodedEvent } from './projection.ts';
+import { refreshInvoice } from './backfill.ts';
 
 const decode = makeDecoder(xdr as any);
 
@@ -43,6 +44,26 @@ export async function ingestPage(
       txHash: raw.txHash ?? '',
     });
     await applyDecodedEvent(db, decoded);
+
+    // The deployed testnet registry's event carries only id/pool/shipper. Fill
+    // the rest from contract state so indexed reads show the real invoice data.
+    const registered = decoded.name === 'InvoiceRegistered' || decoded.name === 'invoice_registered';
+    if (registered && process.env.REGISTRY_ADDRESS
+        && decoded.contract === process.env.REGISTRY_ADDRESS) {
+      const payload = decoded.value as Record<string, unknown> | null;
+      if (!payload?.invoice_number) {
+        const id = decoded.topics[1] ?? payload?.id;
+        try {
+          await refreshInvoice(
+            db, rpcUrl, process.env.REGISTRY_ADDRESS,
+            process.env.STELLAR_NETWORK_PASSPHRASE ?? '',
+            process.env.OPS_ADDRESS ?? '', String(id),
+          );
+        } catch (error) {
+          console.error(`invoice hydration failed for ${id}`, error);
+        }
+      }
+    }
   }
   return {
     count: events.length,

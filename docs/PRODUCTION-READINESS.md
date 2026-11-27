@@ -35,7 +35,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | I7 | Monitoring/alerting sink for failed transactions, late invoices, keeper failures | **Not started** | Hooks exist; external sink not configured. |
 | I8 | API hardening: auth/rate limits, CORS allowlist, webhook signature verification | **Not started** | Webhook uses a shared secret; CORS is currently `*`. |
 | I9 | Indexer lag monitoring and replay check on the acceptance pool | **Partial** | `replay:check -- <pool>` exists; fixture is for the shared model scenario, not the recorded dry run. |
-| I10 | Show the originator's invoice number in indexed reads | **Partial** | The contract does store the number (verified onchain), but the `InvoiceRegistered` event payload omits it, so the indexer falls back to `INV-<id>`. Needs the register args from the transaction envelope or an event change. |
+| I10 | Show the originator's invoice number in indexed reads | **Done** | The deployed testnet registry cannot be upgraded (its wasm predates `upgrade`), so the indexer now hydrates missing fields from `get_invoice` on each register event; `backfill:invoices` repaired history. The contract source emits the full event for future deployments. |
 
 ## 3. Security, audit and compliance
 

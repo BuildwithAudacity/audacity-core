@@ -9,21 +9,28 @@ export function OriginatorActions({
   pools,
   registry,
   originator,
+  rules,
 }: {
   pools: PoolOption[];
   registry: string;
   originator: string;
+  rules: { minTenorDays: number; maxTenorDays: number };
 }) {
   const wallet = useWallet();
   const [pool, setPool] = useState(pools[0]?.address ?? '');
   const [faceLocal, setFaceLocal] = useState('150000000');
   const [shipper, setShipper] = useState('SHIP-A');
   const [number, setNumber] = useState('TRK-100');
+  const [issueDate, setIssueDate] = useState('1700000000');
+  const [dueDate, setDueDate] = useState('1703888000'); // 45 days after issue: fundable
   const [file, setFile] = useState<File | null>(null);
   const [docHash, setDocHash] = useState('');
   const [message, setMessage] = useState('');
 
   const wrongWallet = Boolean(wallet.address && originator && wallet.address !== originator);
+  const tenorDays = Math.floor((Number(dueDate) - Number(issueDate)) / 86400);
+  const badTenor = !Number.isFinite(tenorDays)
+    || tenorDays < rules.minTenorDays || tenorDays > rules.maxTenorDays;
 
   async function run(contract: string, method: string, args: TxArg[]) {
     if (wrongWallet) { setMessage('switch to the originator wallet in Varial first'); return; }
@@ -74,6 +81,11 @@ export function OriginatorActions({
       <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
       <label>Face value (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
+      <label>Issue date (unix seconds) <input value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></label>
+      <label>Due date (unix seconds) <input value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
+      <p style={{ fontSize: 11, color: badTenor ? '#b91c1c' : '#6b7280', margin: 0 }}>
+        Tenor: {Number.isFinite(tenorDays) ? tenorDays : '?'} days — the pool funds {rules.minTenorDays}–{rules.maxTenorDays} day invoices.
+      </p>
       <label>Invoice document
         <input
           type="file"
@@ -85,7 +97,7 @@ export function OriginatorActions({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => void uploadDocument()}>Upload document & compute hash</button>
         <button
-          disabled={!docHash || wrongWallet}
+          disabled={!docHash || wrongWallet || badTenor}
           onClick={() => void run(registry, 'register', [
             { type: 'address', value: pool },
             { type: 'address', value: wallet.address ?? '' },
@@ -93,8 +105,8 @@ export function OriginatorActions({
             { type: 'string', value: shipper },
             { type: 'string', value: number },
             { type: 'i128', value: faceLocal },
-            { type: 'u64', value: '1700000000' },
-            { type: 'u64', value: '1700259200' },
+            { type: 'u64', value: issueDate },
+            { type: 'u64', value: dueDate },
             { type: 'bytes32', value: docHash },
           ])}
         >Register onchain</button>

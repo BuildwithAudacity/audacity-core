@@ -94,6 +94,10 @@ export function createApi(db: Queryable, options: ApiOptions) {
           pools: [process.env.POOL_1_ADDRESS, process.env.POOL_2_ADDRESS].filter(Boolean),
           admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
           ops: process.env.OPS_ADDRESS ?? '',
+          poolRules: {
+            minTenorDays: Number(process.env.MIN_TENOR_DAYS ?? 30),
+            maxTenorDays: Number(process.env.MAX_TENOR_DAYS ?? 90),
+          },
           originator: process.env.ORIGINATOR_ADDRESS ?? '',
           poolAsset: process.env.POOL_ASSET_ADDRESS ?? '',
           secondTestAsset: process.env.SECOND_TEST_ASSET_ADDRESS ?? '',

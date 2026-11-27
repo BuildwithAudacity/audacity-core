@@ -16,6 +16,7 @@ export default async function Page() {
   let poolOptions: PoolOption[] = [];
   let registry = '';
   let originator = '';
+  let poolRules = { minTenorDays: 30, maxTenorDays: 90 };
   let error: string | null = null;
   try {
     const [invoiceRes, poolRes, configRes] = await Promise.all([
@@ -30,10 +31,12 @@ export default async function Page() {
       originator?: string;
       pools?: string[];
       assetLabels?: Record<string, string>;
+      poolRules?: { minTenorDays: number; maxTenorDays: number };
     };
     poolOptions = buildPoolOptions(pools, config);
     registry = config.registry ?? '';
     originator = config.originator ?? '';
+    if (config.poolRules) poolRules = config.poolRules;
   } catch (err) { error = String(err); }
 
   return (
@@ -47,7 +50,16 @@ export default async function Page() {
           rows={invoices.map((inv) => [
             inv.id, inv.shipper_id, <StatusBadge status={inv.status} key={`s-${inv.id}`} />,
             inv.face_value, inv.advance, inv.repaid,
-            <FundInvoiceButton key={`f-${inv.id}`} pool={inv.pool} id={String(inv.id)} originator={originator} />,
+            <FundInvoiceButton
+              key={`f-${inv.id}`}
+              pool={inv.pool}
+              id={String(inv.id)}
+              originator={originator}
+              status={inv.status}
+              issueDate={inv.issue_date}
+              dueDate={inv.due_date}
+              rules={poolRules}
+            />,
           ])}
         />
         <p style={{ color: '#9ca3af', fontSize: 12 }}>
@@ -57,7 +69,7 @@ export default async function Page() {
 
       <Card title="Submit an invoice">
         {!registry && <Notice>The registry contract address was not returned by the API. Check the API configuration.</Notice>}
-        <OriginatorActions pools={poolOptions} registry={registry} originator={originator} />
+        <OriginatorActions pools={poolOptions} registry={registry} originator={originator} rules={poolRules} />
       </Card>
     </PageShell>
   );

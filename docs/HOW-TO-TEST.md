@@ -77,6 +77,8 @@ What can go wrong: wrong wallet in Varial (the button now tells you to switch), 
 
 **Pass test:** invoice 15 was verified on testnet with rate 1442 in transaction `d6533c8d…`; the onchain invoice shows `status: Verified`.
 
+Funding has its own guards. The pool only funds invoices with a tenor between its configured minimum and maximum (30–90 days on testnet), and only when liquidity, concentration cap and junior ratio pass. Old test invoices used a 3-day tenor and now show a disabled Fund button with the reason. Contract error codes are translated into plain language in the UI (`#106` invalid config/tenor, `#109` limit exceeded, etc.).
+
 ### The trucker (called the originator)
 
 Open `http://localhost:3012`.
