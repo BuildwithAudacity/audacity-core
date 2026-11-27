@@ -90,6 +90,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
           rpcUrl: options.rpcUrl,
           registry: process.env.REGISTRY_ADDRESS ?? '',
           factory: process.env.FACTORY_ADDRESS ?? '',
+          pools: [process.env.POOL_1_ADDRESS, process.env.POOL_2_ADDRESS].filter(Boolean),
           admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
           originator: process.env.ORIGINATOR_ADDRESS ?? '',
           poolAsset: process.env.POOL_ASSET_ADDRESS ?? '',

@@ -27,7 +27,7 @@ export async function ingestPage(
   db: Queryable,
   rpcUrl: string,
   params: PageParams,
-): Promise<{ count: number; cursor?: string; latestLedger: number }> {
+): Promise<{ count: number; cursor?: string; latestLedger: number; lastEventLedger: number }> {
   const server = new rpc.Server(rpcUrl, { allowHttp: true });
   const request = params.cursor
     ? { filters: [], cursor: params.cursor, limit: params.limit ?? 200 }
@@ -48,6 +48,7 @@ export async function ingestPage(
     count: events.length,
     cursor: (response as any).cursor,
     latestLedger: Number((response as any).latestLedger ?? 0),
+    lastEventLedger: events.length ? Math.max(...events.map((e: any) => Number(e.ledger ?? 0))) : 0,
   };
 }
 
@@ -69,7 +70,7 @@ export async function rebuild(db: Queryable, rpcUrl: string): Promise<void> {
   for (;;) {
     const page = await ingestPage(db, rpcUrl, cursor ? { cursor, limit: 200 } : { startLedger, limit: 200 });
     pages++;
-    if (page.count === 0 || pages > 1000) break;
+    if (page.count === 0 || (page.lastEventLedger > 0 && page.lastEventLedger >= page.latestLedger) || pages > 10000) break;
     cursor = page.cursor;
     if (!cursor) break;
   }

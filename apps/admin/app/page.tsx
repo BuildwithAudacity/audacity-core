@@ -1,4 +1,4 @@
-import { Card, DataTable, Notice, PageShell, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
+import { buildPoolOptions, Card, DataTable, Notice, PageShell, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
 import { AdminActions } from './actions.tsx';
 
 export const dynamic = 'force-dynamic';
@@ -14,13 +14,10 @@ async function load() {
     ]);
     if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok) throw new Error('API unavailable');
     const rows = await poolsRes.json() as { address: string; asset: string; config_json?: { id?: string } }[];
-    const config = await configRes.json() as { assetLabels?: Record<string, string>; registry?: string };
-    const poolOptions: PoolOption[] = rows.map((p) => ({
-      address: p.address,
-      label: p.config_json?.id ?? p.address.slice(0, 8),
-      asset: p.asset,
-      assetLabel: config.assetLabels?.[p.asset] ?? 'Asset',
-    }));
+    const config = await configRes.json() as {
+      assetLabels?: Record<string, string>; registry?: string; pools?: string[];
+    };
+    const poolOptions: PoolOption[] = buildPoolOptions(rows, config);
     return {
       pools: poolOptions,
       invoices: await invoicesRes.json() as {

@@ -1,13 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-
-export interface PoolOption {
-  address: string;
-  label: string;
-  asset: string;      // full asset contract address
-  assetLabel?: string; // readable asset name
-}
+import type { PoolOption } from './pools.ts';
 
 const CUSTOM = '__custom__';
 
@@ -46,8 +40,10 @@ export function PoolSelect({
       >
         {!pools.length && !allowCustom && <option value="">No pools available</option>}
         {pools.map((option) => (
-          <option key={option.address} value={option.address}>
-            {option.label} — {option.assetLabel ?? 'asset'} ({option.asset.slice(0, 8)}…)
+          <option key={option.address} value={option.address} title={option.address}>
+            {option.deprecated ? 'OLD (do not use): ' : ''}
+            {option.label} — {option.assetLabel ?? 'asset'}
+            {' ('}{option.asset.slice(0, 8)}… · pool {option.address.slice(0, 8)}…{')'}
           </option>
         ))}
         {allowCustom && <option value={CUSTOM}>Enter custom contract address…</option>}

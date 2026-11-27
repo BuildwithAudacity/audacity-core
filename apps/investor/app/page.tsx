@@ -1,4 +1,4 @@
-import { Card, DataTable, Notice, PageShell, WalletButton, type PoolOption } from '@audacity/ui';
+import { buildPoolOptions, Card, DataTable, Notice, PageShell, WalletButton, type PoolOption } from '@audacity/ui';
 import { InvestorActions } from './actions.tsx';
 
 export const dynamic = 'force-dynamic';
@@ -16,15 +16,13 @@ export default async function Page() {
       fetch(`${API_URL}/config`, { cache: 'no-store' }),
     ]);
     const rows = await poolRes.json() as PoolRow[];
-    const config = await configRes.json() as { assetLabels?: Record<string, string> };
-    poolOptions = rows.map((p) => ({
-      address: p.address,
-      label: p.config_json?.id ?? p.address.slice(0, 8),
-      asset: p.asset,
-      assetLabel: config.assetLabels?.[p.asset] ?? 'Asset',
-    }));
-    if (poolOptions[0]?.address) {
-      const e = await fetch(`${API_URL}/epochs?pool=${encodeURIComponent(poolOptions[0].address)}`, { cache: 'no-store' });
+    const config = await configRes.json() as {
+      assetLabels?: Record<string, string>; pools?: string[];
+    };
+    poolOptions = buildPoolOptions(rows, config);
+    const firstActive = poolOptions.find((p) => !p.deprecated) ?? poolOptions[0];
+    if (firstActive?.address) {
+      const e = await fetch(`${API_URL}/epochs?pool=${encodeURIComponent(firstActive.address)}`, { cache: 'no-store' });
       if (e.ok) epochs = await e.json();
     }
   } catch (err) { error = String(err); }

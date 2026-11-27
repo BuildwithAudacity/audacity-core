@@ -113,7 +113,7 @@ Steps 1–4 were executed on testnet:
 | Second asset contract | `CBM6DQBTYTPNCAHIKI7BRUXNZCTUOM2ED4P5627GU7MYFXH53KHEBQYH` |
 | Registry | `CBZPY2NZQQ7S4HDPZ5U44VXZLUCTORCP4HN5O3ZPWPBT3H3JRKVKVUI7` |
 | Factory | `CBFP2Z6IOW6PYFNHBRN2UPSXDSWEHRA246C4BS2ZZE4QCBO5CKOIFMDU` |
-| Pool 1 (mock USDT) | `CDWG7TXTP4BCSOX4SMP6L7JYFHCPZPBJLRTXAZTKUSEK2L5OY42YD5VV` |
+| Pool 1 (mock USDT, original — deprecated) | `CDWG7TXTP4BCSOX4SMP6L7JYFHCPZPBJLRTXAZTKUSEK2L5OY42YD5VV` |
 | Pool 2 (second asset) | `CCUGFH3SSJRNAEJYHOSPB7N7ZM6SH4XKBPC3MHBJSGUDZZHEUT4AWTV7` |
 
 Key transactions: asset deployment `2ec8155b…` and `88d2fd3a…`; assets added to factory `65db3cd5…` and `ad9ff519…`; pools created `03c32c28…` and `5d298374…`. Mock USDT was minted 1,000,000 units to originator, both investors and ops after each holder called `trust`.
@@ -154,7 +154,7 @@ The recorded run output is in `demo/dry-run.log`. It covers KYC/whitelist, block
 
 Bugs found during the run and fixed:
 
-- The pool called the registry's `mark_late`/`mark_default` with an extra argument (`WasmVm UnexpectedSize`). The deployed pool could not be patched, so a corrected wasm was uploaded and a new factory/pool (`CCZG4PSQ…3LQE3VF5CXA`) was deployed for the run.
+- The pool called the registry's `mark_late`/`mark_default` with an extra argument (`WasmVm UnexpectedSize`). The deployed pool could not be patched, so a corrected wasm was uploaded and a new factory/pool (`CCZG4PSQ…3LQE3VF5CXA`) was deployed for the run. The old pool still exists in event history and has the same UI label (`freight-pool-i`), so `/config` now lists the active pool addresses and the shared selector marks the old one `OLD (do not use)` and shows a short pool-address suffix to tell them apart.
 - The protocol fee destination (2-of-3 admin account) needed a mock-USDT trustline before repayments could complete.
 - The indexer decoder needed fixes for class-style `u64` topic values and for events whose payload omits invoice number/seller/originator.
 
