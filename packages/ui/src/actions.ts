@@ -12,6 +12,25 @@ export interface ActionRequest {
   sign: (xdr: string, passphrase: string) => Promise<string>;
 }
 
+export interface UnsignedRequest {
+  apiUrl: string;
+  source: string;
+  contract: string;
+  method: string;
+  args: TxArg[];
+}
+
+/** Build unsigned XDR without signing — first step of a multisig action. */
+export async function buildUnsignedXdr(req: UnsignedRequest): Promise<{ xdr: string; networkPassphrase: string }> {
+  const response = await fetch(`${req.apiUrl}/tx/build`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ source: req.source, contract: req.contract, method: req.method, args: req.args }),
+  });
+  if (!response.ok) throw new Error(`build failed: ${response.status}`);
+  return await response.json() as { xdr: string; networkPassphrase: string };
+}
+
 /** Build unsigned XDR via the API, sign in the wallet, submit the signed XDR. */
 export async function performAction(req: ActionRequest): Promise<{ hash?: string; status?: string; xdr: string }> {
   const build = await fetch(`${req.apiUrl}/tx/build`, {
@@ -28,6 +47,9 @@ export async function performAction(req: ActionRequest): Promise<{ hash?: string
     body: JSON.stringify({ signedXdr }),
   });
   if (!submit.ok) throw new Error(`submit failed: ${submit.status}`);
-  const result = await submit.json() as { hash?: string; status?: string };
+  const result = await submit.json() as { hash?: string; status?: string; error?: string };
+  if (result.status === 'FAILED' || result.status === 'ERROR') {
+    throw new Error(result.error ?? `transaction ${result.status}`);
+  }
   return { ...result, xdr: built.xdr };
 }

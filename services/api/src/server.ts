@@ -90,6 +90,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
           rpcUrl: options.rpcUrl,
           registry: process.env.REGISTRY_ADDRESS ?? '',
           factory: process.env.FACTORY_ADDRESS ?? '',
+          admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
           poolAsset: process.env.POOL_ASSET_ADDRESS ?? '',
           secondTestAsset: process.env.SECOND_TEST_ASSET_ADDRESS ?? '',
           assetLabels: {
@@ -216,13 +217,52 @@ export function createApi(db: Queryable, options: ApiOptions) {
         return;
       }
 
+      if (req.method === 'POST' && path === '/tx/combine') {
+        const b = await body(req) as Record<string, unknown>;
+        const signed = Array.isArray(b.signedXdrs) ? b.signedXdrs.map(String) : [];
+        if (signed.length < 2) { json(res, 400, { error: 'at least two signed XDRs required' }); return; }
+        const transactions = signed.map((xdrText) => TransactionBuilder.fromXDR(xdrText, passphrase) as any);
+        const combined = transactions[0];
+        const seen = new Set<string>();
+        const signatures: any[] = [];
+        for (const tx of transactions) {
+          for (const sig of tx.signatures ?? []) {
+            const hint = Buffer.from(sig.hint()).toString('hex');
+            const value = Buffer.from(sig.signature()).toString('hex');
+            const key = `${hint}:${value}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            signatures.push(sig);
+          }
+        }
+        combined.signatures = signatures;
+        json(res, 200, { xdr: combined.toXDR() });
+        return;
+      }
+
       if (req.method === 'POST' && path === '/tx/submit') {
         const b = await body(req) as Record<string, unknown>;
         const signed = String(b.signedXdr ?? '');
         if (!signed) { json(res, 400, { error: 'signedXdr required' }); return; }
         const tx = TransactionBuilder.fromXDR(signed, passphrase);
         const result = await stellar.sendTransaction(tx as any);
-        json(res, 202, { status: result.status, hash: result.hash });
+        const hash = String(result.hash ?? '');
+        let status = String(result.status ?? 'PENDING');
+
+        if (status === 'PENDING' && hash) {
+          for (let attempt = 0; attempt < 15; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            const confirmed = await stellar.getTransaction(hash) as any;
+            status = String(confirmed?.status ?? 'NOT_FOUND');
+            if (status === 'SUCCESS' || status === 'FAILED') break;
+          }
+        }
+
+        if (status === 'FAILED' || status === 'ERROR') {
+          json(res, 400, { error: 'transaction failed onchain', status, hash });
+          return;
+        }
+        json(res, 202, { status, hash });
         return;
       }
 

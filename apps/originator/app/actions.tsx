@@ -28,7 +28,7 @@ export function OriginatorActions({
       setMessage('building transaction…');
       const source = wallet.address ?? await wallet.connect();
       const result = await performAction({ apiUrl: API_URL, source, contract, method, args, sign: wallet.sign });
-      setMessage(`${method} submitted: ${result.hash ?? 'accepted'}`);
+      setMessage(`${method} ${result.status ?? 'accepted'}: ${result.hash ?? ''}`);
     } catch (error) {
       setMessage(`error: ${String(error)}`);
     }
