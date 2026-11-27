@@ -6,7 +6,7 @@ import { clearProjections } from '@audacity/shared/src/phase2/db.ts';
 import type { JsonEvent } from '@audacity/shared/src/phase2/events.ts';
 
 const db = createDb(
-  process.env.TEST_DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity',
+  process.env.TEST_DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity_test',
 );
 
 const POOL = 'CPOOL';

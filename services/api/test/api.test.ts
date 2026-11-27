@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createDb } from '../src/db.ts';
 import { createApi } from '../src/server.ts';
 
-const db = createDb(process.env.TEST_DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity');
+const db = createDb(process.env.TEST_DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity_test');
 const server = createApi(db, {
   rpcUrl: 'http://localhost:8000/rpc',
   networkPassphrase: 'Standalone Network ; February 2017',
