@@ -14,6 +14,7 @@ export default async function Page() {
   let invoices: any[] = [];
   let poolOptions: PoolOption[] = [];
   let registry = '';
+  let originator = '';
   let error: string | null = null;
   try {
     const [invoiceRes, poolRes, configRes] = await Promise.all([
@@ -30,9 +31,11 @@ export default async function Page() {
     }));
     const config = await configRes.json() as {
       registry?: string;
+      originator?: string;
       assetLabels?: Record<string, string>;
     };
     registry = config.registry ?? '';
+    originator = config.originator ?? '';
     poolOptions = poolOptions.map((option) => ({
       ...option,
       assetLabel: config.assetLabels?.[option.asset] ?? 'Asset',
@@ -54,7 +57,7 @@ export default async function Page() {
 
       <Card title="Submit an invoice">
         {!registry && <Notice>The registry contract address was not returned by the API. Check the API configuration.</Notice>}
-        <OriginatorActions pools={poolOptions} registry={registry} />
+        <OriginatorActions pools={poolOptions} registry={registry} originator={originator} />
       </Card>
     </PageShell>
   );

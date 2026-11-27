@@ -8,9 +8,11 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 export function OriginatorActions({
   pools,
   registry,
+  originator,
 }: {
   pools: PoolOption[];
   registry: string;
+  originator: string;
 }) {
   const wallet = useWallet();
   const [pool, setPool] = useState(pools[0]?.address ?? '');
@@ -22,7 +24,10 @@ export function OriginatorActions({
   const [invoiceId, setInvoiceId] = useState('1');
   const [message, setMessage] = useState('');
 
+  const wrongWallet = Boolean(wallet.address && originator && wallet.address !== originator);
+
   async function run(contract: string, method: string, args: TxArg[]) {
+    if (wrongWallet) { setMessage('switch to the originator wallet in Varial first'); return; }
     if (!contract) { setMessage('error: no pool or registry configured'); return; }
     try {
       setMessage('building transaction…');
@@ -62,6 +67,12 @@ export function OriginatorActions({
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <PoolSelect pools={pools} value={pool} onChange={setPool} />
+      {wrongWallet && (
+        <div style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8, fontSize: 13 }}>
+          Connected wallet {wallet.address?.slice(0, 8)}… is not the originator ({originator.slice(0, 8)}…).
+          Switch the account in Varial before registering or funding.
+        </div>
+      )}
       <label>Invoice ID <input value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} /></label>
       <label>Shipper <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
@@ -77,7 +88,7 @@ export function OriginatorActions({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => void uploadDocument()}>Upload document & compute hash</button>
         <button
-          disabled={!docHash}
+          disabled={!docHash || wrongWallet}
           onClick={() => void run(registry, 'register', [
             { type: 'address', value: pool },
             { type: 'address', value: wallet.address ?? '' },
@@ -90,7 +101,7 @@ export function OriginatorActions({
             { type: 'bytes32', value: docHash },
           ])}
         >Register onchain</button>
-        <button onClick={() => void run(pool, 'fund_invoice', [{ type: 'u64', value: invoiceId }])}>Fund invoice</button>
+        <button disabled={wrongWallet} onClick={() => void run(pool, 'fund_invoice', [{ type: 'u64', value: invoiceId }])}>Fund invoice</button>
       </div>
       {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
     </div>

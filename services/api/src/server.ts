@@ -91,6 +91,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
           registry: process.env.REGISTRY_ADDRESS ?? '',
           factory: process.env.FACTORY_ADDRESS ?? '',
           admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
+          originator: process.env.ORIGINATOR_ADDRESS ?? '',
           poolAsset: process.env.POOL_ASSET_ADDRESS ?? '',
           secondTestAsset: process.env.SECOND_TEST_ASSET_ADDRESS ?? '',
           assetLabels: {
