@@ -8,6 +8,7 @@ type PoolRow = { address: string; asset: string; config_json?: { id?: string } }
 
 export default async function Page() {
   let poolOptions: PoolOption[] = [];
+  let firstActive: PoolOption | undefined;
   let epochs: any[] = [];
   let error: string | null = null;
   try {
@@ -20,7 +21,7 @@ export default async function Page() {
       assetLabels?: Record<string, string>; pools?: string[];
     };
     poolOptions = buildPoolOptions(rows, config);
-    const firstActive = poolOptions.find((p) => !p.deprecated) ?? poolOptions[0];
+    firstActive = poolOptions.find((p) => !p.deprecated) ?? poolOptions[0];
     if (firstActive?.address) {
       const e = await fetch(`${API_URL}/epochs?pool=${encodeURIComponent(firstActive.address)}`, { cache: 'no-store' });
       if (e.ok) epochs = await e.json();
@@ -30,6 +31,12 @@ export default async function Page() {
   return (
     <PageShell title="Investor app" subtitle="Request deposits and withdrawals; positions settle at epoch close.">
       <div style={{ marginBottom: 20 }}><WalletButton /></div>
+      {firstActive && (
+        <p style={{ fontSize: 12, color: '#166534', margin: '-12px 0 18px' }}>
+          Epoch history shows {firstActive.label} ({firstActive.address.slice(0, 8)}…), the active pool.
+          Use the pool selector below to switch to another active pool.
+        </p>
+      )}
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
 
       <Card title="Epoch history">

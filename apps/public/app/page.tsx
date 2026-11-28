@@ -1,3 +1,5 @@
+import { PoolBadge } from '@audacity/ui';
+
 export const dynamic = 'force-dynamic';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
@@ -10,6 +12,7 @@ type Pool = {
 };
 type Invoice = {
   id: string | number;
+  pool: string;
   originator: string;
   shipper_id: string;
   status: string;
@@ -37,15 +40,32 @@ async function load() {
     if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok) throw new Error('API returned an error');
     const pools = (await poolsRes.json()) as Pool[];
     const invoices = (await invoicesRes.json()) as Invoice[];
-    const config = (await configRes.json()) as { assetLabels?: Record<string, string> };
-    return { pools, invoices, assetLabels: config.assetLabels ?? {}, error: null as string | null };
+    const config = (await configRes.json()) as {
+      assetLabels?: Record<string, string>;
+      pools?: string[];
+    };
+    return {
+      pools, invoices, assetLabels: config.assetLabels ?? {},
+      activePools: config.pools ?? [], error: null as string | null,
+    };
   } catch (error) {
-    return { pools: [] as Pool[], invoices: [] as Invoice[], assetLabels: {}, error: String(error) };
+    return {
+      pools: [] as Pool[], invoices: [] as Invoice[], assetLabels: {},
+      activePools: [] as string[], error: String(error),
+    };
   }
 }
 
 export default async function Page() {
-  const { pools, invoices, assetLabels, error } = await load();
+  const { pools, invoices, assetLabels, activePools, error } = await load();
+
+  const poolInfo = new Map(pools.map((p) => {
+    const deprecated = activePools.length > 0 && !activePools.includes(p.address);
+    return [p.address, { label: p.config_json?.id ?? p.address.slice(0, 8), deprecated }] as const;
+  }));
+  const activeLabels = pools
+    .filter((p) => activePools.includes(p.address))
+    .map((p) => p.config_json?.id ?? p.address.slice(0, 8));
 
   const byOriginator = new Map<string, Invoice[]>();
   for (const inv of invoices) {
@@ -63,6 +83,11 @@ export default async function Page() {
     <main>
       <h1>AudaCity Receivables</h1>
       <p className="sub">Public track record, rebuilt from onchain events.</p>
+      {activeLabels.length > 0 && (
+        <p style={{ fontSize: 12, color: '#166534', margin: '-12px 0 18px' }}>
+          Active pools: {activeLabels.join(', ')}. Grey pool labels are old contracts kept for history.
+        </p>
+      )}
 
       {error && (
         <div className="empty">
@@ -121,20 +146,29 @@ export default async function Page() {
       <h2>Recent invoices</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>ID</th><th>Originator</th><th>Customer</th><th>Status</th><th className="num">Invoice amount</th><th className="num">Funding received</th><th className="num">Repaid</th></tr></thead>
+          <thead><tr><th>ID</th><th>Originator</th><th>Customer</th><th>Pool</th><th>Status</th><th className="num">Invoice amount</th><th className="num">Funding received</th><th className="num">Repaid</th></tr></thead>
           <tbody>
             {invoices.slice(-20).reverse().map((inv) => (
               <tr key={inv.id}>
                 <td>{String(inv.id)}</td>
                 <td>{inv.originator}</td>
                 <td>{inv.shipper_id}</td>
+                <td>
+                  {poolInfo.has(inv.pool) ? (
+                    <PoolBadge
+                      label={poolInfo.get(inv.pool)!.label}
+                      address={inv.pool}
+                      deprecated={poolInfo.get(inv.pool)!.deprecated}
+                    />
+                  ) : inv.pool.slice(0, 8)}
+                </td>
                 <td><span className={`badge ${inv.status}`}>{inv.status}</span></td>
                 <td className="num">{units(inv.face_value)}</td>
                 <td className="num">{units(inv.advance)}</td>
                 <td className="num">{units(inv.repaid)}</td>
               </tr>
             ))}
-            {!invoices.length && <tr><td colSpan={7}>No invoices yet. Registered invoices appear here once the indexer catches up.</td></tr>}
+            {!invoices.length && <tr><td colSpan={8}>No invoices yet. Registered invoices appear here once the indexer catches up.</td></tr>}
           </tbody>
         </table>
       </div>

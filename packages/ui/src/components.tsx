@@ -53,6 +53,26 @@ export function DataTable({ headers, rows, empty }: {
   );
 }
 
+/** Compact, at-a-glance label for the pool an invoice belongs to. */
+export function PoolBadge({ label, address, deprecated }: {
+  label: string;
+  address: string;
+  deprecated: boolean;
+}) {
+  return (
+    <span
+      title={address}
+      style={{
+        display: 'inline-block', background: deprecated ? '#f3f4f6' : '#dcfce7',
+        color: deprecated ? '#6b7280' : '#166534', borderRadius: 999,
+        padding: '2px 8px', fontSize: 11, whiteSpace: 'nowrap',
+      }}
+    >
+      {deprecated ? 'Old: ' : 'Active: '}{label} ({address.slice(0, 8)}…)
+    </span>
+  );
+}
+
 export function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
     Repaid: '#d1fae5', Defaulted: '#fee2e2', Late: '#fef3c7', Funded: '#dbeafe', Verified: '#e0e7ff',

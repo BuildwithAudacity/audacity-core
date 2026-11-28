@@ -19,7 +19,8 @@ export function PoolSelect({
   label?: string;
 }) {
   const [custom, setCustom] = useState('');
-  const known = pools.some((p) => p.address === value);
+  const selected = pools.find((p) => p.address === value);
+  const known = Boolean(selected);
   const showCustom = allowCustom && Boolean(value) && !known;
   const selectValue = showCustom ? CUSTOM : value;
 
@@ -41,7 +42,7 @@ export function PoolSelect({
         {!pools.length && !allowCustom && <option value="">No pools available</option>}
         {pools.map((option) => (
           <option key={option.address} value={option.address} title={option.address}>
-            {option.deprecated ? 'OLD (do not use): ' : ''}
+            {option.deprecated ? 'Old contract — do not use: ' : 'Active: '}
             {option.label} — {option.assetLabel ?? 'asset'}
             {' ('}{option.asset.slice(0, 8)}… · pool {option.address.slice(0, 8)}…{')'}
           </option>
@@ -55,6 +56,16 @@ export function PoolSelect({
           placeholder="C..."
           style={{ width: '100%', marginTop: 6 }}
         />
+      )}
+      {selected && (
+        <p style={{ fontSize: 11, margin: '4px 0 0', color: selected.deprecated ? '#991b1b' : '#166534' }}>
+          Using {selected.label} — {selected.deprecated ? 'old contract, do not use' : 'active pool'} ({selected.address.slice(0, 8)}…)
+        </p>
+      )}
+      {showCustom && (
+        <p style={{ fontSize: 11, margin: '4px 0 0', color: '#92400e' }}>
+          Custom address — not in the active pool list. Only use this for testing.
+        </p>
       )}
     </label>
   );

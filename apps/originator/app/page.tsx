@@ -1,4 +1,4 @@
-import { buildPoolOptions, Card, DataTable, Notice, PageShell, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
+import { buildPoolOptions, Card, DataTable, Notice, PageShell, PoolBadge, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
 import { FundInvoiceButton } from './fund-button.tsx';
 
@@ -39,28 +39,46 @@ export default async function Page() {
     if (config.poolRules) poolRules = config.poolRules;
   } catch (err) { error = String(err); }
 
+  const poolByAddress = new Map(poolOptions.map((p) => [p.address, p]));
+  const activeLabels = poolOptions.filter((p) => !p.deprecated).map((p) => p.label);
+
   return (
     <PageShell title="Originator app" subtitle="Upload invoices, register them onchain and draw advances.">
       <div style={{ marginBottom: 20 }}><WalletButton /></div>
+      {activeLabels.length > 0 && (
+        <p style={{ fontSize: 12, color: '#166534', margin: '-12px 0 18px' }}>
+          Active pools: {activeLabels.join(', ')}. Old contracts are marked and cannot be selected for new invoices.
+        </p>
+      )}
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
 
       <Card title="My invoices">
         <DataTable
-          headers={['ID', 'Customer', 'Status', 'Invoice amount', 'Funding received', 'Repaid', 'Action']}
-          rows={invoices.map((inv) => [
-            inv.id, inv.shipper_id, <StatusBadge status={inv.status} key={`s-${inv.id}`} />,
-            inv.face_value, inv.advance, inv.repaid,
-            <FundInvoiceButton
-              key={`f-${inv.id}`}
-              pool={inv.pool}
-              id={String(inv.id)}
-              originator={originator}
-              status={inv.status}
-              issueDate={inv.issue_date}
-              dueDate={inv.due_date}
-              rules={poolRules}
-            />,
-          ])}
+          headers={['ID', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid', 'Action']}
+          rows={invoices.map((inv) => {
+            const pool = poolByAddress.get(inv.pool);
+            return [
+              inv.id, inv.shipper_id,
+              <PoolBadge
+                key={`p-${inv.id}`}
+                label={pool?.label ?? inv.pool.slice(0, 8)}
+                address={inv.pool}
+                deprecated={pool?.deprecated ?? false}
+              />,
+              <StatusBadge status={inv.status} key={`s-${inv.id}`} />,
+              inv.face_value, inv.advance, inv.repaid,
+              <FundInvoiceButton
+                key={`f-${inv.id}`}
+                pool={inv.pool}
+                id={String(inv.id)}
+                originator={originator}
+                status={inv.status}
+                issueDate={inv.issue_date}
+                dueDate={inv.due_date}
+                rules={poolRules}
+              />,
+            ];
+          })}
           empty="No invoices yet. Register your first invoice below."
         />
         <p style={{ color: '#9ca3af', fontSize: 12 }}>
