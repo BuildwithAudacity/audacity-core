@@ -31,7 +31,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 
 **3:45–4:30 — Investor (`localhost:3013`).** Switch to `investor-1`. Show epoch history and the current position. Mention the deposit that funds the pool and the epoch close that prices shares.
 
-**4:30–5:00 — Proof and honesty.** Show the recorded dry run and spreadsheet reconciliation. Then state the boundaries plainly: testnet with demo keys; free FX sources are a suggestion ops confirms; document files are currently hashes only (encrypted store is next); external audit and production keys are still outstanding.
+**4:30–5:00 — Proof and honesty.** The proof is **onchain**: open the transaction hashes in Stellar Expert and read the invoice/epoch state back from the contracts. The spreadsheet is secondary reconciliation evidence, not the source of truth — the indexer rebuilds its tables from onchain events. Then state the boundaries plainly: testnet with demo keys; free FX sources are a suggestion ops confirms; document files are currently hashes only (encrypted store is next); external audit and production keys are still outstanding.
 
 ## Recorded video, 2–3 minutes
 
@@ -42,7 +42,7 @@ Cut to the same spine, shorter:
 3. (25s) Admin — live rate → verify → Verified.
 4. (20s) Originator — Fund on the row → Funded.
 5. (25s) Admin multisig — two signatures → SUCCESS.
-6. (20s) Dry-run log + spreadsheet + one line on what is not production-ready yet.
+6. (20s) Open one tx hash in Stellar Expert and read the state back onchain; one line on what is not production-ready yet. The spreadsheet is backup evidence, not the data source.
 
 No face needed; a screen recording with a voiceover is enough. End on the repo/README link.
 
