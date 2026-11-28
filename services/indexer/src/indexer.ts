@@ -33,7 +33,18 @@ export async function ingestPage(
   const request = params.cursor
     ? { filters: [], cursor: params.cursor, limit: params.limit ?? 200 }
     : { filters: [], startLedger: params.startLedger ?? 1, limit: params.limit ?? 200 };
-  const response = await server.getEvents(request as any);
+  // The public testnet RPC occasionally drops connections. Retry transient
+  // failures so a brief outage cannot stop the indexer for hours.
+  let response: any;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      response = await server.getEvents(request as any);
+      break;
+    } catch (error) {
+      if (attempt >= 4) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+    }
+  }
   const events = (response as any).events ?? [];
   for (const raw of events) {
     const decoded: JsonEvent = decode({
