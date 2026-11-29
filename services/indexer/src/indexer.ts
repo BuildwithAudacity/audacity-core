@@ -103,12 +103,21 @@ export async function ingestPage(
 
     // The deployed testnet registry's event carries only id/pool/shipper. Fill
     // the rest from contract state so indexed reads show the real invoice data.
-    const registered = decoded.name === 'InvoiceRegistered' || decoded.name === 'invoice_registered';
-    if (registered && process.env.REGISTRY_ADDRESS
+    // The deployed registry's events omit invoice_number, face_value and other
+    // fields. Hydrate from contract state for every invoice-related event so
+    // verified invoices get a real USDT face value, not 0.
+    const invoiceEvents = new Set([
+      'InvoiceRegistered', 'invoice_registered',
+      'InvoiceVerified', 'invoice_verified',
+      'InvoiceFunded', 'invoice_funded',
+      'RepaymentPosted', 'repayment_posted',
+      'InvoiceStatusChanged', 'invoice_status_changed',
+    ]);
+    if (invoiceEvents.has(decoded.name) && process.env.REGISTRY_ADDRESS
         && decoded.contract === process.env.REGISTRY_ADDRESS) {
       const payload = decoded.value as Record<string, unknown> | null;
-      if (!payload?.invoice_number) {
-        const id = decoded.topics[1] ?? payload?.id;
+      const id = decoded.topics[1] ?? payload?.id;
+      if (id !== undefined) {
         try {
           await refreshInvoice(
             db, rpcUrl, process.env.REGISTRY_ADDRESS,
