@@ -53,19 +53,27 @@ export async function setConsumedLedger(db: Queryable, ledger: number): Promise<
 
 type PageParams = { startLedger?: number; cursor?: string; limit?: number };
 
+/** Primary RPC first, then any configured fallbacks. */
+function rpcUrls(primary: string): string[] {
+  const extra = (process.env.STELLAR_RPC_FALLBACK_URLS ?? '')
+    .split(',').map((u) => u.trim()).filter(Boolean);
+  return [primary, ...extra.filter((u) => u !== primary)];
+}
+
 export async function ingestPage(
   db: Queryable,
   rpcUrl: string,
   params: PageParams,
 ): Promise<{ count: number; cursor?: string; latestLedger: number; lastEventLedger: number }> {
-  const server = new rpc.Server(rpcUrl, { allowHttp: true });
   const request = params.cursor
     ? { filters: [], cursor: params.cursor, limit: params.limit ?? 200 }
     : { filters: [], startLedger: params.startLedger ?? 1, limit: params.limit ?? 200 };
-  // The public testnet RPC occasionally drops connections. Retry transient
-  // failures so a brief outage cannot stop the indexer for hours.
+  // Rotate through RPC providers on failure so one flaky public endpoint
+  // cannot stall the indexer. Keep retrying the whole list a few times.
+  const urls = rpcUrls(rpcUrl);
   let response: any;
   for (let attempt = 0; ; attempt++) {
+    const server = new rpc.Server(urls[attempt % urls.length], { allowHttp: true });
     try {
       response = await server.getEvents(request as any);
       break;
@@ -78,8 +86,8 @@ export async function ingestPage(
         await setConsumedLedger(db, Number(range[1]) - 1);
         return { count: 0, cursor: undefined, latestLedger: Number(range[2]), lastEventLedger: 0 };
       }
-      if (attempt >= 4) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+      if (attempt >= urls.length * 5 - 1) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** (attempt % 5)));
     }
   }
   const events = (response as any).events ?? [];
