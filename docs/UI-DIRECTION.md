@@ -211,7 +211,8 @@ Then the live numbers and tables follow. The story leads; the data proves it.
 
 ### Visual rules for the next step
 
-- Background: `var(--accent-soft)`, border `var(--border)`, radius `var(--radius-card)`.
+- Background: `var(--accent-soft)`, border `var(--accent-border)`, radius `var(--radius-card)`.
+- Accent: one indigo role (`#4f46e5`) for primary buttons and role badges; measured contrast is 6.29:1 for white on accent and 8.88:1 for soft text on soft background.
 - Label: 11px uppercase, `var(--text-muted)`.
 - Sentence: 16px, `var(--text-primary)`, maximum two lines.
 - Primary button: `var(--accent-solid)` with `var(--accent-text)`; outline for secondary.

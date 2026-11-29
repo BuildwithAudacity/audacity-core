@@ -62,7 +62,7 @@ export function NextStep({ sentence, reason, action }: {
 }) {
   return (
     <section style={{
-      background: 'var(--accent-soft)', border: '1px solid var(--border)',
+      background: 'var(--accent-soft)', border: '1px solid var(--accent-border)',
       borderRadius: 'var(--radius-card)', padding: 16, marginBottom: 20,
       display: 'grid', gap: 8,
     }}
@@ -122,7 +122,7 @@ export function AppHeader({ title, role, network, children }: {
   return (
     <header style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 20 }}>
       <strong style={{ fontSize: 18 }}>{title}</strong>
-      <span style={{ background: 'var(--accent-soft)', color: 'var(--text-primary)', borderRadius: 'var(--radius-badge)', padding: '2px 8px', fontSize: 11 }}>{role}</span>
+      <span style={{ background: 'var(--accent-soft)', color: 'var(--accent-text-soft)', borderRadius: 'var(--radius-badge)', padding: '2px 8px', fontSize: 11 }}>{role}</span>
       {network && (
         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
           Network: <strong>{network.includes('Test') ? 'Testnet' : network}</strong>
@@ -180,7 +180,7 @@ export function ActionResult({ message, tone = 'info', hash }: {
 export function Advanced({ label = 'Advanced', children }: { label?: string; children: ReactNode }) {
   return (
     <details style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', padding: 8 }}>
-      <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--accent-solid)' }}>{label}</summary>
+      <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--accent-text-soft)' }}>{label}</summary>
       <div style={{ marginTop: 8 }}>{children}</div>
     </details>
   );
