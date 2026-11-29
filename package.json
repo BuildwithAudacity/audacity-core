@@ -12,7 +12,8 @@
     "lint": "pnpm -r run lint",
     "reference:differential": "pnpm --filter @audacity/shared reference:differential",
     "contracts:test": "cargo test --manifest-path contracts/Cargo.toml",
-    "contracts:build": "cargo build --release --target wasm32v1-none --manifest-path contracts/Cargo.toml"
+    "contracts:build": "cargo build --release --target wasm32v1-none --manifest-path contracts/Cargo.toml",
+    "smoke": "bash scripts/smoke.sh"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

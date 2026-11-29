@@ -6,11 +6,12 @@
 | --- | --- | --- |
 | Contracts | `pnpm contracts:test` | Unit, invariant, property and differential tests for pool math, registry, vault, factory and upgrade/migration |
 | Shared model | `pnpm test` | Reference-model scenarios and reconciliation helpers |
-| API | `pnpm --filter @audacity/api test` | Read endpoints, KYC webhook auth, document hashing, signature combining, invoice-reference validation, FX quote parsing and **Soroban argument encoding** |
-| Indexer | `pnpm --filter @audacity/indexer test` | Event projection idempotency |
+| API | `pnpm --filter @audacity/api test` | 10 tests: reads, KYC webhook, document hashing, signature combine, reference validation, FX, **every Soroban argument type**, `/config`, `/positions`, `/requests`, `/health` |
+| Indexer | `pnpm --filter @audacity/indexer test` | Event projection idempotency, including deposit-vs-withdraw labelling |
 | Types | `pnpm --filter ./apps/* exec tsc --noEmit` | All four apps compile |
+| Smoke | `pnpm smoke` | Runs all three above plus live `/health` lag and app-serving checks |
 
-The enum-encoding test is the one that would have caught the `request_deposit` failure before manual testing. It asserts that a `Tranche` is encoded as a one-element vector of symbols, not a bare symbol.
+The argument-encoding test is the one that would have caught the `request_deposit` failure before manual testing. It asserts that a `Tranche` is encoded as a one-element vector of symbols, not a bare symbol.
 
 ## What is **not** automated
 

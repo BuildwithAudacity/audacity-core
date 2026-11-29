@@ -70,6 +70,32 @@ export async function refreshInvoice(
   );
 }
 
+/** Refresh one investor request from the pool contract. */
+export async function refreshRequest(
+  db: Queryable,
+  rpcUrl: string,
+  pool: string,
+  passphrase: string,
+  source: string,
+  id: string,
+): Promise<void> {
+  const server = new rpc.Server(rpcUrl, { allowHttp: true });
+  const account = await server.getAccount(source);
+  const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+    fee: '100', networkPassphrase: passphrase,
+  })
+    .addOperation(new Contract(pool).call('get_request', nativeToScVal(BigInt(id), { type: 'u64' })))
+    .setTimeout(60)
+    .build();
+  const simulation = await server.simulateTransaction(tx) as any;
+  if (rpc.Api.isSimulationError(simulation)) throw new Error(`get_request ${id}: ${simulation.error}`);
+  const record = scValToNative(simulation.result.retval) as Record<string, unknown>;
+  await db.query(
+    'UPDATE requests SET filled = $2, status = $3 WHERE id = $1',
+    [id, number(record.filled ?? 0), val(record.status ?? 'pending').toLowerCase()],
+  );
+}
+
 export async function backfillInvoices(
   db: Queryable,
   rpcUrl: string,

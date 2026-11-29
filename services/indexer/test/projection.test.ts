@@ -45,11 +45,16 @@ const events: JsonEvent[] = [
       senior_price: '10000000', junior_price: '10000000',
     },
   },
+  {
+    contract: POOL, name: 'deposit_requested', ledger: 15, txHash: 'tx6',
+    topics: ['deposit_requested', 'GINVESTOR'],
+    value: { amount: '10000000000', tranche: ['Senior'] },
+  },
 ];
 
 async function counts(): Promise<Record<string, number>> {
   const result: Record<string, number> = {};
-  for (const table of ['pools', 'invoices', 'epochs', 'events']) {
+  for (const table of ['pools', 'invoices', 'epochs', 'requests', 'events']) {
     const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM ${table}`);
     result[table] = Number(rows[0].n);
   }
@@ -60,7 +65,7 @@ test('projection is idempotent and rebuildable', async () => {
   await clearProjections(db);
   for (const ev of events) await applyDecodedEvent(db, ev);
   const first = await counts();
-  assert.deepEqual(first, { pools: 1, invoices: 1, epochs: 1, events: 5 });
+  assert.deepEqual(first, { pools: 1, invoices: 1, epochs: 1, requests: 1, events: 6 });
 
   const { rows: inv } = await db.query(
     `SELECT status, fx_rate, face_value, advance, invoice_number, seller_ref, originator, doc_hash
@@ -75,11 +80,16 @@ test('projection is idempotent and rebuildable', async () => {
   assert.equal(inv[0].originator, 'SPV-AudaCity');
   assert.equal(inv[0].doc_hash, 'hash-1');
 
+  const { rows: req } = await db.query('SELECT kind, tranche, amount FROM requests');
+  assert.equal(req[0].kind, 'deposit');
+  assert.equal(req[0].tranche, 'Senior');
+  assert.equal(String(req[0].amount), '10000000000');
+
   for (const ev of events) await applyDecodedEvent(db, ev);
   assert.deepEqual(await counts(), first, 'replaying the same events must not duplicate rows');
 
   await clearProjections(db);
-  assert.deepEqual(await counts(), { pools: 0, invoices: 0, epochs: 0, events: 0 });
+  assert.deepEqual(await counts(), { pools: 0, invoices: 0, epochs: 0, requests: 0, events: 0 });
   for (const ev of events) await applyDecodedEvent(db, ev);
   assert.deepEqual(await counts(), first, 'rebuild produces the same projection');
   await db.end();

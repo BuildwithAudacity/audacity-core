@@ -5,7 +5,7 @@ import pg from 'pg';
 import { makeDecoder, type JsonEvent } from '@audacity/shared/src/phase2/events.ts';
 import { clearProjections, type Queryable } from '@audacity/shared/src/phase2/db.ts';
 import { applyDecodedEvent } from './projection.ts';
-import { refreshInvoice } from './backfill.ts';
+import { refreshInvoice, refreshRequest } from './backfill.ts';
 
 const decode = makeDecoder(xdr as any);
 
@@ -126,6 +126,27 @@ export async function ingestPage(
           );
         } catch (error) {
           console.error(`invoice hydration failed for ${id}`, error);
+        }
+      }
+    }
+
+    // epoch_closed does not list request IDs. Refresh each pending request
+    // for this pool from the contract so the UI shows settled/partial status.
+    const epochClosed = decoded.name === 'EpochClosed' || decoded.name === 'epoch_closed';
+    if (epochClosed) {
+      const { rows } = await db.query(
+        "SELECT id::text AS id FROM requests WHERE pool = $1 AND status IN ('pending', 'partial')",
+        [decoded.contract],
+      );
+      for (const row of rows) {
+        try {
+          await refreshRequest(
+            db, rpcUrl, decoded.contract,
+            process.env.STELLAR_NETWORK_PASSPHRASE ?? '',
+            process.env.OPS_ADDRESS ?? '', String(row.id),
+          );
+        } catch (error) {
+          console.error(`request hydration failed for ${row.id}`, error);
         }
       }
     }
