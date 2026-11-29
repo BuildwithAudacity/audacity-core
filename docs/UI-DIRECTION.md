@@ -151,6 +151,76 @@ No wallet actions.
 5. Migrate Investor.
 6. Run `pnpm smoke`, a browser pass at each viewport, and update `docs/TEST-COVERAGE.md`.
 
+## The five-second test
+
+A judge should land on a role, look for five seconds, and know **what to do next** without reading documentation. The UI is positioned to make that true with a single device: a **Next step** card directly under the header.
+
+### Next step card
+
+Every role renders one card first:
+
+```text
+NEXT STEP
+Verify invoice 21 before it can be funded.
+                                  [ Verify invoice ]
+```
+
+Rules:
+
+1. The card is the first content after the header/status strip.
+2. It has a small `NEXT STEP` label, one plain sentence with the reason, and **one filled primary button**.
+3. Only one filled button appears in the viewport; every other action is outline or text.
+4. The primary button is verb + object: `Register invoice`, `Verify invoice`, `Invest USDT`, `Request cash-out`.
+5. When nothing can be done, the card says so plainly: `All caught up. No invoices are waiting for review.`
+6. Disabled buttons never appear without an inline explanation next to them. No tooltip-only reasons.
+7. Success/error feedback appears beside the button that was pressed, with an explorer link when there is a hash.
+
+### Next action by role
+
+| Role | Condition | Next step |
+| --- | --- | --- |
+| Public | Always | Understand the value: headline, one-sentence story, links to the three working roles |
+| Originator | No pool assigned | Ask admin to assign a pool |
+| Originator | No invoices yet | Register invoice |
+| Originator | Any invoice is Verified | Fund that invoice — the row button is the primary action and the card links to it |
+| Originator | Otherwise | Register invoice |
+| Admin | Any `Registered` invoice | Verify the oldest one |
+| Admin | No invoices pending, but deposit/withdraw requests exist | Close epoch |
+| Admin | Otherwise | All caught up |
+| Investor | Identity not approved | Identity pending — ask ops to whitelist this wallet |
+| Investor | Has shares, no pending requests | Request cash-out |
+| Investor | Otherwise | Invest USDT |
+
+### Positioning for the demo pitch
+
+The public page is the pitch screen. Its first viewport contains:
+
+```text
+AudaCity Receivables                    [ Live on Stellar testnet ]
+
+Freight invoices become working capital on Stellar.
+An originator uploads a bill, ops verifies it, investors fund the pool,
+and the advance is paid onchain.
+
+[ How it works: 1 Register  2 Verify  3 Draw advance  4 Repay ]
+
+[ Explore Originator ]  [ Explore Admin ]  [ Explore Investor ]
+```
+
+Then the live numbers and tables follow. The story leads; the data proves it.
+
+### Visual rules for the next step
+
+- Background: `var(--accent-soft)`, border `var(--border)`, radius `var(--radius-card)`.
+- Label: 11px uppercase, `var(--text-muted)`.
+- Sentence: 16px, `var(--text-primary)`, maximum two lines.
+- Primary button: `var(--accent-solid)` with `var(--accent-text)`; outline for secondary.
+- On narrow screens the button drops below the sentence but stays inside the layout margins.
+
+### What this is not
+
+It is not a wizard or a forced tour. Users can still reach every action directly. The Next step card only sets priority.
+
 ## Non-goals
 
 - No contract changes.
