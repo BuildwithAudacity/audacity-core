@@ -23,7 +23,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 
 **1:00–1:45 — Originator (`localhost:3012`).** Switch to the originator account. The pool is already selected for you. Enter customer and amount, accept the generated reference, choose a 45-day payment window, upload a PDF; the SHA-256 appears without anyone typing a hash. Register the bill. Show the success message and tx hash; open it in Stellar Expert.
 
-**1:45–2:30 — Admin verify (`localhost:3011`).** Switch to the ops account. Show the live NGN/USDT rate line with source and timestamp, press **Use live rate**, type the invoice ID, press **Verify invoice**. Show the onchain result: status changes to Verified.
+**1:45–2:30 — Admin verify (`localhost:3011`).** Switch to the ops account. Show the rate card: the live NGN/USDT rate is already filled, with source and timestamp, and refreshes every minute. In *Invoices to review*, press **Verify invoice** on the new bill's row. No ID typing and no rate button to click. Show the onchain result: status changes to Verified.
 
 **2:30–3:00 — Funding.** Back to the originator's *My invoices* table. Press **Fund** on that invoice's row. Explain: "Fund lives with the invoice, not in the new-invoice form." Show it become Funded and the advance amount.
 

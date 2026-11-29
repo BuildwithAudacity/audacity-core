@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  buildUnsignedXdr, combineAndSubmit, errorMessage, PoolSelect, useWallet, type PoolOption, type TxArg,
+  buildUnsignedXdr, combineAndSubmit, errorMessage, useWallet, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -42,16 +42,15 @@ function describeConfig(config: Record<string, unknown>): Record<string, unknown
 }
 
 export function MultisigAdmin({
-  pools,
+  pool,
   registry,
   admin,
 }: {
-  pools: PoolOption[];
+  pool: string;
   registry: string;
   admin: string;
 }) {
   const wallet = useWallet();
-  const [pool, setPool] = useState(pools.find((p) => !p.deprecated)?.address ?? pools[0]?.address ?? '');
   const [action, setAction] = useState<ActionKey>('pause');
   const [target, setTarget] = useState<Target>('pool');
   const [wasmHash, setWasmHash] = useState('');
@@ -143,7 +142,11 @@ export function MultisigAdmin({
             <option value="registry">Registry</option>
           </select>
         </label>
-        {target === 'pool' && <PoolSelect pools={pools} value={pool} onChange={setPool} />}
+        {target === 'pool' && (
+          <p style={{ fontSize: 12, color: '#6b7280', margin: 0, alignSelf: 'center' }}>
+            Pool context: {pool.slice(0, 8)}…
+          </p>
+        )}
         <label>Action
           <select value={action} onChange={(e) => setAction(e.target.value as ActionKey)}>
             <option value="pause">Pause pool</option>

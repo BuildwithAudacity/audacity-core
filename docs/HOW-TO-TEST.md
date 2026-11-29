@@ -55,15 +55,30 @@ Each app has a **Switch account** button next to the connected address. It drops
 
 Open `http://localhost:3011`.
 
-- **Whitelist wallets** — type investor addresses, comma-separated, press *Whitelist batch*. This says "these people passed identity checks and may join the pot."
-- **Close the epoch** — the monthly settle day. Pending requests are priced and done.
-- **Pause / unpause** — the emergency brake. New money and new bills stop, but repayments still work.
-- **Mark late / mark default** — ops flags a bill that isn't paid on time.
-- **Post repayment** — ops says "the customer paid, here is the money."
+The page is split into small cards, each with only the fields that action needs:
 
-**Pass test:** after pressing a button you get a message like "close_epoch submitted" with a transaction hash. Your wallet signed it and the blockchain accepted it.
+- **Invoices to review** — registered and verified bills, each with a **Verify invoice** button. Use *Show all invoices* for the full history.
+- **Exchange rate** — the live NGN/USDT rate fills itself and refreshes every minute. You can type a custom rate, then press *Use live rate again*. *Pause live updates* stops the timer.
+- **Whitelist wallets** — type investor addresses, comma-separated. This says "these people passed identity checks and may join the pot."
+- **Close epoch** — the monthly settle day. Pending requests are priced and done.
+- **Risk and repayments** — select an invoice from the table, then flag it late/default or post the USDT received from the shipper in human amounts.
+- **Admin multisig** — pause, upgrade, migrate and pool parameters need two admin keys.
+
+**Pass test:** after pressing a button you get a message like "Close epoch submitted" with a transaction hash. Your wallet signed it and the blockchain accepted it.
 
 #### Verify an invoice, step by step
+
+This is the hand-off between the trucker and ops. Like the user is five:
+
+1. The trucker registers a bill. It is now a **registered** invoice — the pot has not paid for it yet.
+2. In *Invoices to review*, find the bill and press **Verify invoice** on its row. No invoice ID typing.
+3. The rate in the *Exchange rate* card is already filled from a live source (TLT Nigerian P2P mid, with CoinGecko and Coinbase as backups) and refreshes every minute. Ops can type a custom rate, then press *Use live rate again*.
+4. The wallet must be the **ops key** (`GB42CYCD6T3N…` on testnet), not the trucker's key and not the 2-of-3 admin account. Import that test key into Varial first (locally: `stellar keys show ops`; never paste a secret into chat).
+5. The bill becomes **verified** and gets its USDT face value. Now the trucker can press *Fund invoice* in their app.
+
+What can go wrong: wrong wallet in Varial (the message tells you to switch), an invoice that is not in *Registered* state, or a rate of zero.
+
+**Pass test:** invoice 15 was verified on testnet with rate 1442 in transaction `d6533c8d…`; the onchain invoice shows `status: Verified`.
 
 #### The big admin buttons (two signatures)
 
@@ -75,18 +90,6 @@ Some buttons are too important for one person: pause, upgrade, migrate and pool 
 4. Press **Combine and submit** — the two key turns are glued together and sent.
 
 For *Edit pool parameters*, press **Load current config** first, change the numbers you need, then follow the four steps. Verified on testnet with pause, unpause and a no-op parameter update.
-
-This is the hand-off between the trucker and ops. Like the user is five:
-
-1. The trucker registers a bill. It is now a **registered** invoice — the pot has not paid for it yet.
-2. Ops checks the paperwork, then in the admin console types the invoice **ID** from the *Ops queue* table.
-3. Ops picks the NGN/USDT rate. The page shows a **live rate** fetched by the API (Nigerian P2P mid from TLT, with CoinGecko and Coinbase as backups) and a *Use live rate* button. Ops can still type a different number — ops is the person signing, so ops is responsible for the rate that goes onchain.
-4. Ops presses **Verify invoice**. The wallet must be the **ops key** (`GB42CYCD6T3N…` on testnet), not the trucker's key and not the 2-of-3 admin account. Import that test key into Varial first (locally: `stellar keys show ops`; never paste a secret into chat).
-5. The bill becomes **verified** and gets its USDT face value. Now the trucker can press *Fund invoice* in their app.
-
-What can go wrong: wrong wallet in Varial (the button now tells you to switch), an invoice that is not in *Registered* state, or a rate of zero. Pause/Unpause are different — they need both admin signatures, so those buttons are disabled until the two-signature console exists.
-
-**Pass test:** invoice 15 was verified on testnet with rate 1442 in transaction `d6533c8d…`; the onchain invoice shows `status: Verified`.
 
 Funding has its own guards. The pool only funds invoices with a tenor between its configured minimum and maximum (30–90 days on testnet), and only when liquidity, concentration cap and junior ratio pass. Old test invoices used a 3-day tenor and now show a disabled Fund button with the reason. Contract error codes are translated into plain language in the UI (`#106` invalid config/tenor, `#109` limit exceeded, etc.).
 
