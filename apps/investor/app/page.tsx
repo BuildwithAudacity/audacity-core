@@ -1,4 +1,6 @@
-import { buildPoolOptions, Notice, PageShell, WalletButton, type PoolOption } from '@audacity/ui';
+import {
+  AppHeader, buildPoolOptions, Notice, StatusStrip, UiStyles, WalletButton, type PoolOption,
+} from '@audacity/ui';
 import { InvestorConsole } from './console.tsx';
 
 export const dynamic = 'force-dynamic';
@@ -14,12 +16,16 @@ export default async function Page() {
   let poolOptions: PoolOption[] = [];
   let epochs: Epoch[] = [];
   let network = '';
+  let lag = 0;
   let error: string | null = null;
   try {
-    const [poolRes, configRes] = await Promise.all([
+    const [poolRes, configRes, healthRes] = await Promise.all([
       fetch(`${API_URL}/pools`, { cache: 'no-store' }),
       fetch(`${API_URL}/config`, { cache: 'no-store' }),
+      fetch(`${API_URL}/health`, { cache: 'no-store' }),
     ]);
+    const health = await healthRes.json() as { lag?: number };
+    lag = Number(health.lag ?? 0);
     const rows = await poolRes.json() as PoolRow[];
     const config = await configRes.json() as {
       assetLabels?: Record<string, string>; pools?: string[]; networkPassphrase?: string;
@@ -34,10 +40,17 @@ export default async function Page() {
   } catch (err) { error = String(err); }
 
   return (
-    <PageShell title="Investor app" subtitle="Invest USDT, receive share tokens and request cash-out at epoch close.">
-      <div style={{ marginBottom: 20 }}><WalletButton /></div>
+    <main style={{ maxWidth: 1080, margin: '0 auto', padding: '40px 24px 80px' }}>
+      <UiStyles />
+      <AppHeader title="AudaCity Receivables" role="Investor" network={network}>
+        <WalletButton />
+      </AppHeader>
+      <StatusStrip items={[
+        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
+        { label: 'Settlement', value: 'requests settle at epoch close', tone: 'normal' },
+      ]} />
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
       <InvestorConsole pools={poolOptions} epochs={epochs} network={network} />
-    </PageShell>
+    </main>
   );
 }
