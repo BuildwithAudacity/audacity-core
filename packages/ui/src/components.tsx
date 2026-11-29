@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { fromSmallestUnits } from './format.ts';
 
 export function PageShell({ title, subtitle, children }: {
   title: string; subtitle?: string; children: ReactNode;
@@ -71,6 +72,96 @@ export function PoolBadge({ label, address, deprecated }: {
       {deprecated ? 'Old: ' : 'Active: '}{label} ({address.slice(0, 8)}…)
     </span>
   );
+}
+
+/** Product header shared by all four apps. `children` is the wallet area. */
+export function AppHeader({ title, role, network, children }: {
+  title: string;
+  role: string;
+  network?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <header style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 20 }}>
+      <strong style={{ fontSize: 18 }}>{title}</strong>
+      <span style={{ background: '#e0e7ff', color: '#3730a3', borderRadius: 999, padding: '2px 8px', fontSize: 11 }}>{role}</span>
+      {network && (
+        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          Network: <strong>{network.includes('Test') ? 'Testnet' : network}</strong>
+        </span>
+      )}
+      {children && <div style={{ marginInlineStart: 'auto' }}>{children}</div>}
+    </header>
+  );
+}
+
+/** Thin at-a-glance strip under the header. */
+export function StatusStrip({ items }: {
+  items: Array<{ label: string; value: string; tone?: 'normal' | 'success' | 'warning' | 'danger' }>;
+}) {
+  const color = {
+    normal: 'var(--text-secondary)', success: 'var(--success-text)',
+    warning: 'var(--warning-text)', danger: 'var(--danger-text)',
+  };
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 20px' }}>
+      {items.map((item) => (
+        <span key={item.label} style={{ color: color[item.tone ?? 'normal'] }}>
+          {item.label}: <strong>{item.value}</strong>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Result or error placed next to the action that produced it. */
+export function ActionResult({ message, tone = 'info', hash }: {
+  message: string;
+  tone?: 'info' | 'error' | 'success';
+  hash?: string;
+}) {
+  if (!message) return null;
+  const background = tone === 'error' ? 'var(--danger-bg)' : tone === 'success' ? 'var(--success-bg)' : 'var(--bg-surface)';
+  const color = tone === 'error' ? 'var(--danger-text)' : tone === 'success' ? 'var(--success-text)' : 'var(--text-secondary)';
+  return (
+    <p role={tone === 'error' ? 'alert' : 'status'} style={{ background, color, border: '1px solid var(--border)', borderRadius: 8, padding: 8, fontSize: 12, margin: 0 }}>
+      {message}
+      {hash && (
+        <>
+          {' '}
+          <a href={`https://stellar.expert/explorer/testnet/tx/${hash}`} target="_blank" rel="noreferrer">
+            View transaction
+          </a>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** Native, keyboard-friendly disclosure for technical controls. */
+export function Advanced({ label = 'Advanced', children }: { label?: string; children: ReactNode }) {
+  return (
+    <details style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 8 }}>
+      <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--accent-solid)' }}>{label}</summary>
+      <div style={{ marginTop: 8 }}>{children}</div>
+    </details>
+  );
+}
+
+/** Empty state with orientation and one next step. */
+export function EmptyState({ title, hint, action }: { title: string; hint: string; action?: ReactNode }) {
+  return (
+    <div style={{ padding: 12, color: 'var(--text-secondary)' }}>
+      <strong style={{ display: 'block', color: 'var(--text-primary)' }}>{title}</strong>
+      <span style={{ display: 'block', fontSize: 12, marginTop: 4 }}>{hint}</span>
+      {action && <div style={{ marginTop: 8 }}>{action}</div>}
+    </div>
+  );
+}
+
+/** Human-readable 7dp amount with tabular figures. */
+export function Amount({ value, digits = 4 }: { value: unknown; digits?: number }) {
+  return <span className="tabular">{fromSmallestUnits(value, digits)}</span>;
 }
 
 export function StatusBadge({ status }: { status: string }) {

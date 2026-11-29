@@ -1,4 +1,6 @@
-import { PoolBadge } from '@audacity/ui';
+import {
+  Amount, AppHeader, Card, EmptyState, PoolBadge, StatusBadge, StatusStrip, UiStyles,
+} from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,43 +23,39 @@ type Invoice = {
   repaid: string;
 };
 
-function units(value: unknown): string {
-  const n = BigInt((value ?? 0) as string | number | bigint);
-  const scale = 10_000_000n;
-  const whole = n / scale;
-  const frac = n % scale;
-  if (frac === 0n) return whole.toString();
-  return `${whole}.${frac.toString().padStart(7, '0').replace(/0+$/, '')}`;
-}
-
 async function load() {
   try {
-    const [poolsRes, invoicesRes, configRes] = await Promise.all([
+    const [poolsRes, invoicesRes, configRes, healthRes] = await Promise.all([
       fetch(`${API_URL}/pools`, { cache: 'no-store' }),
       fetch(`${API_URL}/invoices`, { cache: 'no-store' }),
       fetch(`${API_URL}/config`, { cache: 'no-store' }),
+      fetch(`${API_URL}/health`, { cache: 'no-store' }),
     ]);
-    if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok) throw new Error('API returned an error');
-    const pools = (await poolsRes.json()) as Pool[];
-    const invoices = (await invoicesRes.json()) as Invoice[];
-    const config = (await configRes.json()) as {
-      assetLabels?: Record<string, string>;
-      pools?: string[];
+    if (!poolsRes.ok || !invoicesRes.ok || !configRes.ok || !healthRes.ok) throw new Error('API unavailable');
+    const pools = await poolsRes.json() as Pool[];
+    const invoices = await invoicesRes.json() as Invoice[];
+    const config = await configRes.json() as {
+      networkPassphrase?: string; assetLabels?: Record<string, string>; pools?: string[];
     };
+    const health = await healthRes.json() as { lag?: number };
     return {
-      pools, invoices, assetLabels: config.assetLabels ?? {},
-      activePools: config.pools ?? [], error: null as string | null,
+      pools, invoices,
+      network: config.networkPassphrase ?? '',
+      assetLabels: config.assetLabels ?? {},
+      activePools: config.pools ?? [],
+      lag: Number(health.lag ?? 0),
+      error: null as string | null,
     };
   } catch (error) {
     return {
-      pools: [] as Pool[], invoices: [] as Invoice[], assetLabels: {},
-      activePools: [] as string[], error: String(error),
+      pools: [] as Pool[], invoices: [] as Invoice[], network: '', assetLabels: {},
+      activePools: [] as string[], lag: 0, error: String(error),
     };
   }
 }
 
 export default async function Page() {
-  const { pools, invoices, assetLabels, activePools, error } = await load();
+  const { pools, invoices, network, assetLabels, activePools, lag, error } = await load();
 
   const poolInfo = new Map(pools.map((p) => {
     const deprecated = activePools.length > 0 && !activePools.includes(p.address);
@@ -79,101 +77,146 @@ export default async function Page() {
   const late = invoices.filter((i) => i.status === 'Late').length;
   const defaulted = invoices.filter((i) => i.status === 'Defaulted').length;
 
+  const cardStyle = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, marginBottom: 20 };
+  const thStyle = { textAlign: 'left' as const, padding: '8px 10px', background: '#f9fafb', color: 'var(--text-secondary)' };
+  const tdStyle = { padding: '8px 10px', borderBottom: '1px solid var(--border)' };
+
   return (
-    <main>
-      <h1>AudaCity Receivables</h1>
-      <p className="sub">Public track record, rebuilt from onchain events.</p>
-      {activeLabels.length > 0 && (
-        <p style={{ fontSize: 12, color: '#166534', margin: '-12px 0 18px' }}>
-          Active pools: {activeLabels.join(', ')}. Grey pool labels are old contracts kept for history.
-        </p>
-      )}
+    <main style={{ maxWidth: 1080, margin: '0 auto', padding: '40px 24px 80px' }}>
+      <UiStyles />
+      <AppHeader title="AudaCity Receivables" role="Public" network={network} />
+      <p style={{ color: 'var(--text-secondary)', margin: '-12px 0 20px' }}>
+        Public track record, rebuilt from onchain events.
+      </p>
+      <StatusStrip items={[
+        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
+        { label: 'Active pools', value: activeLabels.join(', ') || 'none', tone: 'normal' },
+        { label: 'Source', value: 'indexed contract events', tone: 'normal' },
+      ]} />
 
       {error && (
-        <div className="empty">
-          Live onchain data is unavailable right now. Refresh the page to try again.
-        </div>
+        <Card title="Data unavailable">
+          <EmptyState
+            title="Live onchain data is unavailable"
+            hint="Refresh the page to try again. The chain is authoritative; the index may just be catching up."
+          />
+        </Card>
       )}
 
-      <div className="cards">
-        <div className="card"><span className="num">{pools.length}</span><span className="label">Pools</span></div>
-        <div className="card"><span className="num">{invoices.length}</span><span className="label">Invoices</span></div>
-        <div className="card"><span className="num">{funded}</span><span className="label">Invoices funded</span></div>
-        <div className="card"><span className="num">{repaid}</span><span className="label">Repaid</span></div>
-        <div className="card"><span className="num">{late + defaulted}</span><span className="label">Overdue / written off</span></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 20 }}>
+        {[
+          ['Pools', pools.length], ['Invoices', invoices.length], ['Invoices funded', funded],
+          ['Repaid', repaid], ['Overdue / written off', late + defaulted],
+        ].map(([label, value]) => (
+          <div key={String(label)} style={{ ...cardStyle, marginBottom: 0 }}>
+            <strong className="tabular" style={{ fontSize: 24, display: 'block' }}>{String(value)}</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{label}</span>
+          </div>
+        ))}
       </div>
 
-      <h2>Originator track record</h2>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Originator</th><th>Invoices funded</th><th>Repaid</th><th>Overdue</th><th>Written off</th><th className="num">Funding paid (USDT)</th></tr></thead>
-          <tbody>
-            {Array.from(byOriginator.entries()).map(([originator, list]) => (
-              <tr key={originator}>
-                <td>{originator}</td>
-                <td>{list.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length}</td>
-                <td>{list.filter((i) => i.status === 'Repaid').length}</td>
-                <td>{list.filter((i) => i.status === 'Late').length}</td>
-                <td>{list.filter((i) => i.status === 'Defaulted').length}</td>
-                <td className="num">
-                  {units(list.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n).toString())}
-                </td>
-              </tr>
-            ))}
-            {!byOriginator.size && <tr><td colSpan={6}>No invoices yet. Invoices appear here after an originator registers one.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <Card title="Originator track record">
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+            <thead><tr>
+              {['Originator', 'Invoices funded', 'Repaid', 'Overdue', 'Written off', 'Funding paid (USDT)'].map((h) => (
+                <th key={h} style={thStyle}>{h}</th>
+              ))}
+            </tr></thead>
+            <tbody>
+              {Array.from(byOriginator.entries()).map(([originator, list]) => (
+                <tr key={originator}>
+                  <td style={tdStyle} title={originator}>{originator}</td>
+                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length}</td>
+                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status === 'Repaid').length}</td>
+                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status === 'Late').length}</td>
+                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status === 'Defaulted').length}</td>
+                  <td className="tabular" style={tdStyle}>
+                    <Amount value={list.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n).toString()} />
+                  </td>
+                </tr>
+              ))}
+              {!byOriginator.size && (
+                <tr><td colSpan={6} style={tdStyle}>
+                  <EmptyState title="No invoices yet" hint="Invoices appear here after an originator registers one." />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
-      <h2>Pools</h2>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Pool</th><th>Asset</th><th>Asset contract</th><th>Created (ledger)</th></tr></thead>
-          <tbody>
-            {pools.map((pool) => (
-              <tr key={pool.address}>
-                <td>{pool.config_json?.id ?? pool.address}</td>
-                <td>{assetLabels[pool.asset] ?? 'Asset'}</td>
-                <td style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{pool.asset}</td>
-                <td>{String(pool.created_at)}</td>
-              </tr>
-            ))}
-            {!pools.length && <tr><td colSpan={4}>No pools yet. Pools appear here after the factory creates them.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-
-      <h2>Recent invoices</h2>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>ID</th><th>Originator</th><th>Customer</th><th>Pool</th><th>Status</th><th className="num">Invoice amount</th><th className="num">Funding received</th><th className="num">Repaid</th></tr></thead>
-          <tbody>
-            {invoices.slice(-20).reverse().map((inv) => (
-              <tr key={inv.id}>
-                <td>{String(inv.id)}</td>
-                <td>{inv.originator}</td>
-                <td>{inv.shipper_id}</td>
-                <td>
-                  {poolInfo.has(inv.pool) ? (
+      <Card title="Pools">
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+            <thead><tr>{['Pool', 'Asset', 'Asset contract', 'Created (ledger)'].map((h) => <th key={h} style={thStyle}>{h}</th>)}</tr></thead>
+            <tbody>
+              {pools.map((pool) => (
+                <tr key={pool.address}>
+                  <td style={tdStyle}>
                     <PoolBadge
-                      label={poolInfo.get(inv.pool)!.label}
-                      address={inv.pool}
-                      deprecated={poolInfo.get(inv.pool)!.deprecated}
+                      label={pool.config_json?.id ?? pool.address.slice(0, 8)}
+                      address={pool.address}
+                      deprecated={activePools.length > 0 && !activePools.includes(pool.address)}
                     />
-                  ) : inv.pool.slice(0, 8)}
-                </td>
-                <td><span className={`badge ${inv.status}`}>{inv.status}</span></td>
-                <td className="num">{units(inv.face_value)}</td>
-                <td className="num">{units(inv.advance)}</td>
-                <td className="num">{units(inv.repaid)}</td>
-              </tr>
-            ))}
-            {!invoices.length && <tr><td colSpan={8}>No invoices yet. Registered invoices appear here once the indexer catches up.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+                  </td>
+                  <td style={tdStyle}>{assetLabels[pool.asset] ?? 'Asset'}</td>
+                  <td style={{ ...tdStyle, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{pool.asset}</td>
+                  <td className="tabular" style={tdStyle}>{String(pool.created_at)}</td>
+                </tr>
+              ))}
+              {!pools.length && (
+                <tr><td colSpan={4} style={tdStyle}>
+                  <EmptyState title="No pools yet" hint="Pools appear here after the factory creates them." />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
-      <footer>All figures are derived from indexed contract events. Chain data is authoritative.</footer>
+      <Card title="Recent invoices">
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+            <thead><tr>
+              {['ID', 'Originator', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid'].map((h) => (
+                <th key={h} style={thStyle}>{h}</th>
+              ))}
+            </tr></thead>
+            <tbody>
+              {invoices.slice(-20).reverse().map((inv) => (
+                <tr key={inv.id}>
+                  <td className="tabular" style={tdStyle}>{String(inv.id)}</td>
+                  <td style={tdStyle} title={inv.originator}>{inv.originator.slice(0, 8)}…</td>
+                  <td style={tdStyle}>{inv.shipper_id}</td>
+                  <td style={tdStyle}>
+                    {poolInfo.has(inv.pool) ? (
+                      <PoolBadge
+                        label={poolInfo.get(inv.pool)!.label}
+                        address={inv.pool}
+                        deprecated={poolInfo.get(inv.pool)!.deprecated}
+                      />
+                    ) : inv.pool.slice(0, 8)}
+                  </td>
+                  <td style={tdStyle}><StatusBadge status={inv.status} /></td>
+                  <td className="tabular" style={tdStyle}><Amount value={inv.face_value} /></td>
+                  <td className="tabular" style={tdStyle}><Amount value={inv.advance} /></td>
+                  <td className="tabular" style={tdStyle}><Amount value={inv.repaid} /></td>
+                </tr>
+              ))}
+              {!invoices.length && (
+                <tr><td colSpan={8} style={tdStyle}>
+                  <EmptyState title="No invoices yet" hint="Registered invoices appear here once the indexer catches up." />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+        All figures are derived from indexed contract events. Chain data is authoritative.
+      </p>
     </main>
   );
 }
