@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, NextStep, performAction,
-  PoolSelect, PrimaryButton, toSmallestUnits, useWallet, type PoolOption, type TxArg,
+  PoolSelect, Button, toSmallestUnits, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -93,9 +93,9 @@ export function InvestorConsole({
           ? 'KYC approval and pool whitelisting are both required by the contract.'
           : 'Shares are issued when ops closes an epoch.'}
         action={nextTarget ? (
-          <PrimaryButton onClick={() => document.getElementById(nextTarget)?.scrollIntoView({ behavior: 'smooth' })}>
+          <Button variant="primary" onClick={() => document.getElementById(nextTarget)?.scrollIntoView({ behavior: 'smooth' })}>
             {nextTarget === 'invest' ? 'Invest USDT' : 'Request cash-out'}
-          </PrimaryButton>
+          </Button>
         ) : (
           <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Identity pending.</span>
         )}
@@ -141,11 +141,11 @@ export function InvestorConsole({
         <label htmlFor="invest-amount">Amount (USDT)</label>
         <input id="invest-amount" value={investAmount} onChange={(e) => setInvestAmount(e.target.value)} placeholder="1000.50" />
         <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>Enter USDT as a human amount.</p>
-        <button onClick={() => void run('request_deposit', [
+        <Button onClick={() => void run('request_deposit', [
           { type: 'address', value: wallet.address ?? '' },
           { type: 'enum', value: tranche },
           { type: 'i128', value: toSmallestUnits(investAmount) ?? '0' },
-        ], 'invest', true)}>Invest USDT</button>
+        ], 'invest', true)}>Invest USDT</Button>
       </Card>
       </div>
 
@@ -163,11 +163,11 @@ export function InvestorConsole({
         <label htmlFor="withdraw-shares" style={{ display: 'block', marginTop: 12 }}>Number of shares</label>
         <input id="withdraw-shares" value={withdrawShares} onChange={(e) => setWithdrawShares(e.target.value)} placeholder="100" />
         <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>Shares are tokens, not USDT. One share token has 7 decimals.</p>
-        <button onClick={() => void run('request_withdraw', [
+        <Button onClick={() => void run('request_withdraw', [
           { type: 'address', value: wallet.address ?? '' },
           { type: 'enum', value: tranche },
           { type: 'i128', value: toSmallestUnits(withdrawShares) ?? '0' },
-        ], 'request cash-out', true)}>Request cash-out</button>
+        ], 'request cash-out', true)}>Request cash-out</Button>
       </Card>
       </div>
 
@@ -180,7 +180,7 @@ export function InvestorConsole({
             r.tranche === 'Senior' ? 'Safe' : 'Riskier',
             <Amount key={`amt-${r.id}`} value={r.amount} />,
             r.status,
-            <button key={`cancel-${r.id}`} onClick={() => void run('cancel_request', [{ type: 'u64', value: r.id }], 'cancel request', true)}>Cancel request</button>,
+            <Button variant="ghost" key={`cancel-${r.id}`} onClick={() => void run('cancel_request', [{ type: 'u64', value: r.id }], 'cancel request', true)}>Cancel request</Button>,
           ])}
           empty={<EmptyState title="No pending requests" hint="Investments and cash-outs appear here until the next epoch close." />}
         />

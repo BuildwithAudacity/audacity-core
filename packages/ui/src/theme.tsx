@@ -81,6 +81,10 @@ export function UiStyles() {
       h1 { letter-spacing: -0.02em; }
       button { transition: background-color 150ms ease-out, opacity 150ms ease-out; }
       button:not(:disabled):active { transform: scale(0.96); transition: transform 150ms ease-out; }
+      @media (hover: hover) {
+        .ui-button-outline:hover, .ui-button-ghost:hover { background: var(--bg-muted); }
+        .ui-button-primary:hover { opacity: 0.9; }
+      }
       @media (prefers-reduced-motion: reduce) {
         button, button:not(:disabled):active { transition: opacity 150ms ease-out; transform: none; }
       }

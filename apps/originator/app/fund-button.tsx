@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ActionResult, errorMessage, performAction, PrimaryButton, useWallet } from '@audacity/ui';
+import { ActionResult, errorMessage, performAction, Button, useWallet } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -68,13 +68,13 @@ export function FundInvoiceButton({
   return (
     <div>
       {primary ? (
-        <PrimaryButton disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
+        <Button variant="primary" disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
           Fund invoice {id}
-        </PrimaryButton>
+        </Button>
       ) : (
-        <button disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
+        <Button disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
           Fund invoice
-        </button>
+        </Button>
       )}
       <ActionResult
         message={message}

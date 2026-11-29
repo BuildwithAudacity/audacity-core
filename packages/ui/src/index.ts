@@ -5,3 +5,4 @@ export * from './pool-select.tsx';
 export * from './pools.ts';
 export * from './format.ts';
 export * from './theme.tsx';
+export * from './button.tsx';

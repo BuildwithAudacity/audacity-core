@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  ActionResult, Advanced, buildUnsignedXdr, combineAndSubmit, errorMessage, useWallet, type TxArg,
+  ActionResult, Advanced, Button, buildUnsignedXdr, combineAndSubmit, errorMessage, useWallet, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -167,7 +167,7 @@ export function MultisigAdmin({
       )}
       {action === 'set_params' && (
         <Advanced label="Edit pool parameters">
-          <button onClick={() => void loadConfig()}>Load current config</button>
+          <Button onClick={() => void loadConfig()}>Load current config</Button>
           <textarea
             value={configJson}
             onChange={(e) => setConfigJson(e.target.value)}
@@ -179,10 +179,10 @@ export function MultisigAdmin({
       )}
       <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>Use these steps in order.</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button onClick={() => void build()}>Build transaction</button>
-        <button disabled={!unsigned} onClick={() => void signFirst()}>Sign with first key</button>
-        <button disabled={!sig1} onClick={() => void signSecond()}>Switch and sign with second key</button>
-        <button disabled={!sig1 || !sig2} onClick={() => void finish()}>Combine and submit</button>
+        <Button onClick={() => void build()}>Build transaction</Button>
+        <Button disabled={!unsigned} onClick={() => void signFirst()}>Sign with first key</Button>
+        <Button disabled={!sig1} onClick={() => void signSecond()}>Switch and sign with second key</Button>
+        <Button disabled={!sig1 || !sig2} onClick={() => void finish()}>Combine and submit</Button>
       </div>
       <ActionResult
         message={message}

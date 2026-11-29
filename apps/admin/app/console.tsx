@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, EmptyState, errorMessage, NextStep, performAction,
-  PoolBadge, PoolSelect, PrimaryButton, StatusBadge, useWallet, type PoolOption, type TxArg,
+  PoolBadge, PoolSelect, Button, StatusBadge, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 import { MultisigAdmin } from './multisig.tsx';
 
@@ -120,7 +120,8 @@ export function AdminConsole({
           ? 'Check the uploaded document, then confirm the live rate and sign with the ops wallet.'
           : 'New registered invoices will appear in the review table automatically.'}
         action={nextVerify ? (
-          <PrimaryButton
+          <Button
+            variant="primary"
             disabled={wrongWallet || !Number(rate)}
             onClick={() => void run(registry, 'verify', [
               { type: 'u64', value: nextVerify.id },
@@ -128,7 +129,7 @@ export function AdminConsole({
             ], `verify invoice ${nextVerify.id}`)}
           >
             Verify invoice {nextVerify.id}
-          </PrimaryButton>
+          </Button>
         ) : (
           <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Nothing to do right now.</span>
         )}
@@ -148,7 +149,7 @@ export function AdminConsole({
 
       <Card title="Invoices to review">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <button onClick={() => setShowAll((v) => !v)}>{showAll ? 'Show review queue' : 'Show all invoices'}</button>
+          <Button variant="ghost" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Show review queue' : 'Show all invoices'}</Button>
         </div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '8px 0 14px' }}>
           {showAll ? 'All indexed invoices.' : 'Registered and verified invoices waiting for ops.'}
@@ -183,14 +184,14 @@ export function AdminConsole({
                     </td>
                     <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--border)' }}>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button
+                        <Button
                           disabled={wrongWallet || i.status !== 'Registered' || !Number(rate)}
                           onClick={() => void run(registry, 'verify', [
                             { type: 'u64', value: i.id },
                             { type: 'i128', value: rate },
                           ], `verify invoice ${i.id}`)}
-                        >Verify invoice</button>
-                        <button onClick={() => setSelectedId(String(i.id))}>Select for risk</button>
+                        >Verify invoice</Button>
+                        <Button onClick={() => setSelectedId(String(i.id))}>Select for risk</Button>
                       </div>
                     </td>
                   </tr>
@@ -218,8 +219,8 @@ export function AdminConsole({
           <span style={{ fontSize: 12, color: customRate ? 'var(--warning-text)' : 'var(--success-text)' }}>
             {customRate ? 'Custom rate' : 'Live rate'}
           </span>
-          {customRate && <button onClick={() => { setCustomRate(false); if (quote) setRate(String(quote.rate)); }}>Use live rate again</button>}
-          <button onClick={() => setPaused((v) => !v)}>{paused ? 'Resume live updates' : 'Pause live updates'}</button>
+          {customRate && <Button variant="ghost" onClick={() => { setCustomRate(false); if (quote) setRate(String(quote.rate)); }}>Use live rate again</Button>}
+          <Button variant="ghost" onClick={() => setPaused((v) => !v)}>{paused ? 'Resume live updates' : 'Pause live updates'}</Button>
         </div>
         <p id="fx-rate-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '8px 0 0' }}>
           {rateStatus}{quote ? ` ${quote.note}.` : ''} Ops reviews this rate and signs it with the verify transaction.
@@ -239,8 +240,8 @@ export function AdminConsole({
           Separate addresses with commas. Only KYC-passed wallets should be added.
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button onClick={() => void run(pool, 'whitelist', [{ type: 'address[]', value: wallets }], 'whitelist wallets')}>Whitelist wallets</button>
-          <button onClick={() => void run(pool, 'unwhitelist', [{ type: 'address[]', value: wallets }], 'remove wallets')}>Remove from whitelist</button>
+          <Button onClick={() => void run(pool, 'whitelist', [{ type: 'address[]', value: wallets }], 'whitelist wallets')}>Whitelist wallets</Button>
+          <Button variant="danger" onClick={() => void run(pool, 'unwhitelist', [{ type: 'address[]', value: wallets }], 'remove wallets')}>Remove from whitelist</Button>
         </div>
       </Card>
 
@@ -248,7 +249,7 @@ export function AdminConsole({
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
           Settle pending deposits and withdrawals and price both tranche shares for the selected pool.
         </p>
-        <button onClick={() => void run(pool, 'close_epoch', [], 'close epoch')}>Close epoch</button>
+        <Button onClick={() => void run(pool, 'close_epoch', [], 'close epoch')}>Close epoch</Button>
       </Card>
 
       <Card title="Risk and repayments">
@@ -259,8 +260,8 @@ export function AdminConsole({
               {poolByAddress.get(selected.pool)?.label ?? selected.pool.slice(0, 8)} — {selected.status}.
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              <button disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_late', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} late`)}>Mark late</button>
-              <button disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_default', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} defaulted`)}>Mark default</button>
+              <Button disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_late', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} late`)}>Mark late</Button>
+              <Button variant="danger" disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_default', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} defaulted`)}>Mark default</Button>
             </div>
             <label htmlFor="repayment">USDT received from shipper</label>
             <input
@@ -273,7 +274,7 @@ export function AdminConsole({
             <p id="repayment-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>
               Enter USDT as a human amount. The app converts it to the 7-decimal unit the contract expects.
             </p>
-            <button
+            <Button
               disabled={wrongWallet || toUnits(repayment) === null}
               onClick={() => {
                 const amount = toUnits(repayment);
@@ -284,7 +285,7 @@ export function AdminConsole({
                   { type: 'string', value: 'ops-posted' },
                 ], `post repayment for invoice ${selected.id}`);
               }}
-            >Post repayment</button>
+            >Post repayment</Button>
           </>
         ) : (
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>

@@ -75,23 +75,6 @@ export function NextStep({ sentence, reason, action }: {
   );
 }
 
-/** Primary button used in NextStep and other single-action cards. */
-export function PrimaryButton({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      {...props}
-      style={{
-        background: 'var(--accent-solid)', color: 'var(--accent-text)',
-        border: '1px solid var(--accent-solid)', borderRadius: 'var(--radius-control)',
-        padding: '8px 14px', fontSize: 13, cursor: props.disabled ? 'not-allowed' : 'pointer',
-        opacity: props.disabled ? 0.5 : 1,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** Compact, at-a-glance label for the pool an invoice belongs to. */
 export function PoolBadge({ label, address, deprecated }: {
   label: string;

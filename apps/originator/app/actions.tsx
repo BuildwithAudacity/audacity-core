@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  ActionResult, Advanced, errorMessage, performAction, PoolSelect, useWallet,
+  ActionResult, Advanced, Button, errorMessage, performAction, PoolSelect, useWallet,
   type PoolOption, type TxArg,
 } from '@audacity/ui';
 
@@ -128,7 +128,7 @@ export function OriginatorActions({
             onChange={(e) => setNumber(e.target.value.trim().toUpperCase())}
             style={{ flex: 1 }}
           />
-          <button onClick={() => setNumber(makeReference())}>New reference</button>
+          <Button variant="ghost" onClick={() => setNumber(makeReference())}>New reference</Button>
         </div>
       </label>
       <p style={{ fontSize: 11, color: validReference ? 'var(--text-secondary)' : 'var(--danger-text)', margin: 0 }}>
@@ -162,8 +162,8 @@ export function OriginatorActions({
       {docHash && <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>SHA-256: {docHash}</p>}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button onClick={() => void uploadDocument()}>Upload document</button>
-        <button
+        <Button onClick={() => void uploadDocument()}>Upload document</Button>
+        <Button
           disabled={!docHash || wrongWallet || badTenor || !validReference || !pool}
           onClick={() => void run(registry, 'register', [
             { type: 'address', value: pool },
@@ -176,7 +176,7 @@ export function OriginatorActions({
             { type: 'u64', value: dueDate },
             { type: 'bytes32', value: docHash },
           ])}
-        >Register invoice</button>
+        >Register invoice</Button>
       </div>
       <ActionResult
         message={message}

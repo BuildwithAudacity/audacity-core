@@ -1,6 +1,6 @@
 'use client';
 
-import { NextStep, PrimaryButton } from '@audacity/ui';
+import { NextStep, Button } from '@audacity/ui';
 import { FundInvoiceButton } from './fund-button.tsx';
 
 type Rules = { minTenorDays: number; maxTenorDays: number };
@@ -66,9 +66,9 @@ export function OriginatorNextStep({
       sentence="Register your next invoice to bring it into the pool."
       reason="Upload a document, choose a payment window and sign with the originator wallet."
       action={(
-        <PrimaryButton onClick={() => document.getElementById('submit-invoice')?.scrollIntoView({ behavior: 'smooth' })}>
+        <Button variant="primary" onClick={() => document.getElementById('submit-invoice')?.scrollIntoView({ behavior: 'smooth' })}>
           Register invoice
-        </PrimaryButton>
+        </Button>
       )}
     />
   );
