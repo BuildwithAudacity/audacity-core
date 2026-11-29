@@ -85,9 +85,59 @@ export default async function Page() {
     <main style={{ maxWidth: 1080, margin: '0 auto', padding: '40px 24px 80px' }}>
       <UiStyles />
       <AppHeader title="AudaCity Receivables" role="Public" network={network} />
-      <p style={{ color: 'var(--text-secondary)', margin: '-12px 0 20px' }}>
-        Public track record, rebuilt from onchain events.
+
+      <section style={{
+        background: 'var(--bg-surface)', border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-card)', padding: 24, marginBottom: 20,
+      }}
+      >
+        <span style={{
+          background: 'var(--success-bg)', color: 'var(--success-text)',
+          borderRadius: 'var(--radius-badge)', padding: '2px 8px', fontSize: 11,
+        }}
+        >Live on Stellar testnet</span>
+        <h2 style={{ fontSize: 30, lineHeight: 1.2, margin: '16px 0 8px', letterSpacing: '-0.02em' }}>
+          Freight invoices become working capital on Stellar.
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', margin: 0, maxWidth: 720 }}>
+          An originator uploads a bill, ops verifies it, investors fund the pool, and the advance is paid onchain.
+        </p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
+          {['1 Register', '2 Verify', '3 Draw advance', '4 Repay'].map((step) => (
+            <span key={step} style={{
+              background: 'var(--bg-muted)', borderRadius: 'var(--radius-badge)',
+              padding: '4px 10px', fontSize: 12,
+            }}
+            >{step}</span>
+          ))}
+        </div>
+      </section>
+
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 20 }}>
+        {[
+          ['Originator', 'Register and fund invoices', 'http://localhost:3012'],
+          ['Admin', 'Verify invoices and run ops', 'http://localhost:3011'],
+          ['Investor', 'Invest USDT and receive shares', 'http://localhost:3013'],
+        ].map(([label, description, href]) => (
+          <a key={label} href={href} style={{
+            display: 'block', background: 'var(--bg-surface)', border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-card)', padding: 16, color: 'var(--text-primary)',
+            textDecoration: 'none',
+          }}
+          >
+            <strong style={{ display: 'block' }}>{label}</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{description}</span>
+          </a>
+        ))}
+      </section>
+
+      <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 20px' }}>
+        See a recorded run on the public{' '}
+        <a href="https://stellar.expert/explorer/testnet/tx/b3ab6ed5e5381e1af96f3eaff771c4ec9e9936e62f77b6d94e102efdb7935f38" target="_blank" rel="noreferrer">
+          testnet transaction
+        </a>.
       </p>
+
       <StatusStrip items={[
         { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
         { label: 'Active pools', value: activeLabels.join(', ') || 'none', tone: 'normal' },
@@ -109,7 +159,7 @@ export default async function Page() {
           ['Repaid', repaid], ['Overdue / written off', late + defaulted],
         ].map(([label, value]) => (
           <div key={String(label)} style={{ ...cardStyle, marginBottom: 0 }}>
-            <strong className="tabular" style={{ fontSize: 24, display: 'block' }}>{String(value)}</strong>
+            <strong className="tabular" style={{ fontSize: 24, display: 'block', color: 'var(--text-primary)' }}>{String(value)}</strong>
             <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{label}</span>
           </div>
         ))}

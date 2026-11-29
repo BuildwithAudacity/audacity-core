@@ -54,6 +54,44 @@ export function DataTable({ headers, rows, empty }: {
   );
 }
 
+/** First thing a role sees: one sentence, one reason, one primary action. */
+export function NextStep({ sentence, reason, action }: {
+  sentence: string;
+  reason?: string;
+  action: ReactNode;
+}) {
+  return (
+    <section style={{
+      background: 'var(--accent-soft)', border: '1px solid var(--border)',
+      borderRadius: 'var(--radius-card)', padding: 16, marginBottom: 20,
+      display: 'grid', gap: 8,
+    }}
+    >
+      <span style={{ fontSize: 11, letterSpacing: '0.05em', color: 'var(--text-muted)' }}>NEXT STEP</span>
+      <p style={{ fontSize: 16, margin: 0, maxWidth: 720 }}>{sentence}</p>
+      {reason && <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>{reason}</p>}
+      <div>{action}</div>
+    </section>
+  );
+}
+
+/** Primary button used in NextStep and other single-action cards. */
+export function PrimaryButton({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      style={{
+        background: 'var(--accent-solid)', color: 'var(--accent-text)',
+        border: '1px solid var(--accent-solid)', borderRadius: 'var(--radius-control)',
+        padding: '8px 14px', fontSize: 13, cursor: props.disabled ? 'not-allowed' : 'pointer',
+        opacity: props.disabled ? 0.5 : 1,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 /** Compact, at-a-glance label for the pool an invoice belongs to. */
 export function PoolBadge({ label, address, deprecated }: {
   label: string;
