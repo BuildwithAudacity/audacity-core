@@ -151,6 +151,26 @@ No wallet actions.
 5. Migrate Investor.
 6. Run `pnpm smoke`, a browser pass at each viewport, and update `docs/TEST-COVERAGE.md`.
 
+## Design references (chosen, not from the PRD)
+
+The PRD names no visual references. These are deliberate product choices:
+
+| Source | What we take |
+| --- | --- |
+| **Aave v3** | Bold, high-contrast numeric values; right-aligned tabular tables; compact rows; strong action hierarchy |
+| **Uniswap** | One action card, "you supply / you receive" copy, MAX presets, review-before-sign, clear pending/settled states |
+| **Stripe Dashboard / Linear** | Calm density, restrained colour, clear status pills |
+| **shadcn neutral preset** | Component language and tokens; full component migration deferred |
+
+### Aave-style numbers and tables
+
+- Monetary values are the loudest thing in a card: `24–32px`, weight `600`, `tabular-nums`, tight letter spacing.
+- Table numbers are right-aligned, `tabular-nums`, weight `500–600`; headers are small (`11px`), uppercase, muted.
+- Rows use only a bottom border, no vertical borders; generous horizontal padding; about `44px` row height.
+- Status stays a small pill with text plus colour, never colour alone.
+- Actions are compact, solid for primary and outline for secondary; no large coloured surfaces competing with the numbers.
+- The neutral palette stays; Aave's dark/navy theme is a reference for hierarchy, not a colour to copy.
+
 ## The five-second test
 
 A judge should land on a role, look for five seconds, and know **what to do next** without reading documentation. The UI is positioned to make that true with a single device: a **Next step** card directly under the header.
