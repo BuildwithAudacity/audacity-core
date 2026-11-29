@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { errorMessage, performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
+import {
+  ActionResult, Advanced, errorMessage, performAction, PoolSelect, useWallet,
+  type PoolOption, type TxArg,
+} from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const REFERENCE_PATTERN = /^[A-Z0-9-]{4,40}$/;
@@ -32,7 +35,6 @@ export function OriginatorActions({
   const [pool, setPool] = useState(
     (defaultPool && availablePools.some((p) => p.address === defaultPool) ? defaultPool : availablePools[0]?.address) ?? '',
   );
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [faceLocal, setFaceLocal] = useState('150000000');
   const [shipper, setShipper] = useState('SHIP-A');
   const [number, setNumber] = useState(() => makeReference());
@@ -43,6 +45,7 @@ export function OriginatorActions({
   const [file, setFile] = useState<File | null>(null);
   const [docHash, setDocHash] = useState('');
   const [message, setMessage] = useState('');
+  const [resultHash, setResultHash] = useState('');
 
   const wrongWallet = Boolean(wallet.address && originator && wallet.address !== originator);
   const dueDate = String(issueDate + windowDays * 86400);
@@ -51,19 +54,22 @@ export function OriginatorActions({
   const selectedPool = pools.find((p) => p.address === pool);
 
   async function run(contract: string, method: string, args: TxArg[]) {
+    setResultHash('');
     if (wrongWallet) { setMessage('Switch to the originator wallet in Varial first.'); return; }
     if (!contract) { setMessage('Unable to register the invoice. No pool or registry is configured.'); return; }
     try {
       setMessage('Building transaction…');
       const source = wallet.address ?? await wallet.connect();
       const result = await performAction({ apiUrl: API_URL, source, contract, method, args, sign: wallet.sign });
-      setMessage(`Invoice registered. Transaction ${result.hash ?? result.status ?? 'accepted'}`);
+      setResultHash(result.hash ?? '');
+      setMessage(`Invoice registered${result.hash ? '' : ` — ${result.status ?? 'accepted'}`}`);
     } catch (error) {
       setMessage(`Unable to register the invoice. ${errorMessage(error)}`);
     }
   }
 
   async function uploadDocument() {
+    setResultHash('');
     if (!file) { setMessage('Choose a file first.'); return; }
     try {
       setMessage('Computing document fingerprint…');
@@ -97,26 +103,18 @@ export function OriginatorActions({
           Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
         </p>
       )}
-      <button
-        onClick={() => setShowAdvanced((v) => !v)}
-        style={{ justifySelf: 'start', background: 'none', border: 'none', padding: 0, color: '#2563eb', fontSize: 12 }}
-      >
-        {showAdvanced ? 'Hide pool options' : 'Advanced — choose a pool'}
-      </button>
-      {showAdvanced && (
+      <Advanced label="Choose a different pool">
         <PoolSelect pools={availablePools} value={pool} onChange={setPool} />
-      )}
+      </Advanced>
       {!availablePools.length && (
-        <p style={{ fontSize: 12, color: '#991b1b', margin: 0 }}>
-          No pool is assigned to you. Ask admin to add one before registering invoices.
-        </p>
+        <ActionResult tone="error" message="No pool is assigned to you. Ask admin to add one before registering invoices." />
       )}
 
       {wrongWallet && (
-        <div style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8, fontSize: 13 }}>
-          Varial is connected to {wallet.address?.slice(0, 8)}…, not the originator ({originator.slice(0, 8)}…).
-          Use Switch account to change it before registering or funding.
-        </div>
+        <ActionResult
+          tone="error"
+          message={`Varial is connected to ${wallet.address?.slice(0, 8)}…, not the originator (${originator.slice(0, 8)}…). Use Switch account to change it.`}
+        />
       )}
 
       <label>Customer <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
@@ -133,7 +131,7 @@ export function OriginatorActions({
           <button onClick={() => setNumber(makeReference())}>New reference</button>
         </div>
       </label>
-      <p style={{ fontSize: 11, color: validReference ? '#6b7280' : '#b91c1c', margin: 0 }}>
+      <p style={{ fontSize: 11, color: validReference ? 'var(--text-secondary)' : 'var(--danger-text)', margin: 0 }}>
         Generated for you. Edit it if your document uses a different reference.
         Use 4–40 letters, numbers or hyphens.
       </p>
@@ -149,7 +147,7 @@ export function OriginatorActions({
           <option value={90}>90 days</option>
         </select>
       </label>
-      <p style={{ fontSize: 11, color: badTenor ? '#b91c1c' : '#6b7280', margin: 0 }}>
+      <p style={{ fontSize: 11, color: badTenor ? 'var(--danger-text)' : 'var(--text-secondary)', margin: 0 }}>
         Issue {issueLabel} → Due {dueLabel} ({windowDays} days). The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
       </p>
 
@@ -160,8 +158,8 @@ export function OriginatorActions({
           style={{ width: '100%' }}
         />
       </label>
-      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>We compute the SHA-256 fingerprint from the file you choose.</p>
-      {docHash && <p style={{ fontSize: 11, color: '#6b7280' }}>SHA-256: {docHash}</p>}
+      <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>We compute the SHA-256 fingerprint from the file you choose.</p>
+      {docHash && <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>SHA-256: {docHash}</p>}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => void uploadDocument()}>Upload document</button>
@@ -180,7 +178,11 @@ export function OriginatorActions({
           ])}
         >Register invoice</button>
       </div>
-      {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
+      <ActionResult
+        message={message}
+        tone={message.startsWith('Unable') || message.startsWith('Switch') || message.startsWith('Choose') ? 'error' : message.startsWith('Invoice registered') ? 'success' : 'info'}
+        hash={resultHash}
+      />
     </div>
   );
 }

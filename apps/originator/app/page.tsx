@@ -1,4 +1,7 @@
-import { buildPoolOptions, Card, DataTable, Notice, PageShell, PoolBadge, StatusBadge, WalletButton, type PoolOption } from '@audacity/ui';
+import {
+  Amount, AppHeader, buildPoolOptions, Card, DataTable, EmptyState, Notice,
+  PoolBadge, StatusBadge, StatusStrip, UiStyles, WalletButton, type PoolOption,
+} from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
 import { FundInvoiceButton } from './fund-button.tsx';
 
@@ -16,18 +19,22 @@ export default async function Page() {
   let poolOptions: PoolOption[] = [];
   let registry = '';
   let originator = '';
+  let network = '';
   let defaultPool = '';
+  let lag = 0;
   let poolRules = { minTenorDays: 30, maxTenorDays: 90 };
   let error: string | null = null;
   try {
-    const [invoiceRes, poolRes, configRes] = await Promise.all([
+    const [invoiceRes, poolRes, configRes, healthRes] = await Promise.all([
       fetch(`${API_URL}/invoices`, { cache: 'no-store' }),
       fetch(`${API_URL}/pools`, { cache: 'no-store' }),
       fetch(`${API_URL}/config`, { cache: 'no-store' }),
+      fetch(`${API_URL}/health`, { cache: 'no-store' }),
     ]);
     invoices = await invoiceRes.json();
     const pools = await poolRes.json() as PoolRow[];
     const config = await configRes.json() as {
+      networkPassphrase?: string;
       registry?: string;
       originator?: string;
       pools?: string[];
@@ -36,10 +43,13 @@ export default async function Page() {
       assetLabels?: Record<string, string>;
       poolRules?: { minTenorDays: number; maxTenorDays: number };
     };
+    const health = await healthRes.json() as { lag?: number };
     poolOptions = buildPoolOptions(pools, config, config.originatorPools);
     registry = config.registry ?? '';
     originator = config.originator ?? '';
+    network = config.networkPassphrase ?? '';
     defaultPool = config.defaultPool ?? '';
+    lag = Number(health.lag ?? 0);
     if (config.poolRules) poolRules = config.poolRules;
   } catch (err) { error = String(err); }
 
@@ -47,17 +57,21 @@ export default async function Page() {
   const activeLabels = poolOptions.filter((p) => !p.deprecated).map((p) => p.label);
 
   return (
-    <PageShell title="Originator app" subtitle="Upload invoices, register them onchain and draw advances.">
-      <div style={{ marginBottom: 20 }}><WalletButton /></div>
-      {activeLabels.length > 0 && (
-        <p style={{ fontSize: 12, color: '#166534', margin: '-12px 0 18px' }}>
-          Your pools: {activeLabels.join(', ')}. Pools not assigned to you are hidden.
-        </p>
-      )}
+    <main style={{ maxWidth: 1080, margin: '0 auto', padding: '40px 24px 80px' }}>
+      <UiStyles />
+      <AppHeader title="AudaCity Receivables" role="Originator" network={network}>
+        <WalletButton />
+      </AppHeader>
+      <StatusStrip items={[
+        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
+        { label: 'Your pools', value: activeLabels.join(', ') || 'none assigned', tone: activeLabels.length ? 'success' : 'danger' },
+        { label: 'Signing wallet', value: originator ? `${originator.slice(0, 8)}…` : 'not configured', tone: 'normal' },
+      ]} />
+
+      {error && <Notice>Indexer API unavailable: {error}</Notice>}
       {!activeLabels.length && !error && (
         <Notice>No pool is assigned to this originator yet. Ask admin to add one before registering invoices.</Notice>
       )}
-      {error && <Notice>Indexer API unavailable: {error}</Notice>}
 
       <Card title="My invoices">
         <DataTable
@@ -65,7 +79,8 @@ export default async function Page() {
           rows={invoices.map((inv) => {
             const pool = poolByAddress.get(inv.pool);
             return [
-              inv.id, inv.shipper_id,
+              <span key={`id-${inv.id}`} className="tabular">{inv.id}</span>,
+              inv.shipper_id,
               <PoolBadge
                 key={`p-${inv.id}`}
                 label={pool?.label ?? inv.pool.slice(0, 8)}
@@ -73,9 +88,11 @@ export default async function Page() {
                 deprecated={pool?.deprecated ?? false}
               />,
               <StatusBadge status={inv.status} key={`s-${inv.id}`} />,
-              inv.face_value, inv.advance, inv.repaid,
+              <Amount key={`f-${inv.id}`} value={inv.face_value} />,
+              <Amount key={`a-${inv.id}`} value={inv.advance} />,
+              <Amount key={`r-${inv.id}`} value={inv.repaid} />,
               <FundInvoiceButton
-                key={`f-${inv.id}`}
+                key={`fund-${inv.id}`}
                 pool={inv.pool}
                 id={String(inv.id)}
                 originator={originator}
@@ -86,9 +103,9 @@ export default async function Page() {
               />,
             ];
           })}
-          empty="No invoices yet. Register your first invoice below."
+          empty={<EmptyState title="No invoices yet" hint="Register your first invoice below." />}
         />
-        <p style={{ color: '#9ca3af', fontSize: 12 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
           <StatusBadge status="Verified" /> = documents checked, ready to fund. Use Fund invoice on that row.
         </p>
       </Card>
@@ -103,6 +120,6 @@ export default async function Page() {
           defaultPool={defaultPool}
         />
       </Card>
-    </PageShell>
+    </main>
   );
 }

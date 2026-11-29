@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { errorMessage, performAction, useWallet } from '@audacity/ui';
+import { ActionResult, errorMessage, performAction, useWallet } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -27,6 +27,7 @@ export function FundInvoiceButton({
 }) {
   const wallet = useWallet();
   const [message, setMessage] = useState('');
+  const [resultHash, setResultHash] = useState('');
   const wrongWallet = Boolean(wallet.address && originator && wallet.address !== originator);
   const tenorDays = Math.floor((Number(dueDate) - Number(issueDate)) / 86400);
   const badTenor = tenorDays < rules.minTenorDays || tenorDays > rules.maxTenorDays;
@@ -42,6 +43,7 @@ export function FundInvoiceButton({
         : !pool ? 'No pool is configured.' : '';
 
   async function fund() {
+    setResultHash('');
     if (reason || !pool) { setMessage(reason || 'No pool is configured.'); return; }
     try {
       setMessage('Building transaction…');
@@ -54,7 +56,8 @@ export function FundInvoiceButton({
         args: [{ type: 'u64', value: id }],
         sign: wallet.sign,
       });
-      setMessage(result.hash ? `Invoice funded. Transaction ${result.hash.slice(0, 8)}…` : 'Invoice funded.');
+      setResultHash(result.hash ?? '');
+      setMessage('Invoice funded.');
     } catch (error) {
       setMessage(`Unable to fund the invoice. ${errorMessage(error)}`);
     }
@@ -65,7 +68,11 @@ export function FundInvoiceButton({
       <button disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
         Fund invoice
       </button>
-      {message && <div style={{ fontSize: 10, color: '#6b7280', maxWidth: 130, wordBreak: 'break-all' }}>{message}</div>}
+      <ActionResult
+        message={message}
+        tone={message.startsWith('Unable') || reason ? 'error' : message.startsWith('Invoice funded') ? 'success' : 'info'}
+        hash={resultHash}
+      />
     </div>
   );
 }
