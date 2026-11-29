@@ -123,7 +123,7 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
          ON CONFLICT (id) DO NOTHING`,
         [
           num(obj.id ?? ev.ledger), ev.contract, wallet, str(obj.tranche),
-          ev.name === 'DepositRequested' ? 'deposit' : 'withdraw',
+          name === 'DepositRequested' ? 'deposit' : 'withdraw',
           num(obj.amount ?? obj.shares), ev.ledger,
         ],
       );
