@@ -78,8 +78,13 @@ export default async function Page() {
   const defaulted = invoices.filter((i) => i.status === 'Defaulted').length;
 
   const cardStyle = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, marginBottom: 20 };
-  const thStyle = { textAlign: 'left' as const, padding: '8px 10px', background: 'var(--bg-muted)', color: 'var(--text-secondary)' };
-  const tdStyle = { padding: '8px 10px', borderBottom: '1px solid var(--border)' };
+  const thStyle = {
+    textAlign: 'left' as const, padding: '10px 12px', background: 'var(--bg-muted)',
+    color: 'var(--text-secondary)', fontSize: 11, fontWeight: 600, letterSpacing: '0.05em',
+  };
+  const thNum = { ...thStyle, textAlign: 'right' as const };
+  const tdStyle = { padding: '10px 12px', borderBottom: '1px solid var(--border)' };
+  const tdNum = { ...tdStyle, textAlign: 'right' as const, fontWeight: 500, fontVariantNumeric: 'tabular-nums' };
 
   return (
     <main style={{ maxWidth: 1080, margin: '0 auto', padding: '40px 24px 80px' }}>
@@ -169,19 +174,19 @@ export default async function Page() {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
             <thead><tr>
-              {['Originator', 'Invoices funded', 'Repaid', 'Overdue', 'Written off', 'Funding paid (USDT)'].map((h) => (
-                <th key={h} style={thStyle}>{h}</th>
+              {['Originator', 'Invoices funded', 'Repaid', 'Overdue', 'Written off', 'Funding paid (USDT)'].map((h, i) => (
+                <th key={h} style={i === 0 ? thStyle : thNum}>{h}</th>
               ))}
             </tr></thead>
             <tbody>
               {Array.from(byOriginator.entries()).map(([originator, list]) => (
                 <tr key={originator}>
                   <td style={tdStyle} title={originator}>{originator}</td>
-                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length}</td>
-                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status === 'Repaid').length}</td>
-                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status === 'Late').length}</td>
-                  <td className="tabular" style={tdStyle}>{list.filter((i) => i.status === 'Defaulted').length}</td>
-                  <td className="tabular" style={tdStyle}>
+                  <td style={tdNum}>{list.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length}</td>
+                  <td style={tdNum}>{list.filter((i) => i.status === 'Repaid').length}</td>
+                  <td style={tdNum}>{list.filter((i) => i.status === 'Late').length}</td>
+                  <td style={tdNum}>{list.filter((i) => i.status === 'Defaulted').length}</td>
+                  <td style={tdNum}>
                     <Amount value={list.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n).toString()} />
                   </td>
                 </tr>
@@ -229,14 +234,14 @@ export default async function Page() {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
             <thead><tr>
-              {['ID', 'Originator', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid'].map((h) => (
-                <th key={h} style={thStyle}>{h}</th>
+              {['ID', 'Originator', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid'].map((h, i) => (
+                <th key={h} style={[0, 5, 6, 7].includes(i) ? thNum : thStyle}>{h}</th>
               ))}
             </tr></thead>
             <tbody>
               {invoices.slice(-20).reverse().map((inv) => (
                 <tr key={inv.id}>
-                  <td className="tabular" style={tdStyle}>{String(inv.id)}</td>
+                  <td style={tdNum}>{String(inv.id)}</td>
                   <td style={tdStyle} title={inv.originator}>{inv.originator.slice(0, 8)}…</td>
                   <td style={tdStyle}>{inv.shipper_id}</td>
                   <td style={tdStyle}>
@@ -249,9 +254,9 @@ export default async function Page() {
                     ) : inv.pool.slice(0, 8)}
                   </td>
                   <td style={tdStyle}><StatusBadge status={inv.status} /></td>
-                  <td className="tabular" style={tdStyle}><Amount value={inv.face_value} /></td>
-                  <td className="tabular" style={tdStyle}><Amount value={inv.advance} /></td>
-                  <td className="tabular" style={tdStyle}><Amount value={inv.repaid} /></td>
+                  <td style={tdNum}><Amount value={inv.face_value} /></td>
+                  <td style={tdNum}><Amount value={inv.advance} /></td>
+                  <td style={tdNum}><Amount value={inv.repaid} /></td>
                 </tr>
               ))}
               {!invoices.length && (

@@ -119,14 +119,16 @@ export function InvestorConsole({
         </p>
         <DataTable
           headers={['Share type', 'Shares']}
-          rows={positions.map((p) => [p.tranche === 'Senior' ? 'Safe (Senior)' : 'Riskier (Junior)', <Amount key={p.tranche} value={p.shares} />])}
+          numericColumns={[1]}
+          rows={positions.map((p) => [p.tranche === 'Senior' ? 'Safe (Senior)' : 'Riskier (Junior)', <Amount key={p.tranche} value={p.shares} emphasis="large" />])}
           empty={<EmptyState title="No shares yet" hint="Invest USDT and wait for the next epoch close." />}
         />
       </Card>
 
       <div id="invest">
       <Card title="Invest USDT">
-        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
+        <div className="ui-form">
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
           Your USDT goes into the pool now. Shares are issued at the next epoch close.
         </p>
         <label>Share type
@@ -146,12 +148,14 @@ export function InvestorConsole({
           { type: 'enum', value: tranche },
           { type: 'i128', value: toSmallestUnits(investAmount) ?? '0' },
         ], 'invest', true)}>Invest USDT</Button>
+        </div>
       </Card>
       </div>
 
       <div id="cash-out">
       <Card title="Request cash-out">
-        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
+        <div className="ui-form">
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
           You can ask to take money out, but it only settles at the next epoch close.
         </p>
         <label>Share type
@@ -168,12 +172,14 @@ export function InvestorConsole({
           { type: 'enum', value: tranche },
           { type: 'i128', value: toSmallestUnits(withdrawShares) ?? '0' },
         ], 'request cash-out', true)}>Request cash-out</Button>
+        </div>
       </Card>
       </div>
 
       <Card title="Pending requests">
         <DataTable
           headers={['ID', 'Type', 'Share type', 'Amount', 'Status', 'Action']}
+          numericColumns={[0, 3]}
           rows={requests.map((r) => [
             <span key={`id-${r.id}`} style={{ fontVariantNumeric: 'tabular-nums' }}>{r.id}</span>,
             r.kind === 'deposit' ? 'Invest' : 'Cash-out',
@@ -189,6 +195,7 @@ export function InvestorConsole({
       <Card title="Epoch history">
         <DataTable
           headers={['Epoch', 'Pool value', 'Safe value', 'Riskier value', 'Safe price', 'Riskier price']}
+          numericColumns={[0, 1, 2, 3, 4, 5]}
           rows={epochs.map((e) => [
             e.epoch,
             <Amount key={`pv-${e.epoch}`} value={e.pool_value} />,

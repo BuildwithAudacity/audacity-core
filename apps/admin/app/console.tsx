@@ -208,7 +208,7 @@ export function AdminConsole({
       </Card>
 
       <Card title="Exchange rate">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <div className="ui-form">
           <label htmlFor="fx-rate">NGN per USDT</label>
           <input
             id="fx-rate"
@@ -216,18 +216,21 @@ export function AdminConsole({
             onChange={(e) => { setRate(e.target.value); setCustomRate(true); }}
             aria-describedby="fx-rate-help"
           />
-          <span style={{ fontSize: 12, color: customRate ? 'var(--warning-text)' : 'var(--success-text)' }}>
-            {customRate ? 'Custom rate' : 'Live rate'}
-          </span>
-          {customRate && <Button variant="ghost" onClick={() => { setCustomRate(false); if (quote) setRate(String(quote.rate)); }}>Use live rate again</Button>}
-          <Button variant="ghost" onClick={() => setPaused((v) => !v)}>{paused ? 'Resume live updates' : 'Pause live updates'}</Button>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12, color: customRate ? 'var(--warning-text)' : 'var(--success-text)' }}>
+              {customRate ? 'Custom rate' : 'Live rate'}
+            </span>
+            {customRate && <Button variant="ghost" onClick={() => { setCustomRate(false); if (quote) setRate(String(quote.rate)); }}>Use live rate again</Button>}
+            <Button variant="ghost" onClick={() => setPaused((v) => !v)}>{paused ? 'Resume live updates' : 'Pause live updates'}</Button>
+          </div>
+          <p id="fx-rate-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
+            {rateStatus}{quote ? ` ${quote.note}.` : ''} Ops reviews this rate and signs it with the verify transaction.
+          </p>
         </div>
-        <p id="fx-rate-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '8px 0 0' }}>
-          {rateStatus}{quote ? ` ${quote.note}.` : ''} Ops reviews this rate and signs it with the verify transaction.
-        </p>
       </Card>
 
       <Card title="Whitelist wallets">
+        <div className="ui-form">
         <label htmlFor="wallets">Wallet addresses</label>
         <input
           id="wallets"
@@ -242,6 +245,7 @@ export function AdminConsole({
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button onClick={() => void run(pool, 'whitelist', [{ type: 'address[]', value: wallets }], 'whitelist wallets')}>Whitelist wallets</Button>
           <Button variant="danger" onClick={() => void run(pool, 'unwhitelist', [{ type: 'address[]', value: wallets }], 'remove wallets')}>Remove from whitelist</Button>
+        </div>
         </div>
       </Card>
 
@@ -263,6 +267,7 @@ export function AdminConsole({
               <Button disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_late', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} late`)}>Mark late</Button>
               <Button variant="danger" disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_default', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} defaulted`)}>Mark default</Button>
             </div>
+            <div className="ui-form">
             <label htmlFor="repayment">USDT received from shipper</label>
             <input
               id="repayment"
@@ -271,7 +276,7 @@ export function AdminConsole({
               aria-describedby="repayment-help"
               placeholder="1000.50"
             />
-            <p id="repayment-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>
+            <p id="repayment-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
               Enter USDT as a human amount. The app converts it to the 7-decimal unit the contract expects.
             </p>
             <Button
@@ -286,6 +291,7 @@ export function AdminConsole({
                 ], `post repayment for invoice ${selected.id}`);
               }}
             >Post repayment</Button>
+            </div>
           </>
         ) : (
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>

@@ -81,6 +81,7 @@ export default async function Page() {
       <Card title="My invoices">
         <DataTable
           headers={['ID', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid', 'Action']}
+          numericColumns={[0, 4, 5, 6]}
           rows={invoices.map((inv) => {
             const pool = poolByAddress.get(inv.pool);
             return [

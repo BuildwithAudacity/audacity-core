@@ -85,6 +85,16 @@ export function UiStyles() {
         .ui-button-outline:hover, .ui-button-ghost:hover { background: var(--bg-muted); }
         .ui-button-primary:hover { opacity: 0.9; }
       }
+      .ui-wide-only { display: block; }
+      .ui-narrow-only { display: none; }
+      .ui-form { display: grid; gap: 12px; }
+      .ui-form label { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+      .ui-form input, .ui-form select, .ui-form textarea { width: 100%; max-width: 420px; }
+      .ui-form > .ui-button { justify-self: start; }
+      @media (max-width: 1100px) {
+        .ui-wide-only { display: none; }
+        .ui-narrow-only { display: grid; gap: 10px; }
+      }
       @media (prefers-reduced-motion: reduce) {
         button, button:not(:disabled):active { transition: opacity 150ms ease-out; transform: none; }
       }

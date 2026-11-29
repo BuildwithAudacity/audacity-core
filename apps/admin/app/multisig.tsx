@@ -132,7 +132,7 @@ export function MultisigAdmin({
   }
 
   return (
-    <div style={{ display: 'grid', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+    <div className="ui-form" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
       <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
         Admin approval uses two of three keys. The multisig address is {admin.slice(0, 8)}….
         Sign with one key, use <strong>Switch account</strong> at the top of the page, then sign with a second key.

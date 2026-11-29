@@ -97,7 +97,7 @@ export function OriginatorActions({
   const dueLabel = new Date(Number(dueDate) * 1000).toISOString().slice(0, 10);
 
   return (
-    <div style={{ display: 'grid', gap: 10 }}>
+    <div className="ui-form">
       {selectedPool && (
         <p style={{ fontSize: 13, margin: 0 }}>
           Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}

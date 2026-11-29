@@ -22,35 +22,69 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
   );
 }
 
-export function DataTable({ headers, rows, empty }: {
+export function DataTable({ headers, rows, empty, numericColumns = [] }: {
   headers: string[];
   rows: ReactNode[][];
   empty?: ReactNode;
+  numericColumns?: number[];
 }) {
+  const numeric = (index: number) => numericColumns.includes(index);
+  const cellStyle = (index: number): React.CSSProperties => ({
+    padding: '10px 12px',
+    borderBottom: '1px solid var(--border)',
+    textAlign: numeric(index) ? 'right' : 'left',
+    fontWeight: numeric(index) ? 500 : 400,
+    fontVariantNumeric: numeric(index) ? 'tabular-nums' : 'normal',
+  });
+  const headStyle = (index: number): React.CSSProperties => ({
+    textAlign: numeric(index) ? 'right' : 'left',
+    padding: '10px 12px',
+    background: 'var(--bg-muted)',
+    color: 'var(--text-secondary)',
+    fontSize: 11,
+    fontWeight: 600,
+    letterSpacing: '0.05em',
+  });
+
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-        <thead>
-          <tr>
-            {headers.map((h) => (
-              <th key={h} style={{ textAlign: 'left', padding: '8px 10px', background: '#f9fafb', color: '#4b5563' }}>{h}</th>
+    <>
+      <div className="ui-wide-only" style={{ overflowX: 'auto' }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+          <thead><tr>{headers.map((h, i) => <th key={h} style={headStyle(i)}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={`wide-${i}`}>
+                {row.map((cell, j) => <td key={j} style={cellStyle(j)}>{cell}</td>)}
+              </tr>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((cell, j) => <td key={j} style={{ padding: '8px 10px', borderBottom: '1px solid #f0f1f3' }}>{cell}</td>)}
-            </tr>
-          ))}
-          {!rows.length && (
-            <tr><td colSpan={headers.length} style={{ padding: 12, color: '#9ca3af' }}>
-              {empty ?? 'Nothing here yet.'}
-            </td></tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+            {!rows.length && (
+              <tr><td colSpan={headers.length} style={{ padding: 12 }}>{empty ?? 'Nothing here yet.'}</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="ui-narrow-only">
+        {rows.map((row, i) => (
+          <div key={`narrow-${i}`} style={{
+            border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', padding: 12,
+          }}
+          >
+            {row.map((cell, j) => (
+              <div key={j} style={{
+                display: 'flex', justifyContent: 'space-between', gap: 8, padding: '4px 0',
+              }}
+              >
+                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{headers[j]}</span>
+                <span style={{ fontSize: 13, textAlign: 'right', fontWeight: numeric(j) ? 500 : 400 }}>
+                  {cell}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+        {!rows.length && <div style={{ padding: 12 }}>{empty ?? 'Nothing here yet.'}</div>}
+      </div>
+    </>
   );
 }
 
@@ -181,8 +215,21 @@ export function EmptyState({ title, hint, action }: { title: string; hint: strin
 }
 
 /** Human-readable 7dp amount with tabular figures. */
-export function Amount({ value, digits = 4 }: { value: unknown; digits?: number }) {
-  return <span className="tabular">{fromSmallestUnits(value, digits)}</span>;
+export function Amount({ value, digits = 4, emphasis = 'normal' }: {
+  value: unknown;
+  digits?: number;
+  emphasis?: 'normal' | 'large';
+}) {
+  return (
+    <span
+      className="tabular"
+      style={emphasis === 'large'
+        ? { fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }
+        : { fontWeight: 500 }}
+    >
+      {fromSmallestUnits(value, digits)}
+    </span>
+  );
 }
 
 export function StatusBadge({ status }: { status: string }) {
