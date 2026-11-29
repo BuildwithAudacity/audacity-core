@@ -4,37 +4,55 @@ import { useState } from 'react';
 import { errorMessage, performAction, PoolSelect, useWallet, type PoolOption, type TxArg } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const REFERENCE_PATTERN = /^[A-Z0-9-]{4,40}$/;
+
+/** A valid, readable reference that does not require the user to invent one. */
+function makeReference(): string {
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `TRK-${ymd}-${suffix}`;
+}
 
 export function OriginatorActions({
   pools,
   registry,
   originator,
   rules,
+  defaultPool,
 }: {
   pools: PoolOption[];
   registry: string;
   originator: string;
   rules: { minTenorDays: number; maxTenorDays: number };
+  defaultPool: string;
 }) {
   const wallet = useWallet();
-  const [pool, setPool] = useState(pools[0]?.address ?? '');
+  const availablePools = pools.filter((p) => !p.deprecated);
+  const [pool, setPool] = useState(
+    (defaultPool && availablePools.some((p) => p.address === defaultPool) ? defaultPool : availablePools[0]?.address) ?? '',
+  );
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [faceLocal, setFaceLocal] = useState('150000000');
   const [shipper, setShipper] = useState('SHIP-A');
-  const [number, setNumber] = useState('TRK-100');
-  const [issueDate, setIssueDate] = useState('1700000000');
-  const [dueDate, setDueDate] = useState('1703888000'); // 45 days after issue: fundable
+  const [number, setNumber] = useState(() => makeReference());
+  const [issueDate] = useState(() => Math.floor(Date.now() / 1000));
+  const [windowDays, setWindowDays] = useState(
+    () => Math.min(Math.max(45, rules.minTenorDays), rules.maxTenorDays),
+  );
   const [file, setFile] = useState<File | null>(null);
   const [docHash, setDocHash] = useState('');
   const [message, setMessage] = useState('');
 
   const wrongWallet = Boolean(wallet.address && originator && wallet.address !== originator);
-  const tenorDays = Math.floor((Number(dueDate) - Number(issueDate)) / 86400);
-  const badTenor = !Number.isFinite(tenorDays)
-    || tenorDays < rules.minTenorDays || tenorDays > rules.maxTenorDays;
+  const dueDate = String(issueDate + windowDays * 86400);
+  const badTenor = windowDays < rules.minTenorDays || windowDays > rules.maxTenorDays;
+  const validReference = REFERENCE_PATTERN.test(number);
+  const selectedPool = pools.find((p) => p.address === pool);
 
   async function run(contract: string, method: string, args: TxArg[]) {
-    if (wrongWallet) { setMessage('switch to the originator wallet in Varial first'); return; }
-    if (!contract) { setMessage('error: no pool or registry configured'); return; }
+    if (wrongWallet) { setMessage('Switch to the originator wallet in Varial first.'); return; }
+    if (!contract) { setMessage('Unable to register the invoice. No pool or registry is configured.'); return; }
     try {
       setMessage('Building transaction…');
       const source = wallet.address ?? await wallet.connect();
@@ -46,7 +64,7 @@ export function OriginatorActions({
   }
 
   async function uploadDocument() {
-    if (!file) { setMessage('choose a file first'); return; }
+    if (!file) { setMessage('Choose a file first.'); return; }
     try {
       setMessage('Computing document fingerprint…');
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -69,27 +87,72 @@ export function OriginatorActions({
     } catch (error) { setMessage(`Unable to compute the document fingerprint. ${errorMessage(error)}`); }
   }
 
+  const issueLabel = new Date(issueDate * 1000).toISOString().slice(0, 10);
+  const dueLabel = new Date(Number(dueDate) * 1000).toISOString().slice(0, 10);
+
   return (
     <div style={{ display: 'grid', gap: 10 }}>
-      <PoolSelect pools={pools} value={pool} onChange={setPool} />
+      {selectedPool && (
+        <p style={{ fontSize: 13, margin: 0 }}>
+          Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
+        </p>
+      )}
+      <button
+        onClick={() => setShowAdvanced((v) => !v)}
+        style={{ justifySelf: 'start', background: 'none', border: 'none', padding: 0, color: '#2563eb', fontSize: 12 }}
+      >
+        {showAdvanced ? 'Hide pool options' : 'Advanced — choose a pool'}
+      </button>
+      {showAdvanced && (
+        <PoolSelect pools={availablePools} value={pool} onChange={setPool} />
+      )}
+      {!availablePools.length && (
+        <p style={{ fontSize: 12, color: '#991b1b', margin: 0 }}>
+          No pool is assigned to you. Ask admin to add one before registering invoices.
+        </p>
+      )}
+
       {wrongWallet && (
         <div style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8, fontSize: 13 }}>
           Varial is connected to {wallet.address?.slice(0, 8)}…, not the originator ({originator.slice(0, 8)}…).
           Use Switch account to change it before registering or funding.
         </div>
       )}
+
       <label>Customer <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
       <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>The company that owes the invoice.</p>
-      <label>Invoice number <input value={number} onChange={(e) => setNumber(e.target.value)} /></label>
+
+      <label>
+        Invoice reference (from your document)
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input
+            value={number}
+            onChange={(e) => setNumber(e.target.value.trim().toUpperCase())}
+            style={{ flex: 1 }}
+          />
+          <button onClick={() => setNumber(makeReference())}>New reference</button>
+        </div>
+      </label>
+      <p style={{ fontSize: 11, color: validReference ? '#6b7280' : '#b91c1c', margin: 0 }}>
+        Generated for you. Edit it if your document uses a different reference.
+        Use 4–40 letters, numbers or hyphens.
+      </p>
+
       <label>Invoice amount (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
-      <label>Issue date <input value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></label>
-      <label>Due date <input value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
-      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>
-        Enter dates as Unix timestamps (seconds since 1970). The form starts with a valid example.
-      </p>
+
+      <label>
+        When will your customer pay?
+        <select value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))}>
+          <option value={30}>30 days</option>
+          <option value={45}>45 days</option>
+          <option value={60}>60 days</option>
+          <option value={90}>90 days</option>
+        </select>
+      </label>
       <p style={{ fontSize: 11, color: badTenor ? '#b91c1c' : '#6b7280', margin: 0 }}>
-        Payment window: {Number.isFinite(tenorDays) ? tenorDays : '?'} days. The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
+        Issue {issueLabel} → Due {dueLabel} ({windowDays} days). The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
       </p>
+
       <label>Invoice document
         <input
           type="file"
@@ -99,10 +162,11 @@ export function OriginatorActions({
       </label>
       <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>We compute the SHA-256 fingerprint from the file you choose.</p>
       {docHash && <p style={{ fontSize: 11, color: '#6b7280' }}>SHA-256: {docHash}</p>}
+
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => void uploadDocument()}>Upload document</button>
         <button
-          disabled={!docHash || wrongWallet || badTenor}
+          disabled={!docHash || wrongWallet || badTenor || !validReference || !pool}
           onClick={() => void run(registry, 'register', [
             { type: 'address', value: pool },
             { type: 'address', value: wallet.address ?? '' },

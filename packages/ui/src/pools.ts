@@ -8,6 +8,8 @@ export interface PoolOption {
 
 export interface PoolApiConfig {
   pools?: string[]; // addresses of the currently deployed/active pools
+  originatorPools?: string[]; // active pools assigned to the connected originator
+  defaultPool?: string; // pool the originator form uses by default
   assetLabels?: Record<string, string>;
 }
 
@@ -19,8 +21,11 @@ export interface PoolApiConfig {
 export function buildPoolOptions(
   rows: { address: string; asset: string; config_json?: { id?: string } }[],
   config: PoolApiConfig,
+  allowed?: string[],
 ): PoolOption[] {
-  const active = config.pools ?? [];
+  // For an originator, "available" means assigned to that originator, not just
+  // globally active. Admin and investor views pass no override.
+  const active = allowed ?? config.pools ?? [];
   return rows
     .map((p) => ({
       address: p.address,

@@ -11,7 +11,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 - Services up: API `3001`, indexer, keeper, apps on `3000/3011/3012/3013`.
 - Varial set to **Testnet**, with these test identities imported: `originator`, `ops`, `investor-1`, `admin-a`, `admin-b`.
 - Pool selector shows `OLD (do not use)` on the broken pool; pick the active `CCZG4PSQ…` pool.
-- Use a **fresh invoice number** (the demo ones are already onchain).
+- The form generates a fresh invoice reference; do not reuse a demo one.
 - Junior tranche must stay ≥15% of pool value; it was topped up to ~15.6% for funding.
 - Have `demo/dry-run.log`, `demo/acceptance-sheet.csv` and `docs/ACCEPTANCE.md` open as proof.
 
@@ -21,7 +21,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 
 **0:30–1:00 — Public page (`localhost:3000`).** Point at the pool list, asset labels with full addresses, and invoice statuses. Say: "Nobody had to paste a contract address."
 
-**1:00–1:45 — Originator (`localhost:3012`).** Switch to the originator account. Upload a PDF; the SHA-256 appears without anyone typing a hash. Register a new bill with a 45-day tenor on the active pool. Show the success message and tx hash; open it in Stellar Expert.
+**1:00–1:45 — Originator (`localhost:3012`).** Switch to the originator account. The pool is already selected for you. Enter customer and amount, accept the generated reference, choose a 45-day payment window, upload a PDF; the SHA-256 appears without anyone typing a hash. Register the bill. Show the success message and tx hash; open it in Stellar Expert.
 
 **1:45–2:30 — Admin verify (`localhost:3011`).** Switch to the ops account. Show the live NGN/USDT rate line with source and timestamp, press **Use live rate**, type the invoice ID, press **Verify invoice**. Show the onchain result: status changes to Verified.
 

@@ -110,6 +110,9 @@ export function createApi(db: Queryable, options: ApiOptions) {
           registry: process.env.REGISTRY_ADDRESS ?? '',
           factory: process.env.FACTORY_ADDRESS ?? '',
           pools: [process.env.POOL_1_ADDRESS, process.env.POOL_2_ADDRESS].filter(Boolean),
+          originatorPools: (process.env.ORIGINATOR_POOLS ?? '')
+            .split(',').map((v) => v.trim()).filter(Boolean),
+          defaultPool: process.env.POOL_1_ADDRESS ?? '',
           admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
           ops: process.env.OPS_ADDRESS ?? '',
           poolRules: {
@@ -272,8 +275,18 @@ export function createApi(db: Queryable, options: ApiOptions) {
         const contract = String(b.contract ?? '');
         const method = String(b.method ?? '');
         if (!source || !contract || !method) { json(res, 400, { error: 'source, contract and method are required' }); return; }
+        const rawArgs = Array.isArray(b.args) ? b.args : [];
+        if (method === 'register' && rawArgs.length >= 5) {
+          const referenceArg = rawArgs[4] as { type?: string; value?: unknown };
+          const reference = String(referenceArg?.value ?? '').trim().toUpperCase();
+          if (!/^[A-Z0-9-]{4,40}$/.test(reference)) {
+            json(res, 400, { error: 'Invoice reference must be 4-40 letters, numbers or hyphens' });
+            return;
+          }
+          (referenceArg as { value: unknown }).value = reference;
+        }
         const account = await stellar.getAccount(source);
-        const args = (Array.isArray(b.args) ? b.args : []).map(toScVal);
+        const args = rawArgs.map(toScVal);
         let tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
           fee: '100',
           networkPassphrase: passphrase,

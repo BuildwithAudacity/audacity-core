@@ -96,10 +96,14 @@ Like the user is five: the bill needs at least a month to be paid, and the pot h
 
 Open `http://localhost:3012`.
 
-1. **See my invoices** — registered, verified, funded or repaid.
-2. **Register a document hash** — a fingerprint of the invoice PDF. The API stores the fingerprint, not the document.
-3. **Register onchain** — shipper, invoice number and naira amount. The bill now exists in the public notebook.
-4. **Fund** — once ops verified the papers, use the Fund button on that invoice's row in *My invoices*. The trucker gets the USDT advance. The funding button is deliberately not in the *Submit an invoice* form: that form is only for creating a new bill.
+1. **See my invoices** — registered, verified, funded or repaid, with the pool each bill belongs to.
+2. **Your pool is chosen for you** — the form uses the pool assigned to this originator. *Advanced — choose a pool* is only for multi-pool testing.
+3. **Customer and amount** — enter the company that owes the bill and the naira amount.
+4. **Invoice reference** — a valid reference is generated for you; edit it only if the document has its own reference.
+5. **Payment window** — choose 30, 45, 60 or 90 days; the app works out the dates. The pool only buys bills in this range.
+6. **Register a document hash** — a fingerprint of the invoice PDF. The API stores the fingerprint, not the document.
+7. **Register invoice** — the bill now exists in the public notebook.
+8. **Fund** — once ops verified the papers, use the Fund button on that invoice's row in *My invoices*. The trucker gets the USDT advance. The funding button is deliberately not in the *Submit an invoice* form: that form is only for creating a new bill.
 
 **Pass test:** the invoice status changes and the public page reflects it.
 
