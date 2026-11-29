@@ -118,7 +118,7 @@ export function OriginatorActions({
       )}
 
       <label>Customer <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
-      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>The company that owes the invoice.</p>
+      <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>The company that owes the invoice.</p>
 
       <label>
         Invoice reference (from your document)

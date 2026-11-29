@@ -40,7 +40,7 @@ The role badge is a label, not a control. Because the apps stay separate, naviga
 
 ## Visual tokens
 
-Define these once in `packages/ui` and consume them instead of repeating hex values in pages.
+Define these once in `packages/ui` and consume them instead of repeating hex values in pages. The palette follows the neutral `rhea` style of shadcn preset `b27GcrRo`: neutral surfaces, Inter-style font stack, lucide-like icon sizing and the default radius scale. A full shadcn component migration is deliberately deferred until after the demo.
 
 | Role | Token | Starting value |
 | --- | --- | --- |

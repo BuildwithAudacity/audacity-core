@@ -135,7 +135,7 @@ export function AdminConsole({
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
             <thead><tr>
               {['ID', 'Customer', 'Pool', 'Status', 'USDT value', 'Fingerprint', 'Action'].map((h) => (
-                <th key={h} style={{ textAlign: 'left', padding: '8px 10px', background: '#f9fafb', color: 'var(--text-secondary)' }}>{h}</th>
+                <th key={h} style={{ textAlign: 'left', padding: '8px 10px', background: 'var(--bg-muted)', color: 'var(--text-secondary)' }}>{h}</th>
               ))}
             </tr></thead>
             <tbody>

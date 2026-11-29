@@ -15,7 +15,7 @@ export function PageShell({ title, subtitle, children }: {
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 20, marginBottom: 20 }}>
+    <section style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-card)', padding: 20, marginBottom: 20 }}>
       {title && <h2 style={{ fontSize: 16, margin: '0 0 14px' }}>{title}</h2>}
       {children}
     </section>
@@ -64,8 +64,8 @@ export function PoolBadge({ label, address, deprecated }: {
     <span
       title={address}
       style={{
-        display: 'inline-block', background: deprecated ? '#f3f4f6' : '#dcfce7',
-        color: deprecated ? '#6b7280' : '#166534', borderRadius: 999,
+        display: 'inline-block', background: deprecated ? 'var(--bg-muted)' : 'var(--success-bg)',
+        color: deprecated ? 'var(--text-secondary)' : 'var(--success-text)', borderRadius: 'var(--radius-badge)',
         padding: '2px 8px', fontSize: 11, whiteSpace: 'nowrap',
       }}
     >
@@ -84,7 +84,7 @@ export function AppHeader({ title, role, network, children }: {
   return (
     <header style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 20 }}>
       <strong style={{ fontSize: 18 }}>{title}</strong>
-      <span style={{ background: '#e0e7ff', color: '#3730a3', borderRadius: 999, padding: '2px 8px', fontSize: 11 }}>{role}</span>
+      <span style={{ background: 'var(--accent-soft)', color: 'var(--text-primary)', borderRadius: 'var(--radius-badge)', padding: '2px 8px', fontSize: 11 }}>{role}</span>
       {network && (
         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
           Network: <strong>{network.includes('Test') ? 'Testnet' : network}</strong>
@@ -124,7 +124,7 @@ export function ActionResult({ message, tone = 'info', hash }: {
   const background = tone === 'error' ? 'var(--danger-bg)' : tone === 'success' ? 'var(--success-bg)' : 'var(--bg-surface)';
   const color = tone === 'error' ? 'var(--danger-text)' : tone === 'success' ? 'var(--success-text)' : 'var(--text-secondary)';
   return (
-    <p role={tone === 'error' ? 'alert' : 'status'} style={{ background, color, border: '1px solid var(--border)', borderRadius: 8, padding: 8, fontSize: 12, margin: 0 }}>
+    <p role={tone === 'error' ? 'alert' : 'status'} style={{ background, color, border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', padding: 8, fontSize: 12, margin: 0 }}>
       {message}
       {hash && (
         <>
@@ -141,7 +141,7 @@ export function ActionResult({ message, tone = 'info', hash }: {
 /** Native, keyboard-friendly disclosure for technical controls. */
 export function Advanced({ label = 'Advanced', children }: { label?: string; children: ReactNode }) {
   return (
-    <details style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 8 }}>
+    <details style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', padding: 8 }}>
       <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--accent-solid)' }}>{label}</summary>
       <div style={{ marginTop: 8 }}>{children}</div>
     </details>
@@ -169,7 +169,7 @@ export function StatusBadge({ status }: { status: string }) {
     Repaid: '#d1fae5', Defaulted: '#fee2e2', Late: '#fef3c7', Funded: '#dbeafe', Verified: '#e0e7ff',
   };
   return (
-    <span style={{ background: colors[status] ?? '#f3f4f6', borderRadius: 999, padding: '2px 8px', fontSize: 11 }}>
+    <span style={{ background: colors[status] ?? 'var(--bg-muted)', borderRadius: 'var(--radius-badge)', padding: '2px 8px', fontSize: 11 }}>
       {status}
     </span>
   );
@@ -177,7 +177,7 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function Notice({ children }: { children: ReactNode }) {
   return (
-    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: 12, borderRadius: 8, marginBottom: 16 }}>
+    <div style={{ background: 'var(--warning-bg)', border: '1px solid var(--border-strong)', color: 'var(--warning-text)', padding: 12, borderRadius: 'var(--radius-control)', marginBottom: 16 }}>
       {children}
     </div>
   );

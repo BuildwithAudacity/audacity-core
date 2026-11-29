@@ -132,8 +132,8 @@ export function MultisigAdmin({
   }
 
   return (
-    <div style={{ display: 'grid', gap: 10, borderTop: '1px solid #e5e7eb', paddingTop: 12 }}>
-      <p style={{ fontSize: 12, color: '#6b7280', margin: 0 }}>
+    <div style={{ display: 'grid', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+      <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
         Admin approval uses two of three keys. The multisig address is {admin.slice(0, 8)}….
         Sign with one key, use <strong>Switch account</strong> at the top of the page, then sign with a second key.
       </p>
@@ -145,7 +145,7 @@ export function MultisigAdmin({
           </select>
         </label>
         {target === 'pool' && (
-          <p style={{ fontSize: 12, color: '#6b7280', margin: 0, alignSelf: 'center' }}>
+          <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, alignSelf: 'center' }}>
             Pool context: {pool.slice(0, 8)}…
           </p>
         )}
@@ -177,7 +177,7 @@ export function MultisigAdmin({
           />
         </Advanced>
       )}
-      <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>Use these steps in order.</p>
+      <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>Use these steps in order.</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => void build()}>Build transaction</button>
         <button disabled={!unsigned} onClick={() => void signFirst()}>Sign with first key</button>

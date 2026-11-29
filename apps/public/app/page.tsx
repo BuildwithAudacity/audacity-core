@@ -78,7 +78,7 @@ export default async function Page() {
   const defaulted = invoices.filter((i) => i.status === 'Defaulted').length;
 
   const cardStyle = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, marginBottom: 20 };
-  const thStyle = { textAlign: 'left' as const, padding: '8px 10px', background: '#f9fafb', color: 'var(--text-secondary)' };
+  const thStyle = { textAlign: 'left' as const, padding: '8px 10px', background: 'var(--bg-muted)', color: 'var(--text-secondary)' };
   const tdStyle = { padding: '8px 10px', borderBottom: '1px solid var(--border)' };
 
   return (
