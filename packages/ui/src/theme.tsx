@@ -14,13 +14,10 @@ export const tokens = {
   border: '#e5e5e5',
   borderStrong: '#d4d4d4',
 
-  // One restrained accent gives primary actions a focal point while the rest
-  // of the system stays neutral.
-  accentSolid: '#4f46e5',
+  // Accent is kept subdued, as in shadcn's neutral theme.
+  accentSolid: '#262626',
   accentText: '#ffffff',
-  accentSoft: '#eef2ff',
-  accentBorder: '#c7d2fe',
-  accentTextOnSoft: '#3730a3',
+  accentSoft: '#f5f5f5',
 
   // Semantic status roles. Text is paired with icons/labels, never colour alone.
   successText: '#166534',
@@ -58,8 +55,6 @@ export function UiStyles() {
         --accent-solid: ${tokens.accentSolid};
         --accent-text: ${tokens.accentText};
         --accent-soft: ${tokens.accentSoft};
-        --accent-border: ${tokens.accentBorder};
-        --accent-text-soft: ${tokens.accentTextOnSoft};
         --success-text: ${tokens.successText};
         --success-bg: ${tokens.successBg};
         --warning-text: ${tokens.warningText};
