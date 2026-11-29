@@ -1,5 +1,5 @@
 import { backfillInvoices } from './backfill.ts';
-import { createDb, ingestRange, lastLedger, rebuild, runForever } from './indexer.ts';
+import { consumedLedger, createDb, ingestRange, rebuild, runForever } from './indexer.ts';
 
 const url = process.env.DATABASE_URL ?? 'postgres://audacity:audacity@localhost:5432/audacity';
 const rpcUrl = process.env.STELLAR_RPC_URL ?? 'http://localhost:8000/rpc';
@@ -11,7 +11,7 @@ if (mode === 'rebuild') {
   console.log('rebuild complete');
   await db.end();
 } else if (mode === 'once') {
-  const count = await ingestRange(db, rpcUrl, (await lastLedger(db)) + 1);
+  const count = await ingestRange(db, rpcUrl, (await consumedLedger(db)) + 1);
   console.log(`ingested ${count} events`);
   await db.end();
 } else if (mode === 'backfill-invoices') {

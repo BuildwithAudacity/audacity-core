@@ -22,6 +22,35 @@ export async function lastLedger(db: Queryable): Promise<number> {
   return Number(rows[0]?.ledger ?? 0);
 }
 
+// The consumed position is deliberately separate from MAX(events.ledger): a
+// quiet stretch with no contract events still counts as read, and the chain
+// tip must not be reported as "lag" just because nobody emitted an event.
+export async function consumedLedger(db: Queryable): Promise<number> {
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS indexer_state (
+       id INTEGER PRIMARY KEY,
+       consumed_ledger BIGINT NOT NULL DEFAULT 0,
+       updated_at BIGINT NOT NULL DEFAULT 0
+     )`,
+  );
+  await db.query('INSERT INTO indexer_state (id, consumed_ledger) VALUES (1, 0) ON CONFLICT (id) DO NOTHING');
+  const { rows } = await db.query('SELECT consumed_ledger FROM indexer_state WHERE id = 1');
+  const stored = Number(rows[0]?.consumed_ledger ?? 0);
+  if (stored > 0) return stored;
+  // Fresh state with an existing index: seed from the last stored event, or the
+  // indexer will ask the RPC for ledgers it no longer retains.
+  const existing = await lastLedger(db);
+  if (existing > 0) {
+    await setConsumedLedger(db, existing);
+    return existing;
+  }
+  return 0;
+}
+
+export async function setConsumedLedger(db: Queryable, ledger: number): Promise<void> {
+  await db.query('UPDATE indexer_state SET consumed_ledger = $1, updated_at = $2 WHERE id = 1', [ledger, Date.now()]);
+}
+
 type PageParams = { startLedger?: number; cursor?: string; limit?: number };
 
 export async function ingestPage(
@@ -41,6 +70,14 @@ export async function ingestPage(
       response = await server.getEvents(request as any);
       break;
     } catch (error) {
+      const text = String((error as any)?.message ?? error);
+      const range = text.match(/ledger range:\s*(\d+)\s*-\s*(\d+)/);
+      if (range && params.startLedger !== undefined && params.startLedger < Number(range[1])) {
+        // The RPC keeps only a recent window. Jump to its earliest retained
+        // ledger instead of retrying an impossible request forever.
+        await setConsumedLedger(db, Number(range[1]) - 1);
+        return { count: 0, cursor: undefined, latestLedger: Number(range[2]), lastEventLedger: 0 };
+      }
       if (attempt >= 4) throw error;
       await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
     }
@@ -88,10 +125,33 @@ export async function ingestRange(
   db: Queryable,
   rpcUrl: string,
   startLedger: number,
-  limit = 200,
+  limit = 1000,
 ): Promise<number> {
-  const page = await ingestPage(db, rpcUrl, { startLedger, limit });
-  return page.count;
+  let cursor: string | undefined;
+  let pages = 0;
+  let total = 0;
+  let consumed = startLedger - 1;
+
+  for (;;) {
+    const page = await ingestPage(db, rpcUrl, cursor ? { cursor, limit } : { startLedger, limit });
+    total += page.count;
+    pages++;
+
+    if (page.count === 0) {
+      // No events after the start ledger: the RPC confirmed we reached the tip.
+      await setConsumedLedger(db, page.latestLedger);
+      break;
+    }
+    if (page.lastEventLedger > consumed) consumed = page.lastEventLedger;
+    await setConsumedLedger(db, consumed);
+    if (page.lastEventLedger >= page.latestLedger || pages > 100) {
+      await setConsumedLedger(db, page.latestLedger);
+      break;
+    }
+    cursor = page.cursor;
+    if (!cursor) break;
+  }
+  return total;
 }
 
 export async function rebuild(db: Queryable, rpcUrl: string): Promise<void> {
@@ -100,9 +160,17 @@ export async function rebuild(db: Queryable, rpcUrl: string): Promise<void> {
   let pages = 0;
   const startLedger = Number(process.env.INDEXER_START_LEDGER ?? 1);
   for (;;) {
-    const page = await ingestPage(db, rpcUrl, cursor ? { cursor, limit: 200 } : { startLedger, limit: 200 });
+    const page = await ingestPage(db, rpcUrl, cursor ? { cursor, limit: 1000 } : { startLedger, limit: 1000 });
     pages++;
-    if (page.count === 0 || (page.lastEventLedger > 0 && page.lastEventLedger >= page.latestLedger) || pages > 10000) break;
+    if (page.count === 0) {
+      await setConsumedLedger(db, page.latestLedger);
+      break;
+    }
+    if (page.lastEventLedger > 0) await setConsumedLedger(db, page.lastEventLedger);
+    if (page.lastEventLedger >= page.latestLedger || pages > 10000) {
+      await setConsumedLedger(db, page.latestLedger);
+      break;
+    }
     cursor = page.cursor;
     if (!cursor) break;
   }
@@ -115,7 +183,7 @@ export async function runForever(
 ): Promise<never> {
   for (;;) {
     try {
-      await ingestRange(db, rpcUrl, (await lastLedger(db)) + 1);
+      await ingestRange(db, rpcUrl, (await consumedLedger(db)) + 1);
     } catch (error) {
       console.error('indexer poll failed', error);
     }

@@ -27,7 +27,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | # | Item | Status | Notes / next action |
 | --- | --- | --- | --- |
 | I1 | Postgres schema and migrations | **Done** | `infra/db/001_init.sql`; idempotent apply. |
-| I2 | Indexer with cursor pagination and idempotent projection | **Done** | Rebuild from `INDEXER_START_LEDGER`; handles SDK v17 event shapes. |
+| I2 | Indexer with cursor pagination and idempotent projection | **Done** | Rebuild from `INDEXER_START_LEDGER`; handles SDK v17 event shapes. Tracks a separate `indexer_state.consumed_ledger` so quiet ledgers don't look like lag, follows the RPC cursor until tip on each poll, retries transient RPC failures, and jumps to the RPC retention window if the stored cursor expires. |
 | I3 | API: reads, unsigned XDR build, signed XDR submit | **Done** | No signing keys held by backend. |
 | I4 | API `/config` for system-fetched addresses | **Done** | Apps no longer ask developers for contract addresses. |
 | I5 | Keeper late/default detection and TTL bump XDR | **Done** | Alerts currently go to stdout. |

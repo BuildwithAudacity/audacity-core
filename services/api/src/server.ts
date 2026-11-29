@@ -99,8 +99,14 @@ export function createApi(db: Queryable, options: ApiOptions) {
       }
 
       if (req.method === 'GET' && path === '/health') {
-        const { rows } = await db.query('SELECT COALESCE(MAX(ledger), 0)::bigint AS ledger FROM events');
-        const indexerLedger = Number(rows[0]?.ledger ?? 0);
+        let indexerLedger = 0;
+        try {
+          const { rows } = await db.query('SELECT consumed_ledger FROM indexer_state WHERE id = 1');
+          indexerLedger = Number(rows[0]?.consumed_ledger ?? 0);
+        } catch {
+          const { rows } = await db.query('SELECT COALESCE(MAX(ledger), 0)::bigint AS ledger FROM events');
+          indexerLedger = Number(rows[0]?.ledger ?? 0);
+        }
         let chainLedger = indexerLedger;
         try { chainLedger = Number((await stellar.getLatestLedger()).sequence); } catch { /* RPC unavailable */ }
         json(res, 200, {
