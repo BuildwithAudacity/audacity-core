@@ -6,6 +6,6 @@ CREATE TABLE IF NOT EXISTS indexer_state (
   updated_at BIGINT NOT NULL DEFAULT 0
 );
 
-INSERT INTO indexer_state (id, consumed_ledger)
-VALUES (1, 0)
+INSERT INTO indexer_state (id, consumed_ledger, updated_at)
+VALUES (1, 0, 0)
 ON CONFLICT (id) DO NOTHING;

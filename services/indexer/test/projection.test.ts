@@ -11,6 +11,7 @@ const db = createDb(
 
 const POOL = 'CPOOL';
 const ASSET = 'CASSET';
+const VAULT = 'CVAULT';
 
 const events: JsonEvent[] = [
   {
@@ -50,11 +51,23 @@ const events: JsonEvent[] = [
     topics: ['deposit_requested', 'GINVESTOR'],
     value: { amount: '10000000000', tranche: ['Senior'] },
   },
+  {
+    contract: VAULT, name: 'vault_mint', ledger: 16, txHash: 'tx7',
+    topics: ['vault_mint', 'GINVESTOR'],
+    value: { amount: '5000000000' },
+  },
 ];
+
+async function seedVault() {
+  await db.query(
+    'INSERT INTO vaults (address, pool, tranche) VALUES ($1,$2,$3) ON CONFLICT (address) DO UPDATE SET pool=$2, tranche=$3',
+    [VAULT, POOL, 'Senior'],
+  );
+}
 
 async function counts(): Promise<Record<string, number>> {
   const result: Record<string, number> = {};
-  for (const table of ['pools', 'invoices', 'epochs', 'requests', 'events']) {
+  for (const table of ['pools', 'invoices', 'epochs', 'requests', 'positions', 'vault_events', 'events']) {
     const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM ${table}`);
     result[table] = Number(rows[0].n);
   }
@@ -63,9 +76,13 @@ async function counts(): Promise<Record<string, number>> {
 
 test('projection is idempotent and rebuildable', async () => {
   await clearProjections(db);
+  await seedVault();
   for (const ev of events) await applyDecodedEvent(db, ev);
   const first = await counts();
-  assert.deepEqual(first, { pools: 1, invoices: 1, epochs: 1, requests: 1, events: 6 });
+  assert.deepEqual(first, {
+    pools: 1, invoices: 1, epochs: 1, requests: 1,
+    positions: 1, vault_events: 1, events: 7,
+  });
 
   const { rows: inv } = await db.query(
     `SELECT status, fx_rate, face_value, advance, invoice_number, seller_ref, originator, doc_hash
@@ -85,11 +102,20 @@ test('projection is idempotent and rebuildable', async () => {
   assert.equal(req[0].tranche, 'Senior');
   assert.equal(String(req[0].amount), '10000000000');
 
+  const { rows: pos } = await db.query('SELECT tranche, shares::text AS shares FROM positions');
+  assert.equal(pos.length, 1);
+  assert.equal(pos[0].tranche, 'Senior');
+  assert.equal(String(pos[0].shares), '5000000000');
+
   for (const ev of events) await applyDecodedEvent(db, ev);
   assert.deepEqual(await counts(), first, 'replaying the same events must not duplicate rows');
 
   await clearProjections(db);
-  assert.deepEqual(await counts(), { pools: 0, invoices: 0, epochs: 0, requests: 0, events: 0 });
+  await seedVault();
+  assert.deepEqual(await counts(), {
+    pools: 0, invoices: 0, epochs: 0, requests: 0,
+    positions: 0, vault_events: 0, events: 0,
+  });
   for (const ev of events) await applyDecodedEvent(db, ev);
   assert.deepEqual(await counts(), first, 'rebuild produces the same projection');
   await db.end();

@@ -13,7 +13,7 @@ export async function applyMigrations(
 }
 
 export async function clearProjections(db: Queryable): Promise<void> {
-  await db.query('TRUNCATE events, epochs, positions, requests, whitelist_entries, invoices, pools RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE events, epochs, positions, requests, whitelist_entries, invoices, pools, vaults, vault_events RESTART IDENTITY CASCADE');
 }
 
 export function bigintToString(value: unknown): string {

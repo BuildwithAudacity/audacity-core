@@ -129,6 +129,30 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
       );
       return;
     }
+    case 'VaultMint':
+    case 'VaultBurn': {
+      const vault = ev.contract;
+      const wallet = str(t[1] ?? obj.wallet);
+      const amount = num(obj.amount ?? v);
+      const { rows } = await db.query('SELECT pool, tranche FROM vaults WHERE address = $1', [vault]);
+      if (!rows.length || !wallet) return;
+      const { pool, tranche } = rows[0] as { pool: string; tranche: string };
+      const id = `${ev.txHash}:${vault}:${ev.ledger}:${wallet}:${name}:${amount}`;
+      const inserted = await db.query(
+        `INSERT INTO vault_events (id, pool, wallet, tranche, kind, amount)
+         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO NOTHING`,
+        [id, pool, wallet, tranche, name === 'VaultMint' ? 'mint' : 'burn', amount],
+      ) as unknown as { rowCount?: number };
+      if (!inserted.rowCount) return;
+      const delta = name === 'VaultMint' ? BigInt(amount) : -BigInt(amount);
+      await db.query(
+        `INSERT INTO positions (pool, wallet, tranche, shares) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (pool, wallet, tranche)
+         DO UPDATE SET shares = positions.shares + EXCLUDED.shares`,
+        [pool, wallet, tranche, delta.toString()],
+      );
+      return;
+    }
     default:
       return;
   }
