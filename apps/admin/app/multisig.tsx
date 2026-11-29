@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  buildUnsignedXdr, combineAndSubmit, errorMessage, useWallet, type TxArg,
+  ActionResult, Advanced, buildUnsignedXdr, combineAndSubmit, errorMessage, useWallet, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -61,6 +61,7 @@ export function MultisigAdmin({
   const [sig1, setSig1] = useState('');
   const [sig2, setSig2] = useState('');
   const [message, setMessage] = useState('');
+  const [resultHash, setResultHash] = useState('');
 
   const contract = target === 'registry' ? registry : pool;
 
@@ -113,7 +114,8 @@ export function MultisigAdmin({
     try {
       setMessage('Combining signatures and submitting…');
       const result = await combineAndSubmit(API_URL, [sig1, sig2]);
-      setMessage(`${action.replace(/_/g, ' ')} submitted. Transaction ${result.hash ?? result.status ?? 'accepted'}`);
+      setResultHash(result.hash ?? '');
+      setMessage(`${action.replace(/_/g, ' ')} submitted${result.hash ? '' : ` — ${result.status ?? 'accepted'}`}`);
       setUnsigned(''); setSig1(''); setSig2('');
     } catch (error) { setMessage(errorMessage(error)); }
   }
@@ -164,16 +166,16 @@ export function MultisigAdmin({
         <label>Target version <input value={version} onChange={(e) => setVersion(e.target.value)} /></label>
       )}
       {action === 'set_params' && (
-        <>
+        <Advanced label="Edit pool parameters">
           <button onClick={() => void loadConfig()}>Load current config</button>
           <textarea
             value={configJson}
             onChange={(e) => setConfigJson(e.target.value)}
             rows={12}
             spellCheck={false}
-            style={{ width: '100%', fontFamily: 'monospace', fontSize: 11 }}
+            style={{ width: '100%', fontFamily: 'monospace', fontSize: 11, marginTop: 8 }}
           />
-        </>
+        </Advanced>
       )}
       <p style={{ fontSize: 11, color: '#6b7280', margin: 0 }}>Use these steps in order.</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -182,7 +184,11 @@ export function MultisigAdmin({
         <button disabled={!sig1} onClick={() => void signSecond()}>Switch and sign with second key</button>
         <button disabled={!sig1 || !sig2} onClick={() => void finish()}>Combine and submit</button>
       </div>
-      {message && <p style={{ color: '#6b7280', fontSize: 13 }}>{message}</p>}
+      <ActionResult
+        message={message}
+        tone={message.startsWith('Unable') || message.startsWith('Two signatures') ? 'error' : message.includes('submitted') ? 'success' : 'info'}
+        hash={resultHash}
+      />
     </div>
   );
 }
