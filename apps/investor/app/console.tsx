@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, performAction, PoolSelect,
-  toSmallestUnits, useWallet, type PoolOption, type TxArg,
+  ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, NextStep, performAction,
+  PoolSelect, PrimaryButton, toSmallestUnits, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -77,8 +77,29 @@ export function InvestorConsole({
     }
   }
 
+  const kycApproved = kycStatus !== 'Not approved yet' && kycStatus !== 'Not checked';
+  const hasShares = positions.length > 0;
+  const nextTarget = !kycApproved ? '' : hasShares ? 'cash-out' : 'invest';
+
   return (
     <div style={{ display: 'grid', gap: 24 }}>
+      <NextStep
+        sentence={!kycApproved
+          ? 'Ask ops to approve your wallet before you can invest.'
+          : hasShares
+            ? `You hold ${positions.length} share type${positions.length === 1 ? '' : 's'}. Request cash-out at the next epoch close.`
+            : 'Invest USDT to receive shares in this pool.'}
+        reason={!kycApproved
+          ? 'KYC approval and pool whitelisting are both required by the contract.'
+          : 'Shares are issued when ops closes an epoch.'}
+        action={nextTarget ? (
+          <PrimaryButton onClick={() => document.getElementById(nextTarget)?.scrollIntoView({ behavior: 'smooth' })}>
+            {nextTarget === 'invest' ? 'Invest USDT' : 'Request cash-out'}
+          </PrimaryButton>
+        ) : (
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Identity pending.</span>
+        )}
+      />
       <ActionResult
         message={message}
         tone={message.startsWith('Unable') ? 'error' : message.includes('submitted') ? 'success' : 'info'}
@@ -103,6 +124,7 @@ export function InvestorConsole({
         />
       </Card>
 
+      <div id="invest">
       <Card title="Invest USDT">
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
           Your USDT goes into the pool now. Shares are issued at the next epoch close.
@@ -125,7 +147,9 @@ export function InvestorConsole({
           { type: 'i128', value: toSmallestUnits(investAmount) ?? '0' },
         ], 'invest', true)}>Invest USDT</button>
       </Card>
+      </div>
 
+      <div id="cash-out">
       <Card title="Request cash-out">
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
           You can ask to take money out, but it only settles at the next epoch close.
@@ -145,6 +169,7 @@ export function InvestorConsole({
           { type: 'i128', value: toSmallestUnits(withdrawShares) ?? '0' },
         ], 'request cash-out', true)}>Request cash-out</button>
       </Card>
+      </div>
 
       <Card title="Pending requests">
         <DataTable

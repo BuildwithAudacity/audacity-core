@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ActionResult, Amount, Card, EmptyState, errorMessage, performAction, PoolBadge,
-  PoolSelect, StatusBadge, useWallet, type PoolOption, type TxArg,
+  ActionResult, Amount, Card, EmptyState, errorMessage, NextStep, performAction,
+  PoolBadge, PoolSelect, PrimaryButton, StatusBadge, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 import { MultisigAdmin } from './multisig.tsx';
 
@@ -108,9 +108,31 @@ export function AdminConsole({
   const review = invoices.filter((i) => i.status === 'Registered' || i.status === 'Verified');
   const visible = showAll ? invoices : review;
   const poolByAddress = new Map(pools.map((p) => [p.address, p]));
+  const nextVerify = review.find((i) => i.status === 'Registered');
 
   return (
     <div style={{ display: 'grid', gap: 24 }}>
+      <NextStep
+        sentence={nextVerify
+          ? `Invoice ${nextVerify.id} is registered and needs document verification.`
+          : 'All caught up. No invoices are waiting for review.'}
+        reason={nextVerify
+          ? 'Check the uploaded document, then confirm the live rate and sign with the ops wallet.'
+          : 'New registered invoices will appear in the review table automatically.'}
+        action={nextVerify ? (
+          <PrimaryButton
+            disabled={wrongWallet || !Number(rate)}
+            onClick={() => void run(registry, 'verify', [
+              { type: 'u64', value: nextVerify.id },
+              { type: 'i128', value: rate },
+            ], `verify invoice ${nextVerify.id}`)}
+          >
+            Verify invoice {nextVerify.id}
+          </PrimaryButton>
+        ) : (
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Nothing to do right now.</span>
+        )}
+      />
       <ActionResult
         message={message}
         tone={message.startsWith('Unable') || message.startsWith('Switch') ? 'error' : message.includes('submitted') ? 'success' : 'info'}

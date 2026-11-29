@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ActionResult, errorMessage, performAction, useWallet } from '@audacity/ui';
+import { ActionResult, errorMessage, performAction, PrimaryButton, useWallet } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -16,6 +16,7 @@ export function FundInvoiceButton({
   issueDate,
   dueDate,
   rules,
+  primary = false,
 }: {
   pool: string;
   id: string;
@@ -24,6 +25,7 @@ export function FundInvoiceButton({
   issueDate: string | number;
   dueDate: string | number;
   rules: Rules;
+  primary?: boolean;
 }) {
   const wallet = useWallet();
   const [message, setMessage] = useState('');
@@ -65,9 +67,15 @@ export function FundInvoiceButton({
 
   return (
     <div>
-      <button disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
-        Fund invoice
-      </button>
+      {primary ? (
+        <PrimaryButton disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
+          Fund invoice {id}
+        </PrimaryButton>
+      ) : (
+        <button disabled={Boolean(reason)} title={reason || `Fund invoice ${id}`} onClick={() => void fund()}>
+          Fund invoice
+        </button>
+      )}
       <ActionResult
         message={message}
         tone={message.startsWith('Unable') || reason ? 'error' : message.startsWith('Invoice funded') ? 'success' : 'info'}

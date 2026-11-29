@@ -4,6 +4,7 @@ import {
 } from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
 import { FundInvoiceButton } from './fund-button.tsx';
+import { OriginatorNextStep } from './next-step.tsx';
 
 export const dynamic = 'force-dynamic';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
@@ -69,9 +70,13 @@ export default async function Page() {
       ]} />
 
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
-      {!activeLabels.length && !error && (
-        <Notice>No pool is assigned to this originator yet. Ask admin to add one before registering invoices.</Notice>
-      )}
+      <OriginatorNextStep
+        invoices={invoices}
+        originator={originator}
+        rules={poolRules}
+        hasPool={activeLabels.length > 0}
+        availablePools={poolOptions.filter((p) => !p.deprecated).map((p) => p.address)}
+      />
 
       <Card title="My invoices">
         <DataTable
@@ -110,6 +115,7 @@ export default async function Page() {
         </p>
       </Card>
 
+      <div id="submit-invoice">
       <Card title="Submit an invoice">
         {!registry && <Notice>The registry contract address was not returned by the API. Check the API configuration.</Notice>}
         <OriginatorActions
@@ -120,6 +126,7 @@ export default async function Page() {
           defaultPool={defaultPool}
         />
       </Card>
+      </div>
     </main>
   );
 }
