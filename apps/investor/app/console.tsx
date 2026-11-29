@@ -123,7 +123,7 @@ export function InvestorConsole({
         <p style={{ fontSize: 11, color: '#6b7280', margin: '6px 0 12px' }}>Enter USDT as a human amount.</p>
         <button onClick={() => void run('request_deposit', [
           { type: 'address', value: wallet.address ?? '' },
-          { type: 'symbol', value: tranche },
+          { type: 'enum', value: tranche },
           { type: 'i128', value: toSmallestUnits(investAmount) ?? '0' },
         ], 'invest', true)}>Invest USDT</button>
       </section>
@@ -142,7 +142,7 @@ export function InvestorConsole({
         <p style={{ fontSize: 11, color: '#6b7280', margin: '6px 0 12px' }}>Shares are tokens, not USDT. One share token has 7 decimals.</p>
         <button onClick={() => void run('request_withdraw', [
           { type: 'address', value: wallet.address ?? '' },
-          { type: 'symbol', value: tranche },
+          { type: 'enum', value: tranche },
           { type: 'i128', value: toSmallestUnits(withdrawShares) ?? '0' },
         ], 'request cash-out', true)}>Request cash-out</button>
       </section>

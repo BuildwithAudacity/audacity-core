@@ -29,13 +29,15 @@ function toStructScVal(value: Record<string, unknown>): unknown {
   return xdr.ScVal.scvMap(entries);
 }
 
-function toScVal(arg: TxArg): unknown {
+export function toScVal(arg: TxArg): unknown {
   switch (arg.type) {
     case 'address': return nativeToScVal(String(arg.value), { type: 'address' });
     case 'i128': return nativeToScVal(BigInt(String(arg.value)), { type: 'i128' });
     case 'u64': return nativeToScVal(BigInt(String(arg.value)), { type: 'u64' });
     case 'u32': return nativeToScVal(Number(arg.value), { type: 'u32' });
     case 'symbol': return nativeToScVal(String(arg.value), { type: 'symbol' });
+    // Soroban contracttype enums are encoded as a one-element vector of symbols.
+    case 'enum': return xdr.ScVal.scvVec([nativeToScVal(String(arg.value), { type: 'symbol' }) as any]);
     case 'bool': return nativeToScVal(arg.value === true || arg.value === 'true');
     case 'bytes32':
       return nativeToScVal(Buffer.from(String(arg.value).replace(/^0x/, ''), 'hex'), { type: 'bytes' });

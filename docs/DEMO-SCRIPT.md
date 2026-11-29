@@ -9,6 +9,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 ## Before you start (checklist)
 
 - Services up: API `3001`, indexer, keeper, apps on `3000/3011/3012/3013`.
+- Run the pre-demo checks in [TEST-COVERAGE.md](./TEST-COVERAGE.md) and record that they passed.
 - Varial set to **Testnet**, with these test identities imported: `originator`, `ops`, `investor-1`, `admin-a`, `admin-b`.
 - Pool selector shows `OLD (do not use)` on the broken pool; pick the active `CCZG4PSQ…` pool.
 - The form generates a fresh invoice reference; do not reuse a demo one.
