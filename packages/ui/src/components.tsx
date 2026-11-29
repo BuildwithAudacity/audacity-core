@@ -22,11 +22,13 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
   );
 }
 
-export function DataTable({ headers, rows, empty, numericColumns = [] }: {
+export function DataTable({ headers, rows, empty, numericColumns = [], narrowCards = true }: {
   headers: string[];
   rows: ReactNode[][];
   empty?: ReactNode;
   numericColumns?: number[];
+  /** Set false for ledgers that must stay a table on every screen width. */
+  narrowCards?: boolean;
 }) {
   const numeric = (index: number) => numericColumns.includes(index);
   const cellStyle = (index: number): React.CSSProperties => ({
@@ -46,23 +48,29 @@ export function DataTable({ headers, rows, empty, numericColumns = [] }: {
     letterSpacing: '0.05em',
   });
 
+  const table = (
+    <div style={{ overflowX: 'auto' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+        <thead><tr>{headers.map((h, i) => <th key={h} style={headStyle(i)}>{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={`wide-${i}`}>
+              {row.map((cell, j) => <td key={j} style={cellStyle(j)}>{cell}</td>)}
+            </tr>
+          ))}
+          {!rows.length && (
+            <tr><td colSpan={headers.length} style={{ padding: 12 }}>{empty ?? 'Nothing here yet.'}</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  if (!narrowCards) return table;
+
   return (
     <>
-      <div className="ui-wide-only" style={{ overflowX: 'auto' }}>
-        <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-          <thead><tr>{headers.map((h, i) => <th key={h} style={headStyle(i)}>{h}</th>)}</tr></thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={`wide-${i}`}>
-                {row.map((cell, j) => <td key={j} style={cellStyle(j)}>{cell}</td>)}
-              </tr>
-            ))}
-            {!rows.length && (
-              <tr><td colSpan={headers.length} style={{ padding: 12 }}>{empty ?? 'Nothing here yet.'}</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <div className="ui-wide-only">{table}</div>
       <div className="ui-narrow-only">
         {rows.map((row, i) => (
           <div key={`narrow-${i}`} style={{

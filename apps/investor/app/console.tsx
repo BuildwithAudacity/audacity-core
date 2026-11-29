@@ -196,6 +196,7 @@ export function InvestorConsole({
         <DataTable
           headers={['Epoch', 'Pool value', 'Safe value', 'Riskier value', 'Safe price', 'Riskier price']}
           numericColumns={[0, 1, 2, 3, 4, 5]}
+          narrowCards={false}
           rows={epochs.map((e) => [
             e.epoch,
             <Amount key={`pv-${e.epoch}`} value={e.pool_value} />,
