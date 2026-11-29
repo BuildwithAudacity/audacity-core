@@ -114,13 +114,14 @@ Open `http://localhost:3012`.
 
 Open `http://localhost:3013`.
 
-1. **Check KYC** — press *Check KYC*. Either "KYC: passed" or "No KYC record yet".
-2. **Request deposit** — USDT moves into the pot, but no shares yet. Shares come only at settle day.
-3. **Wait for close epoch** — ops presses the button on the admin screen.
-4. **Request withdrawal** — queue taking money out later.
-5. **Cancel request** — if they change their mind before settle day.
+1. **Check your status** — the page shows your wallet and KYC status at the top.
+2. **Choose a pool and a share type** — *Safe share (Senior)* is steadier; *Riskier share (Junior)* takes losses first but can earn more.
+3. **Invest USDT** — enter a human amount like `1000.50`. USDT moves into the pot now; shares are issued only at the next epoch close.
+4. **Wait for close epoch** — ops presses the button on the admin screen.
+5. **Request cash-out** — enter the number of shares you want to sell; it settles at the next epoch close. Amounts are in shares, not USDT.
+6. **Cancel request** — press the button on a pending request row if you change your mind before settle day.
 
-**Pass test:** after close epoch, the epoch history shows new pool value, tranche values and share prices.
+**Pass test:** after close epoch, the epoch history shows new pool value, tranche values and share prices, and *Your position* shows your shares.
 
 ### The alarm clock (keeper)
 

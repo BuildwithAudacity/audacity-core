@@ -92,7 +92,8 @@ export function createApi(db: Queryable, options: ApiOptions) {
           note: 'This is a JSON API, not a website. Use the apps on ports 3000/3011/3012/3013, or try one of the endpoints.',
           endpoints: [
             '/health', '/config', '/pools', '/pools/:address', '/pool-config', '/invoices', '/epochs',
-            '/stats/:originator', '/kyc/:wallet', '/fx-rate', '/tx/build', '/tx/submit',
+            '/stats/:originator', '/kyc/:wallet', '/positions', '/requests',
+            '/fx-rate', '/tx/build', '/tx/submit',
           ],
         });
         return;
@@ -231,6 +232,31 @@ export function createApi(db: Queryable, options: ApiOptions) {
         const wallet = decodeURIComponent(path.slice('/kyc/'.length));
         const { rows } = await db.query('SELECT * FROM kyc_records WHERE wallet = $1', [wallet]);
         json(res, rows.length ? 200 : 404, rows[0] ?? { error: 'no KYC record' });
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/positions') {
+        const pool = String(url.searchParams.get('pool') ?? '');
+        const wallet = String(url.searchParams.get('wallet') ?? '');
+        if (!pool || !wallet) { json(res, 400, { error: 'pool and wallet are required' }); return; }
+        const { rows } = await db.query(
+          'SELECT tranche, shares::text AS shares FROM positions WHERE pool = $1 AND wallet = $2 ORDER BY tranche',
+          [pool, wallet],
+        );
+        json(res, 200, rows);
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/requests') {
+        const pool = String(url.searchParams.get('pool') ?? '');
+        const wallet = String(url.searchParams.get('wallet') ?? '');
+        if (!pool || !wallet) { json(res, 400, { error: 'pool and wallet are required' }); return; }
+        const { rows } = await db.query(
+          `SELECT id::text, tranche, kind, amount::text AS amount, filled::text AS filled, status, day
+           FROM requests WHERE pool = $1 AND wallet = $2 ORDER BY id DESC LIMIT 50`,
+          [pool, wallet],
+        );
+        json(res, 200, rows);
         return;
       }
 

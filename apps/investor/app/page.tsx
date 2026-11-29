@@ -1,15 +1,19 @@
-import { buildPoolOptions, Card, DataTable, Notice, PageShell, WalletButton, type PoolOption } from '@audacity/ui';
-import { InvestorActions } from './actions.tsx';
+import { buildPoolOptions, Notice, PageShell, WalletButton, type PoolOption } from '@audacity/ui';
+import { InvestorConsole } from './console.tsx';
 
 export const dynamic = 'force-dynamic';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 
 type PoolRow = { address: string; asset: string; config_json?: { id?: string } };
+type Epoch = {
+  epoch: string; pool_value: string; senior_value: string; junior_value: string;
+  senior_price: string; junior_price: string;
+};
 
 export default async function Page() {
   let poolOptions: PoolOption[] = [];
-  let firstActive: PoolOption | undefined;
-  let epochs: any[] = [];
+  let epochs: Epoch[] = [];
+  let network = '';
   let error: string | null = null;
   try {
     const [poolRes, configRes] = await Promise.all([
@@ -18,38 +22,22 @@ export default async function Page() {
     ]);
     const rows = await poolRes.json() as PoolRow[];
     const config = await configRes.json() as {
-      assetLabels?: Record<string, string>; pools?: string[];
+      assetLabels?: Record<string, string>; pools?: string[]; networkPassphrase?: string;
     };
+    network = config.networkPassphrase ?? '';
     poolOptions = buildPoolOptions(rows, config);
-    firstActive = poolOptions.find((p) => !p.deprecated) ?? poolOptions[0];
+    const firstActive = poolOptions.find((p) => !p.deprecated) ?? poolOptions[0];
     if (firstActive?.address) {
       const e = await fetch(`${API_URL}/epochs?pool=${encodeURIComponent(firstActive.address)}`, { cache: 'no-store' });
-      if (e.ok) epochs = await e.json();
+      if (e.ok) epochs = await e.json() as Epoch[];
     }
   } catch (err) { error = String(err); }
 
   return (
-    <PageShell title="Investor app" subtitle="Request deposits and withdrawals; positions settle at epoch close.">
+    <PageShell title="Investor app" subtitle="Invest USDT, receive share tokens and request cash-out at epoch close.">
       <div style={{ marginBottom: 20 }}><WalletButton /></div>
-      {firstActive && (
-        <p style={{ fontSize: 12, color: '#166534', margin: '-12px 0 18px' }}>
-          Epoch history shows {firstActive.label} ({firstActive.address.slice(0, 8)}…), the active pool.
-          Use the pool selector below to switch to another active pool.
-        </p>
-      )}
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
-
-      <Card title="Epoch history">
-        <DataTable
-          headers={['Epoch', 'Pool value', 'Senior value', 'Junior value', 'Senior price', 'Junior price']}
-          rows={epochs.map((e) => [e.epoch, e.pool_value, e.senior_value, e.junior_value, e.senior_price, e.junior_price])}
-          empty="No epochs yet. An epoch appears after ops closes the first one."
-        />
-      </Card>
-
-      <Card title="Requests">
-        <InvestorActions pools={poolOptions} />
-      </Card>
+      <InvestorConsole pools={poolOptions} epochs={epochs} network={network} />
     </PageShell>
   );
 }

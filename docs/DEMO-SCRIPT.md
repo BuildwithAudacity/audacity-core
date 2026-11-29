@@ -29,7 +29,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 
 **3:00–3:45 — Admin multisig.** In the *Admin multisig (two signatures)* card: build `pause`, sign with `admin-a`, use **Switch account**, sign with `admin-b`, combine and submit. Say: "Two grown-ups turn their keys before the door opens." Then unpause the same way.
 
-**3:45–4:30 — Investor (`localhost:3013`).** Switch to `investor-1`. Show epoch history and the current position. Mention the deposit that funds the pool and the epoch close that prices shares.
+**3:45–4:30 — Investor (`localhost:3013`).** Switch to `investor-1`. Show the KYC status, the pool selector, the Safe/Riskier share explanation, and the **Invest USDT** button with a human amount. Show pending requests and epoch history. Mention that shares are issued at epoch close and that the USDT in the pool is what funds invoices.
 
 **4:30–5:00 — Proof and honesty.** The proof is **onchain**: open the transaction hashes in Stellar Expert and read the invoice/epoch state back from the contracts. The spreadsheet is secondary reconciliation evidence, not the source of truth — the indexer rebuilds its tables from onchain events. Then state the boundaries plainly: testnet with demo keys; free FX sources are a suggestion ops confirms; document files are currently hashes only (encrypted store is next); external audit and production keys are still outstanding.
 
