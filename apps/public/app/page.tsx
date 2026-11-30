@@ -1,7 +1,7 @@
 import {
   Amount, Card, compactUsd, DataTable, EmptyState, fromSmallestUnits, PoolBadge,
-  ProtocolCharts, PublicShell, StatBand, StatHint, StatusBadge, StatusStrip, Table,
-  TableBody, TableCell, TableHead, TableHeader, TableRow, TableSection, UiStyles,
+  ProtocolCharts, PublicShell, StatBand, StatHint, StatusBadge, Table, TableBody,
+  TableCell, TableHead, TableHeader, TableRow, TableSection, UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -58,7 +58,7 @@ async function load() {
 }
 
 export default async function Page() {
-  const { pools, invoices, network, assetLabels, activePools, lag, error } = await load();
+  const { pools, invoices, assetLabels, activePools, lag, error } = await load();
 
   const poolInfo = new Map(pools.map((p) => {
     const deprecated = activePools.length > 0 && !activePools.includes(p.address);
@@ -68,10 +68,6 @@ export default async function Page() {
       asset: assetLabels[p.asset] ?? p.asset,
     }] as const;
   }));
-  const activeLabels = pools
-    .filter((p) => activePools.includes(p.address))
-    .map((p) => p.config_json?.id ?? p.address.slice(0, 8));
-
   const byOriginator = new Map<string, Invoice[]>();
   for (const inv of invoices) {
     const list = byOriginator.get(inv.originator) ?? [];
@@ -111,11 +107,11 @@ export default async function Page() {
   const tdNum = { ...tdStyle, textAlign: 'right' as const, fontWeight: 500, fontVariantNumeric: 'tabular-nums' };
 
   return (
-    <PublicShell>
+    <PublicShell indexerLag={lag}>
       <UiStyles />
       <section style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-card)', padding: 24, marginBottom: 32,
+        borderRadius: 'var(--radius-card)', padding: 24, marginBottom: 40,
       }}
       >
         <span style={{
@@ -163,12 +159,6 @@ export default async function Page() {
           },
         ]}
       />
-
-      <StatusStrip items={[
-        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
-        { label: 'Active pools', value: activeLabels.join(', ') || 'none', tone: 'normal' },
-        { label: 'Source', value: 'indexed contract events', tone: 'normal' },
-      ]} />
 
       <ProtocolCharts
         invoices={invoices.map((i) => ({

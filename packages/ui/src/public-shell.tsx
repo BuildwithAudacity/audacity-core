@@ -71,7 +71,7 @@ function AppearanceGroup() {
 }
 
 /** App shell for the public protocol view: role navigation lives in the sidebar. */
-export function PublicShell({ children }: { children: ReactNode }) {
+export function PublicShell({ children, indexerLag = 0 }: { children: ReactNode; indexerLag?: number }) {
   return (
     <TooltipProvider>
       <SidebarProvider>
@@ -91,6 +91,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter className="px-2">
+            <div className="mb-3 flex items-center gap-2 px-2 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden">
+              <span className={`size-1.5 rounded-full ${indexerLag <= 5 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              <span>
+                Indexer: <strong className="text-foreground">{indexerLag <= 5 ? 'up to date' : `${indexerLag} ledgers behind`}</strong>
+              </span>
+            </div>
             <AppearanceGroup />
           </SidebarFooter>
           <SidebarRail />

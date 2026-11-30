@@ -23,8 +23,8 @@ export function TableSection({ title, description, actions, children }: {
   children: ReactNode;
 }) {
   return (
-    <section className="mb-8">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <section className="mb-10">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
           {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
@@ -64,7 +64,7 @@ export function StatBand({ title, description, stats }: {
   stats: Array<{ label: string; value: ReactNode; detail?: ReactNode; hint?: string }>;
 }) {
   return (
-    <section className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b pb-6">
+    <section className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b pb-8">
       <div className="min-w-[220px]">
         <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
         {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
