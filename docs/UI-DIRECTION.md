@@ -181,6 +181,7 @@ We now use real shadcn components, generated from preset `b27IKSEC` (style `base
 - `Button`, `Card`, `DataTable`, `Badge`, `EmptyState`, `Notice` and `Advanced` are app-facing wrappers over those primitives. Their public API is unchanged, so pages did not need a rewrite.
 - Accordion is used for Advanced disclosures, Tabs for the admin review queue, Dialog for the two-key approval explainer, Select for pool/share/action choices, and Input/Label for all form fields.
 - Select labels are passed explicitly to `SelectValue`: Base UI falls back to the raw value when item labels are complex fragments.
+- **Badges are for short status values only** — `Verified`, `Funded`, `Late`, `Active pool`, role names. They describe something that can change and they are one word or a very short value. Static informational labels such as **Next step**, section headings and descriptive captions are plain small uppercase text, never badges. Multi-word text does not go in a badge.
 
 When adding a component, generate it in an app with the preset, then copy it into `packages/ui/src/components/ui/` with relative imports and export it from `packages/ui/src/index.ts`. Do not generate a second copy into an app's `components/` directory.
 

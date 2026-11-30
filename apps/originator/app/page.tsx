@@ -58,7 +58,7 @@ export default async function Page() {
   const activeLabels = poolOptions.filter((p) => !p.deprecated).map((p) => p.label);
 
   return (
-    <main style={{ maxWidth: 1080, margin: '0 auto', padding: '40px 24px 80px' }}>
+    <main style={{ maxWidth: 1440, margin: '0 auto', padding: '40px 24px 80px' }}>
       <UiStyles />
       <AppHeader title="AudaCity Receivables" role="Originator" network={network}>
         <WalletButton />

@@ -40,7 +40,7 @@ export function PageShell({ title, subtitle, children }: {
   title: string; subtitle?: string; children: ReactNode;
 }) {
   return (
-    <main className="mx-auto max-w-[1080px] px-6 pt-10 pb-20">
+    <main className="mx-auto max-w-[1440px] px-6 pt-10 pb-20">
       <h1 className="mb-1 text-[30px] font-semibold tracking-tight">{title}</h1>
       {subtitle && <p className="mb-6 text-sm text-muted-foreground">{subtitle}</p>}
       {children}
@@ -141,7 +141,7 @@ export function NextStep({ sentence, reason, action }: {
 }) {
   return (
     <ShadcnCard className="mb-5 gap-0 border-muted bg-muted/40 p-4">
-      <Badge variant="outline" className="mb-2 h-5 text-[10px] tracking-wider">NEXT STEP</Badge>
+      <div className="mb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Next step</div>
       <p className="max-w-[720px] text-base">{sentence}</p>
       {reason && <p className="text-xs text-muted-foreground">{reason}</p>}
       <div className="mt-2">{action}</div>
