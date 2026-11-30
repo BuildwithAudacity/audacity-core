@@ -1,8 +1,7 @@
 import {
-  Amount, AppHeader, AppearanceMenu, Card, compactUsd, DataTable, EmptyState,
-  fromSmallestUnits, PoolBadge, ProtocolCharts, PublicShell, StatBand, StatHint,
-  StatusBadge, StatusStrip, Table, TableBody, TableCell, TableHead, TableHeader,
-  TableRow, TableSection, UiStyles,
+  Amount, Card, compactUsd, DataTable, EmptyState, fromSmallestUnits, PoolBadge,
+  ProtocolCharts, PublicShell, StatBand, StatHint, StatusBadge, StatusStrip, Table,
+  TableBody, TableCell, TableHead, TableHeader, TableRow, TableSection, UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -114,18 +113,6 @@ export default async function Page() {
   return (
     <PublicShell>
       <UiStyles />
-      <AppHeader title="AudaCity Receivables" role="Public" network={network}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <a
-            href="http://localhost:3012"
-            className="bg-primary rounded-md px-4 py-2 text-sm font-medium text-primary-foreground"
-          >
-            Get started
-          </a>
-          <AppearanceMenu />
-        </div>
-      </AppHeader>
-
       <section style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)',
         borderRadius: 'var(--radius-card)', padding: 24, marginBottom: 20,
@@ -153,19 +140,6 @@ export default async function Page() {
         </div>
       </section>
 
-      <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 20px' }}>
-        See a recorded run on the public{' '}
-        <a href="https://stellar.expert/explorer/testnet/tx/b3ab6ed5e5381e1af96f3eaff771c4ec9e9936e62f77b6d94e102efdb7935f38" target="_blank" rel="noreferrer">
-          testnet transaction
-        </a>.
-      </p>
-
-      <StatusStrip items={[
-        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
-        { label: 'Active pools', value: activeLabels.join(', ') || 'none', tone: 'normal' },
-        { label: 'Source', value: 'indexed contract events', tone: 'normal' },
-      ]} />
-
       {error && (
         <Card title="Data unavailable">
           <EmptyState
@@ -189,6 +163,12 @@ export default async function Page() {
           },
         ]}
       />
+
+      <StatusStrip items={[
+        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
+        { label: 'Active pools', value: activeLabels.join(', ') || 'none', tone: 'normal' },
+        { label: 'Source', value: 'indexed contract events', tone: 'normal' },
+      ]} />
 
       <ProtocolCharts
         invoices={invoices.map((i) => ({

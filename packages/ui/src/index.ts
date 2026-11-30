@@ -38,6 +38,9 @@ export {
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './components/ui/tabs.tsx';
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './components/ui/tooltip.tsx';
 export {
+  ButtonGroup, ButtonGroupSeparator, ButtonGroupText, buttonGroupVariants,
+} from './components/ui/button-group.tsx';
+export {
   Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverDescription,
 } from './components/ui/popover.tsx';
 export {

@@ -1,13 +1,16 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ArrowUpRight, LayoutDashboard, ShieldCheck, UserRound, Wallet } from 'lucide-react';
+import { ArrowUpRight, LayoutDashboard, Monitor, Moon, ShieldCheck, Sun, UserRound, Wallet } from 'lucide-react';
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
-  SidebarProvider, SidebarRail, SidebarTrigger,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton,
+  SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
 } from './components/ui/sidebar.tsx';
 import { TooltipProvider } from './components/ui/tooltip.tsx';
+import { ButtonGroup } from './components/ui/button-group.tsx';
+import { Button } from './button.tsx';
+import { useTheme, type ThemeChoice } from './theme-control.tsx';
 
 const protocol = [
   { label: 'Insights', href: '/', icon: LayoutDashboard, active: true },
@@ -38,6 +41,35 @@ function NavLinks({ links, external = false }: {
   );
 }
 
+const appearances: Array<{ value: ThemeChoice; label: string; Icon: typeof Sun }> = [
+  { value: 'system', label: 'System', Icon: Monitor },
+  { value: 'light', label: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+];
+
+function AppearanceGroup() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <div className="grid gap-1.5">
+      <span className="px-2 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden">Appearance</span>
+      <ButtonGroup>
+        {appearances.map(({ value, label, Icon }) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={theme === value ? 'primary' : 'ghost'}
+            aria-label={label}
+            aria-pressed={theme === value}
+            onClick={() => setTheme(value)}
+          >
+            <Icon />
+          </Button>
+        ))}
+      </ButtonGroup>
+    </div>
+  );
+}
+
 /** App shell for the public protocol view: role navigation lives in the sidebar. */
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
@@ -58,6 +90,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
               <SidebarGroupContent><NavLinks links={apps} external /></SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
+          <SidebarFooter className="px-2">
+            <AppearanceGroup />
+          </SidebarFooter>
           <SidebarRail />
         </Sidebar>
         <SidebarInset>
