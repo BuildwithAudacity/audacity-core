@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, ChevronDown, Copy } from 'lucide-react';
 import {
-  ActionResult, Advanced, Button, ButtonGroup, errorMessage, Input, Label, performAction,
-  PoolSelect, Tabs, TabsContent, TabsList, TabsTrigger, useWallet,
-  type PoolOption, type TxArg,
+  ActionResult, Button, ButtonGroup, errorMessage, Input, Label, performAction,
+  Popover, PopoverContent, PopoverTrigger, PoolSelect, Tabs, TabsContent,
+  TabsList, TabsTrigger, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -61,6 +61,7 @@ export function OriginatorActions({
   const [registered, setRegistered] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [poolOpen, setPoolOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [resultHash, setResultHash] = useState('');
 
@@ -187,13 +188,19 @@ export function OriginatorActions({
             Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
           </p>
         )}
-        <Advanced
-          label="Choose a pool"
-          className="w-auto border-none"
-          triggerClassName="flex-none p-2"
-        >
-          <PoolSelect pools={availablePools} value={pool} onChange={setPool} />
-        </Advanced>
+        <Popover open={poolOpen} onOpenChange={setPoolOpen}>
+          <PopoverTrigger render={<Button variant="ghost" size="sm" />}>
+            Choose a pool
+            <ChevronDown className="size-3.5" />
+          </PopoverTrigger>
+          <PopoverContent align="end" side="bottom" className="w-[420px] p-4">
+            <PoolSelect
+              pools={availablePools}
+              value={pool}
+              onChange={(next) => { setPool(next); setPoolOpen(false); }}
+            />
+          </PopoverContent>
+        </Popover>
       </div>
       {!availablePools.length && (
         <ActionResult tone="error" message="No pool is assigned to you. Ask admin to add one before registering invoices." />
@@ -220,7 +227,7 @@ export function OriginatorActions({
               key={item.value}
               value={item.value}
               disabled={item.value === 'document' ? !detailsValid : item.value === 'review' ? !detailsValid || !docHash : false}
-              className="z-10 flex h-auto flex-col gap-2 bg-transparent px-2 py-0 data-active:bg-transparent"
+              className="z-10 flex h-auto flex-col gap-2 bg-transparent px-2 py-0 after:hidden data-active:bg-transparent"
             >
               <span
                 className={`flex size-8 items-center justify-center rounded-full border text-xs font-semibold transition-colors duration-300 ${
