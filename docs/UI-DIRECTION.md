@@ -181,7 +181,7 @@ We now use real shadcn components, generated from preset `b27IKSEC` (style `base
 - `Button`, `Card`, `DataTable`, `Badge`, `EmptyState`, `Notice` and `Advanced` are app-facing wrappers over those primitives. Their public API is unchanged, so pages did not need a rewrite.
 - Accordion is used for Advanced disclosures, Tabs for the admin review queue, Dialog for the two-key approval explainer, Select for pool/share/action choices, and Input/Label for all form fields.
 - Select labels are passed explicitly to `SelectValue`: Base UI falls back to the raw value when item labels are complex fragments.
-- **Badges are for short status values only** — `Verified`, `Funded`, `Late`, `Active pool`, role names. They describe something that can change and they are one word or a very short value. Static informational labels such as **Next step**, section headings and descriptive captions are plain small uppercase text, never badges. Multi-word text does not go in a badge.
+- **Badges are for short status values only** — `Verified`, `Funded`, `Late`. They describe something that can change and they are one word or a very short value. Static informational labels such as **Next step**, section headings, descriptive captions, role names and pool names are plain text, never badges. Multi-word text does not go in a badge. Pool names use a small state dot for active/old; full details live in a popover with a truncated address and a copy button.
 
 When adding a component, generate it in an app with the preset, then copy it into `packages/ui/src/components/ui/` with relative imports and export it from `packages/ui/src/index.ts`. Do not generate a second copy into an app's `components/` directory.
 
@@ -190,6 +190,8 @@ When adding a component, generate it in an app with the preset, then copy it int
 The public app is the protocol-level view, equivalent to Aave's Insights page. It opens with the headline `StatBand`, then a Protocol section with two real SVG trend cards (cumulative funding advanced and repayments received, from indexed invoice issue dates) and an All Pools table. The 30/90/all filter is a URL parameter, so the charts and every number below it use the same window. No chart library is needed; `TrendCard` draws its own area chart from real values.
 
 Theme is configurable, not forced. `ThemeProvider` persists `system | light | dark` in `localStorage` and toggles the `.dark` class on `<html>`; light is the default. The preset already ships dark tokens, and `UiStyles` mirrors the legacy CSS variables in `.dark` so inline-styled pages follow the theme too.
+
+The public app uses the shadcn sidebar for role navigation (Insights, Originator, Admin, Investor) instead of top-page role cards. It collapses to a trigger and overlay sheet below 1100px. Pool labels in tables show only the pool name; a tooltip carries status, full address and asset, following the Aave information-popup pattern.
 
 The header follows the Aave pattern: the main control says **Get started** while disconnected, and Appearance lives in an ellipsis menu. On the role apps the Get started control opens the Varial connection menu; once connected it shows the wallet address and the menu holds Switch account, Appearance and Disconnect. Public has a Get started link to the originator app and a standalone ellipsis menu.
 

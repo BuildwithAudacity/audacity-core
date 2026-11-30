@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { cn } from '@/lib/utils';
-import { ThemeProvider, WalletProvider } from '@audacity/ui';
+import { ThemeProvider, TooltipProvider, WalletProvider } from '@audacity/ui';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={cn('font-sans', inter.variable)}>
-      <body><ThemeProvider><WalletProvider>{children}</WalletProvider></ThemeProvider></body>
+      <body><TooltipProvider><ThemeProvider><WalletProvider>{children}</WalletProvider></ThemeProvider></TooltipProvider></body>
     </html>
   );
 }

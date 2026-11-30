@@ -1,8 +1,8 @@
 import {
   Amount, AppHeader, AppearanceMenu, Card, compactUsd, DataTable, EmptyState,
-  fromSmallestUnits, PoolBadge, ProtocolCharts, StatBand, StatHint, StatusBadge,
-  StatusStrip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-  TableSection, UiStyles,
+  fromSmallestUnits, PoolBadge, ProtocolCharts, PublicShell, StatBand, StatHint,
+  StatusBadge, StatusStrip, Table, TableBody, TableCell, TableHead, TableHeader,
+  TableRow, TableSection, UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -63,7 +63,11 @@ export default async function Page() {
 
   const poolInfo = new Map(pools.map((p) => {
     const deprecated = activePools.length > 0 && !activePools.includes(p.address);
-    return [p.address, { label: p.config_json?.id ?? p.address.slice(0, 8), deprecated }] as const;
+    return [p.address, {
+      label: p.config_json?.id ?? p.address.slice(0, 8),
+      deprecated,
+      asset: assetLabels[p.asset] ?? p.asset,
+    }] as const;
   }));
   const activeLabels = pools
     .filter((p) => activePools.includes(p.address))
@@ -108,7 +112,7 @@ export default async function Page() {
   const tdNum = { ...tdStyle, textAlign: 'right' as const, fontWeight: 500, fontVariantNumeric: 'tabular-nums' };
 
   return (
-    <main style={{ maxWidth: 1440, margin: '0 auto', padding: '40px 24px 80px' }}>
+    <PublicShell>
       <UiStyles />
       <AppHeader title="AudaCity Receivables" role="Public" network={network}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -147,24 +151,6 @@ export default async function Page() {
             >{step}</span>
           ))}
         </div>
-      </section>
-
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 20 }}>
-        {[
-          ['Originator', 'Register and fund invoices', 'http://localhost:3012'],
-          ['Admin', 'Verify invoices and run ops', 'http://localhost:3011'],
-          ['Investor', 'Invest USDT and receive shares', 'http://localhost:3013'],
-        ].map(([label, description, href]) => (
-          <a key={label} href={href} style={{
-            display: 'block', background: 'var(--bg-surface)', border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-card)', padding: 16, color: 'var(--text-primary)',
-            textDecoration: 'none',
-          }}
-          >
-            <strong style={{ display: 'block' }}>{label}</strong>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{description}</span>
-          </a>
-        ))}
       </section>
 
       <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 20px' }}>
@@ -219,7 +205,7 @@ export default async function Page() {
           numericColumns={[2, 3, 4, 5, 6]}
           roomy
           rows={poolRows.map((row) => [
-            <PoolBadge key={row.address} label={row.label} address={row.address} deprecated={row.deprecated} />,
+            <PoolBadge key={row.address} label={row.label} address={row.address} deprecated={row.deprecated} asset={row.asset} />,
             row.asset,
             row.count,
             fromSmallestUnits(row.paid, 0),
@@ -299,6 +285,7 @@ export default async function Page() {
                         label={poolInfo.get(inv.pool)!.label}
                         address={inv.pool}
                         deprecated={poolInfo.get(inv.pool)!.deprecated}
+                        asset={poolInfo.get(inv.pool)!.asset}
                       />
                     ) : inv.pool.slice(0, 8)}
                   </TableCell>
@@ -324,6 +311,6 @@ export default async function Page() {
       <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
         All figures are derived from indexed contract events. Chain data is authoritative.
       </p>
-    </main>
+    </PublicShell>
   );
 }

@@ -9,6 +9,8 @@ export * from './button.tsx';
 export * from './theme-control.tsx';
 export * from './trend-card.tsx';
 export * from './protocol-charts.tsx';
+export * from './public-shell.tsx';
+export * from './pool-badge.tsx';
 
 // shadcn primitives (preset b27IKSEC), shared by all four apps.
 export {
@@ -34,6 +36,17 @@ export {
   SelectTrigger, SelectValue,
 } from './components/ui/select.tsx';
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './components/ui/tabs.tsx';
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './components/ui/tooltip.tsx';
+export {
+  Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverDescription,
+} from './components/ui/popover.tsx';
+export {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction,
+  SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInput, SidebarInset,
+  SidebarMenu, SidebarMenuAction, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem,
+  SidebarMenuSkeleton, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem,
+  SidebarProvider, SidebarRail, SidebarSeparator, SidebarTrigger, useSidebar,
+} from './components/ui/sidebar.tsx';
 export {
   Table, TableHeader, TableBody, TableFooter, TableHead, TableRow,
   TableCell, TableCaption,

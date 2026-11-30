@@ -10,6 +10,9 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from './components/ui/table.tsx';
+import {
+  Tooltip, TooltipContent, TooltipTrigger,
+} from './components/ui/tooltip.tsx';
 import { fromSmallestUnits } from './format.ts';
 
 /** Section heading outside the card, with the table card directly below it. */
@@ -198,23 +201,6 @@ export function NextStep({ sentence, reason, action }: {
   );
 }
 
-/** Compact, at-a-glance label for the pool an invoice belongs to. */
-export function PoolBadge({ label, address, deprecated }: {
-  label: string;
-  address: string;
-  deprecated: boolean;
-}) {
-  return (
-    <Badge
-      variant="secondary"
-      title={address}
-      className={deprecated ? 'bg-muted text-muted-foreground' : 'bg-emerald-50 text-emerald-800'}
-    >
-      {deprecated ? 'Old: ' : 'Active: '}{label} ({address.slice(0, 8)}…)
-    </Badge>
-  );
-}
-
 /** Product header shared by all four apps. `children` is the wallet area. */
 export function AppHeader({ title, role, network, children }: {
   title: string;
@@ -225,7 +211,7 @@ export function AppHeader({ title, role, network, children }: {
   return (
     <header className="mb-5 flex flex-wrap items-center gap-3">
       <strong className="text-lg">{title}</strong>
-      <Badge variant="secondary">{role}</Badge>
+      <span className="text-xs font-medium text-muted-foreground">{role}</span>
       {network && (
         <span className="text-xs text-muted-foreground">
           Network: <strong>{network.includes('Test') ? 'Testnet' : network}</strong>
