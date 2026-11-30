@@ -182,44 +182,14 @@ export function OriginatorActions({
 
   return (
     <div className="grid gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {selectedPool && (
-          <p style={{ fontSize: 13, margin: 0 }}>
-            Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
-          </p>
-        )}
-        <Popover open={poolOpen} onOpenChange={setPoolOpen}>
-          <PopoverTrigger render={<Button variant="ghost" size="sm" />}>
-            Choose a pool
-            <ChevronDown className="size-3.5" />
-          </PopoverTrigger>
-          <PopoverContent align="end" side="bottom" className="w-[420px] p-4">
-            <PoolSelect
-              pools={availablePools}
-              value={pool}
-              onChange={(next) => { setPool(next); setPoolOpen(false); }}
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
-      {!availablePools.length && (
-        <ActionResult tone="error" message="No pool is assigned to you. Ask admin to add one before registering invoices." />
-      )}
-      {wrongWallet && (
-        <ActionResult
-          tone="error"
-          message={`Varial is connected to ${wallet.address?.slice(0, 8)}…, not the originator (${originator.slice(0, 8)}…). Use Switch account to change it.`}
-        />
-      )}
-
       <Tabs value={step} onValueChange={(next) => { if (next) setStep(next as Step); }}>
         <TabsList
           variant="line"
           className="relative mb-8 h-auto w-full justify-between gap-0 bg-transparent p-0"
         >
-          <span className="pointer-events-none absolute top-4 right-[16.67%] left-[16.67%] h-0.5 bg-border" />
+          <span className="pointer-events-none absolute top-1 right-[16.67%] left-[16.67%] h-0.5 bg-border" />
           <span
-            className="pointer-events-none absolute top-4 left-[16.67%] h-0.5 bg-primary transition-all duration-500 ease-out"
+            className="pointer-events-none absolute top-1 left-[16.67%] h-0.5 bg-primary transition-all duration-500 ease-out"
             style={{ width: `${(stepIndex / (STEPS.length - 1)) * 66.66}%` }}
           />
           {STEPS.map((item, index) => (
@@ -244,6 +214,38 @@ export function OriginatorActions({
             </TabsTrigger>
           ))}
         </TabsList>
+
+        {step === 'details' && (
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+            {selectedPool && (
+              <p style={{ fontSize: 13, margin: 0 }}>
+                Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
+              </p>
+            )}
+            <Popover open={poolOpen} onOpenChange={setPoolOpen}>
+              <PopoverTrigger render={<Button variant="ghost" size="sm" />}>
+                Choose a pool
+                <ChevronDown className="size-3.5" />
+              </PopoverTrigger>
+              <PopoverContent align="end" side="bottom" className="w-[420px] p-4">
+                <PoolSelect
+                  pools={availablePools}
+                  value={pool}
+                  onChange={(next) => { setPool(next); setPoolOpen(false); }}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+        )}
+        {!availablePools.length && (
+          <ActionResult tone="error" message="No pool is assigned to you. Ask admin to add one before registering invoices." />
+        )}
+        {wrongWallet && (
+          <ActionResult
+            tone="error"
+            message={`Varial is connected to ${wallet.address?.slice(0, 8)}…, not the originator (${originator.slice(0, 8)}…). Use Switch account to change it.`}
+          />
+        )}
 
         <TabsContent value="details" className="grid gap-5 pt-8">
           <Label>Customer</Label>
