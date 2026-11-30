@@ -12,6 +12,27 @@ import {
 } from './components/ui/table.tsx';
 import { fromSmallestUnits } from './format.ts';
 
+/** Section heading outside the card, with the table card directly below it. */
+export function TableSection({ title, description, actions, children }: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mb-5">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
+          {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
+        </div>
+        {actions}
+      </div>
+      <ShadcnCard className="gap-0 py-4">{children}</ShadcnCard>
+    </section>
+  );
+}
+
 /** Small info icon with a hover/focus popup, so captions never disturb the numbers. */
 export function StatHint({ text }: { text: string }) {
   return (

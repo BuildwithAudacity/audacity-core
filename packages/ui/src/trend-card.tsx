@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import {
   Card as ShadcnCard, CardContent, CardHeader,
@@ -23,6 +23,7 @@ export function TrendCard({ title, value, detail, change, data, hint }: {
 }) {
   const config = { value: { label: title, color: 'var(--primary)' } } satisfies ChartConfig;
   const series = data.length ? data : [{ date: '', value: 0 }];
+  const gradientId = `gradient-${useId().replace(/:/g, '')}`;
 
   return (
     <ShadcnCard className="gap-0 py-4">
@@ -37,6 +38,12 @@ export function TrendCard({ title, value, detail, change, data, hint }: {
       <CardContent className="px-5">
         <ChartContainer config={config} className="h-44 w-full">
           <AreaChart data={series} margin={{ left: 4, right: 8, top: 8 }}>
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-value)" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="var(--color-value)" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 4" />
             <XAxis
               dataKey="date"
@@ -64,10 +71,9 @@ export function TrendCard({ title, value, detail, change, data, hint }: {
             />
             <Area
               dataKey="value"
-              type="monotone"
+              type="natural"
               stroke="var(--color-value)"
-              fill="var(--color-value)"
-              fillOpacity={0.12}
+              fill={`url(#${gradientId})`}
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}

@@ -1,7 +1,8 @@
 import {
   Amount, AppHeader, AppearanceMenu, Card, compactUsd, DataTable, EmptyState,
-  fromSmallestUnits, PoolBadge, ProtocolCharts, StatBand, StatusBadge, StatusStrip,
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, UiStyles,
+  fromSmallestUnits, PoolBadge, ProtocolCharts, StatBand, StatHint, StatusBadge,
+  StatusStrip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  TableSection, UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -93,6 +94,7 @@ export default async function Page() {
       paid,
       repaid,
       rate: paid ? `${((repaid / paid) * 100).toFixed(1)}%` : '—',
+      overFunded: paid > 0 && repaid > paid,
       problems: list.filter((i) => i.status === 'Late' || i.status === 'Defaulted').length,
     };
   });
@@ -208,7 +210,10 @@ export default async function Page() {
         }))}
       />
 
-      <Card title="All pools">
+      <TableSection
+        title="All pools"
+        description="Funding and repayment totals for every pool onchain."
+      >
         <DataTable
           headers={['Pool', 'Asset', 'Invoices funded', 'Funding paid (USDT)', 'Repaid (USDT)', 'Repayment rate', 'Late / written off']}
           numericColumns={[2, 3, 4, 5, 6]}
@@ -219,14 +224,22 @@ export default async function Page() {
             row.count,
             fromSmallestUnits(row.paid, 0),
             fromSmallestUnits(row.repaid, 0),
-            row.rate,
+            <span key={`rate-${row.address}`} className="inline-flex items-center justify-end gap-1">
+              {row.rate}
+              {row.overFunded && (
+                <StatHint text="On testnet, recorded repayments can exceed the advance paid for a pool. Ops reviews invoice values before funding; mainnet data will reflect real repayments." />
+              )}
+            </span>,
             row.problems,
           ])}
           empty={<EmptyState title="No pools yet" hint="Pools appear here once ops creates them onchain." />}
         />
-      </Card>
+      </TableSection>
 
-      <Card title="Originator track record">
+      <TableSection
+        title="Originator track record"
+        description="How the seller has performed across funded invoices."
+      >
         <div style={{ overflowX: 'auto' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
             <thead><tr>
@@ -255,9 +268,12 @@ export default async function Page() {
             </tbody>
           </table>
         </div>
-      </Card>
+      </TableSection>
 
-      <Card title="Recent invoices">
+      <TableSection
+        title="Recent invoices"
+        description="The latest registered and funded invoices from indexed events."
+      >
         <div className="overflow-x-auto">
           <Table className="text-[13px]">
             <TableHeader>
@@ -303,7 +319,7 @@ export default async function Page() {
             </TableBody>
           </Table>
         </div>
-      </Card>
+      </TableSection>
 
       <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
         All figures are derived from indexed contract events. Chain data is authoritative.
