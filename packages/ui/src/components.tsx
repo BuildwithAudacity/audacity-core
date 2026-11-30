@@ -266,11 +266,16 @@ export function ActionResult({ message, tone = 'info', hash }: {
 }
 
 /** Shadcn accordion disclosure for technical controls. */
-export function Advanced({ label = 'Advanced', children }: { label?: string; children: ReactNode }) {
+export function Advanced({ label = 'Advanced', children, className, triggerClassName }: {
+  label?: string;
+  children: ReactNode;
+  className?: string;
+  triggerClassName?: string;
+}) {
   return (
-    <Accordion defaultValue={[]}>
+    <Accordion defaultValue={[]} className={className}>
       <AccordionItem value="advanced" className="rounded-md border px-3">
-        <AccordionTrigger className="text-xs text-primary">{label}</AccordionTrigger>
+        <AccordionTrigger className={cn('text-xs text-primary', triggerClassName)}>{label}</AccordionTrigger>
         <AccordionContent className="pt-2">{children}</AccordionContent>
       </AccordionItem>
     </Accordion>

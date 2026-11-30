@@ -34,7 +34,7 @@ export function SubmitInvoiceProvider({ children, form }: {
       {children}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full overflow-y-auto p-6 data-[side=right]:sm:max-w-2xl">
-          <SheetHeader className="mb-5">
+          <SheetHeader className="mb-8">
             <SheetTitle>Submit an invoice</SheetTitle>
             <SheetDescription>
               Register an invoice for your pool in three short steps.

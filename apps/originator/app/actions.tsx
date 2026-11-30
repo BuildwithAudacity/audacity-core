@@ -22,6 +22,12 @@ function makeReference(): string {
 
 type Step = 'details' | 'document' | 'review';
 
+const STEPS: Array<{ value: Step; label: string }> = [
+  { value: 'details', label: 'Invoice details' },
+  { value: 'document', label: 'Document' },
+  { value: 'review', label: 'Review' },
+];
+
 export function OriginatorActions({
   pools,
   registry,
@@ -156,6 +162,7 @@ export function OriginatorActions({
 
   const issueLabel = new Date(issueDate * 1000).toISOString().slice(0, 10);
   const dueLabel = new Date(Number(dueDate) * 1000).toISOString().slice(0, 10);
+  const stepIndex = STEPS.findIndex((item) => item.value === step);
 
   if (registered) {
     return (
@@ -173,15 +180,21 @@ export function OriginatorActions({
   }
 
   return (
-    <div className="grid gap-4">
-      {selectedPool && (
-        <p style={{ fontSize: 13, margin: 0 }}>
-          Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
-        </p>
-      )}
-      <Advanced label="Choose a different pool">
-        <PoolSelect pools={availablePools} value={pool} onChange={setPool} />
-      </Advanced>
+    <div className="grid gap-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {selectedPool && (
+          <p style={{ fontSize: 13, margin: 0 }}>
+            Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
+          </p>
+        )}
+        <Advanced
+          label="Choose a pool"
+          className="w-auto border-none"
+          triggerClassName="flex-none p-2"
+        >
+          <PoolSelect pools={availablePools} value={pool} onChange={setPool} />
+        </Advanced>
+      </div>
       {!availablePools.length && (
         <ActionResult tone="error" message="No pool is assigned to you. Ask admin to add one before registering invoices." />
       )}
@@ -193,13 +206,39 @@ export function OriginatorActions({
       )}
 
       <Tabs value={step} onValueChange={(next) => { if (next) setStep(next as Step); }}>
-        <TabsList>
-          <TabsTrigger value="details">1 Invoice details</TabsTrigger>
-          <TabsTrigger value="document" disabled={!detailsValid}>2 Document</TabsTrigger>
-          <TabsTrigger value="review" disabled={!detailsValid || !docHash}>3 Review</TabsTrigger>
+        <TabsList
+          variant="line"
+          className="relative mb-8 h-auto w-full justify-between gap-0 bg-transparent p-0"
+        >
+          <span className="pointer-events-none absolute top-4 right-[16.67%] left-[16.67%] h-0.5 bg-border" />
+          <span
+            className="pointer-events-none absolute top-4 left-[16.67%] h-0.5 bg-primary transition-all duration-500 ease-out"
+            style={{ width: `${(stepIndex / (STEPS.length - 1)) * 66.66}%` }}
+          />
+          {STEPS.map((item, index) => (
+            <TabsTrigger
+              key={item.value}
+              value={item.value}
+              disabled={item.value === 'document' ? !detailsValid : item.value === 'review' ? !detailsValid || !docHash : false}
+              className="z-10 flex h-auto flex-col gap-2 bg-transparent px-2 py-0 data-active:bg-transparent"
+            >
+              <span
+                className={`flex size-8 items-center justify-center rounded-full border text-xs font-semibold transition-colors duration-300 ${
+                  index < stepIndex
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : index === stepIndex
+                      ? 'border-primary bg-primary text-primary-foreground ring-4 ring-primary/15'
+                      : 'border-border bg-background text-muted-foreground'
+                }`}
+              >
+                {index < stepIndex ? <Check className="size-4" /> : index + 1}
+              </span>
+              <span className="text-[11px] font-medium text-muted-foreground">{item.label}</span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        <TabsContent value="details" className="grid gap-3 pt-3">
+        <TabsContent value="details" className="grid gap-5 pt-8">
           <Label>Customer</Label>
           <Input value={shipper} onChange={(e) => setShipper(e.target.value)} />
           <p className="text-[11px] text-muted-foreground">The company that owes the invoice.</p>
@@ -235,12 +274,12 @@ export function OriginatorActions({
           <p style={{ fontSize: 11, margin: 0, color: badTenor ? 'var(--danger-text)' : 'var(--text-secondary)' }}>
             Issued {issueLabel} → Due {dueLabel} ({windowDays} days). The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
           </p>
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-4">
             <Button variant="primary" disabled={!detailsValid} onClick={() => setStep('document')}>Continue to document</Button>
           </div>
         </TabsContent>
 
-        <TabsContent value="document" className="grid gap-3 pt-3">
+        <TabsContent value="document" className="grid gap-5 pt-8">
           <Label htmlFor="invoice-document">Invoice document</Label>
           <label
             htmlFor="invoice-document"
@@ -269,14 +308,14 @@ export function OriginatorActions({
             </div>
           )}
           <ActionResult message={message} />
-          <div className="flex justify-between">
+          <div className="flex justify-between pt-4">
             <Button variant="ghost" onClick={() => setStep('details')}>Back</Button>
             <Button variant="primary" disabled={!docHash || uploading} onClick={() => setStep('review')}>Continue to review</Button>
           </div>
         </TabsContent>
 
-        <TabsContent value="review" className="grid gap-3 pt-3">
-          <dl className="grid gap-2 text-sm">
+        <TabsContent value="review" className="grid gap-5 pt-8">
+          <dl className="grid gap-3 text-sm">
             {[
               ['Customer', shipper],
               ['Reference', number],
@@ -285,7 +324,7 @@ export function OriginatorActions({
               ['Pool', selectedPool?.label ?? '—'],
               ['Document', docHash ? 'Ready' : 'Not uploaded'],
             ].map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-4 border-b py-1.5">
+              <div key={label} className="flex justify-between gap-4 border-b py-3">
                 <dt className="text-muted-foreground">{label}</dt>
                 <dd className="text-right font-medium">{value}</dd>
               </div>
@@ -295,7 +334,7 @@ export function OriginatorActions({
             Ops will check the document and confirm the exchange rate before you can draw an advance.
           </p>
           <ActionResult message={message} hash={resultHash} />
-          <div className="flex justify-between">
+          <div className="flex justify-between pt-4">
             <Button variant="ghost" onClick={() => setStep('document')}>Back</Button>
             <Button variant="primary" disabled={!canRegister} onClick={() => void run()}>Register invoice</Button>
           </div>
