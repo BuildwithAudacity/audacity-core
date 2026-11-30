@@ -150,7 +150,7 @@ export default async function Page() {
       )}
 
       <StatBand
-        title="Freight receivables at a glance"
+        title="Freight Insights"
         description="Live figures from indexed onchain activity."
         stats={[
           { label: 'Pools', value: pools.length },

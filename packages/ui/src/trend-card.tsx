@@ -27,7 +27,7 @@ export function TrendCard({ title, value, detail, change, data, hint }: {
 
   return (
     <ShadcnCard className="gap-0 py-4">
-      <CardHeader className="px-5 pb-2">
+      <CardHeader className="px-5 pb-5">
         <div className="text-xs text-muted-foreground">{title}</div>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-[28px] font-semibold tracking-tight tabular-nums">{value}</span>
@@ -80,7 +80,7 @@ export function TrendCard({ title, value, detail, change, data, hint }: {
             />
           </AreaChart>
         </ChartContainer>
-        {hint && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
+        {hint && <p className="mt-4 text-[11px] text-muted-foreground">{hint}</p>}
       </CardContent>
     </ShadcnCard>
   );
