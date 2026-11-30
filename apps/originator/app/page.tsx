@@ -86,6 +86,10 @@ export default async function Page() {
           },
         ]}
       />
+      <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '-16px 0 0' }}>
+        Automatic invoice verification through the API is coming soon. Ops checks each document by hand today.
+      </p>
+
       <SubmitInvoiceProvider
         form={{
           pools: poolOptions,

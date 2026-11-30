@@ -14,14 +14,20 @@ import { useTheme, type ThemeChoice } from './theme-control.tsx';
 
 export type AppRole = 'Public' | 'Originator' | 'Admin' | 'Investor';
 
+// Build-time public URLs. Next inlines NEXT_PUBLIC_* values at build time.
+const PUBLIC_URL = process.env.NEXT_PUBLIC_PUBLIC_URL ?? 'http://localhost:3000';
+const ORIGINATOR_URL = process.env.NEXT_PUBLIC_ORIGINATOR_URL ?? 'http://localhost:3012';
+const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3011';
+const INVESTOR_URL = process.env.NEXT_PUBLIC_INVESTOR_URL ?? 'http://localhost:3013';
+
 const protocol = [
-  { label: 'Insights', href: 'http://localhost:3000', icon: LayoutDashboard, role: 'Public', internal: true },
+  { label: 'Insights', href: PUBLIC_URL, icon: LayoutDashboard, role: 'Public', internal: true },
 ] as const;
 
 const apps = [
-  { label: 'Originator', href: 'http://localhost:3012', icon: UserRound, role: 'Originator' },
-  { label: 'Admin', href: 'http://localhost:3011', icon: ShieldCheck, role: 'Admin' },
-  { label: 'Investor', href: 'http://localhost:3013', icon: Wallet, role: 'Investor' },
+  { label: 'Originator', href: ORIGINATOR_URL, icon: UserRound, role: 'Originator' },
+  { label: 'Admin', href: ADMIN_URL, icon: ShieldCheck, role: 'Admin' },
+  { label: 'Investor', href: INVESTOR_URL, icon: Wallet, role: 'Investor' },
 ] as const;
 
 type LinkComponent = ComponentType<{ href: string; children?: ReactNode }>;

@@ -91,6 +91,19 @@ export function AdminConsole({
   const wrongWallet = Boolean(wallet.address && ops && wallet.address !== ops);
   const selected = invoices.find((i) => String(i.id) === selectedId);
 
+  // App-level gate: the ops console only renders for the configured ops wallet.
+  if (wrongWallet) {
+    return (
+      <div className="rounded-xl border bg-muted/40 p-6">
+        <p className="text-sm font-medium">This console is for the ops wallet.</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Connected: {wallet.address?.slice(0, 8)}… · Required: {ops.slice(0, 8)}…
+          Use Switch account in the top bar to continue.
+        </p>
+      </div>
+    );
+  }
+
   async function run(contract: string, method: string, args: TxArg[], label: string) {
     setResultHash('');
     if (wrongWallet) { setMessage(`Switch to the ops wallet (${ops.slice(0, 8)}…) first.`); return; }

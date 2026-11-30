@@ -11,6 +11,7 @@ import {
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 type Position = { tranche: string; shares: string };
+type Vault = { address: string; tranche: string; symbol: string; name: string; decimals: number };
 type InvestorRequest = {
   id: string; tranche: string; kind: string; amount: string;
   filled: string; status: string; day: string;
@@ -36,6 +37,7 @@ export function InvestorConsole({
   const [withdrawShares, setWithdrawShares] = useState('100');
   const [kycStatus, setKycStatus] = useState('Not checked');
   const [positions, setPositions] = useState<Position[]>([]);
+  const [vaults, setVaults] = useState<Vault[]>([]);
   const [requests, setRequests] = useState<InvestorRequest[]>([]);
   const [message, setMessage] = useState('');
   const [resultHash, setResultHash] = useState('');
@@ -61,6 +63,16 @@ export function InvestorConsole({
     void refresh();
     return () => { cancelled = true; };
   }, [pool, wallet.address]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!pool) return;
+    void fetch(`${API_URL}/vaults?pool=${encodeURIComponent(pool)}`, { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() as Promise<Vault[]> : [])
+      .then((data) => { if (!cancelled) setVaults(data); })
+      .catch(() => { if (!cancelled) setVaults([]); });
+    return () => { cancelled = true; };
+  }, [pool]);
 
   async function run(method: string, args: TxArg[], label: string, refreshAfter = false) {
     setResultHash('');
@@ -147,6 +159,40 @@ export function InvestorConsole({
           numericColumns={[1]}
           rows={positions.map((p) => [p.tranche === 'Senior' ? 'Safe (Senior)' : 'Riskier (Junior)', <Amount key={p.tranche} value={p.shares} emphasis="large" />])}
           empty={<EmptyState title="No shares yet" hint="Invest USDT and wait for the next epoch close." />}
+        />
+      </TableSection>
+
+      <TableSection
+        title="Your share tokens"
+        description="Receipt tokens in this pool. They are issued when an epoch closes."
+      >
+        <DataTable
+          headers={['Token', 'Your balance', 'Receipt contract']}
+          numericColumns={[1]}
+          rows={vaults.map((vault) => {
+            const shares = positions.find((p) => p.tranche === vault.tranche)?.shares ?? '0';
+            const symbol = vault.symbol || (vault.tranche === 'Senior' ? 'SAFE' : 'RISK');
+            return [
+              <span key={`symbol-${vault.address}`}>
+                <strong>{symbol}</strong>
+                <span className="ml-2 text-[11px] text-muted-foreground">
+                  {vault.tranche === 'Senior' ? 'Safe share' : 'Riskier share'}
+                </span>
+              </span>,
+              <span key={`balance-${vault.address}`} className="tabular-nums">{fromSmallestUnits(shares, 2)}</span>,
+              <a
+                key={`address-${vault.address}`}
+                href={`https://stellar.expert/explorer/testnet/contract/${vault.address}`}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+                title={vault.address}
+              >
+                {vault.address.slice(0, 8)}…{vault.address.slice(-4)}
+              </a>,
+            ];
+          })}
+          empty={<EmptyState title="No share tokens yet" hint="Tokens appear after your first deposit settles." />}
         />
       </TableSection>
 

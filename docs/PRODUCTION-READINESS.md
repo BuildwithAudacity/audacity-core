@@ -18,7 +18,9 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | P6 | Admin parameter editing UI (`set_params`) | **Done** | `GET /pool-config` reads the live contract config; the admin console loads typed fields, edits them, and runs `set_params` through the multisig flow. No-op update verified on testnet (tx `516acee3…`). |
 | P7 | Two-signature admin console | **Done** | Admin actions are built with the multisig address as source, signed by two different Varial accounts, combined via `/tx/combine` and submitted. Pause/unpause verified on testnet (`5a3424d7…`, `ca3b00b0…`). Upgrade and migrate are available in the same panel. |
 | P8 | Investor statements / position history | **Partial** | Epoch history and live position are shown; downloadable statements are not built. |
-| P9 | KYC provider integration and webhook mapping | **External** | Provider-neutral adapter and seeded webhook work; concrete provider (Smile ID / Sumsub) not chosen. |
+| P9 | KYC provider integration and webhook mapping | **External** | Provider-neutral adapter and seeded webhook work. Both PRD-named providers have free sandboxes; Smile ID recommended for Nigerian document coverage. Needs a real provider account and a public HTTPS callback URL. |
+| P12 | Show receipt tokens on the investor side | **Done** | Investor app shows a "Your share tokens" section with vault symbol, plain-language tranche, the wallet's balance and a Stellar Expert contract link. `GET /vaults?pool=` reads indexed vault addresses and simulates `symbol`/`name`/`decimals` from the contracts. |
+| P13 | Programmatic invoice verification via API | **Done** | Originator dashboard shows a plain "Coming soon" line: automatic verification is coming; ops checks each document by hand today. No badge used. |
 | P10 | Varial mobile / WalletConnect support | **Not started** | Desktop extension integration works via `@stellar/varial-sdk`; mobile is an optional enhancement. |
 | P11 | Live NGN/USDT rate for verification | **Partial** | `GET /fx-rate` fetches a sourced, timestamped quote (TLT P2P mid → CoinGecko → Coinbase, 60s cache) and the admin UI can fill the rate from it. Ops still reviews and signs the integer. No contracted oracle/SLA or onchain price feed yet; free keyless sources must be replaced for production. |
 
@@ -36,6 +38,7 @@ Legend: **Done** · **Partial** · **Not started** · **External**
 | I8 | API hardening: auth/rate limits, CORS allowlist, webhook signature verification | **Not started** | Webhook uses a shared secret; CORS is currently `*`. |
 | I9 | Indexer lag monitoring and replay check on the acceptance pool | **Partial** | `replay:check -- <pool>` exists; fixture is for the shared model scenario, not the recorded dry run. |
 | I10 | Show the originator's invoice number in indexed reads | **Done** | The deployed testnet registry cannot be upgraded (its wasm predates `upgrade`), so the indexer now hydrates missing fields from `get_invoice` on each register event; `backfill:invoices` repaired history. The contract source emits the full event for future deployments. |
+| I11 | Per-originator pool assignment | **Not started** | Post-deployment. Today `/config` has one global `originatorPools` list and one originator. Replace with assignments keyed by originator address, resolve after wallet connect, and let ops assign factory-created pools. Contract already enforces one originator per pool — no contract change needed. Add pagination to `/invoices`. See `docs/SCALING-ORIGINATORS.md`. |
 
 ## 3. Security, audit and compliance
 

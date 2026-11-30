@@ -77,6 +77,34 @@ export function createApi(db: Queryable, options: ApiOptions) {
   const stellar = new rpc.Server(options.rpcUrl, { allowHttp: true });
   const passphrase = options.networkPassphrase || Networks.TESTNET;
 
+  /** Read a vault token's public metadata by simulating its view methods. */
+  async function vaultMeta(address: string): Promise<{ symbol: string; name: string; decimals: number }> {
+    const source = process.env.OPS_ADDRESS || process.env.ORIGINATOR_ADDRESS || '';
+    const empty = { symbol: '', name: '', decimals: 7 };
+    if (!source) return empty;
+    async function call(method: string): Promise<unknown> {
+      const account = await stellar.getAccount(source);
+      const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+        fee: '100', networkPassphrase: passphrase,
+      })
+        .addOperation(new Contract(address).call(method))
+        .setTimeout(60)
+        .build();
+      const simulation = await stellar.simulateTransaction(tx) as any;
+      if (rpc.Api.isSimulationError(simulation)) throw new Error(String(simulation.error ?? 'simulation failed'));
+      return scValToNative(simulation.result.retval);
+    }
+    try {
+      return {
+        symbol: String(await call('symbol') ?? ''),
+        name: String(await call('name') ?? ''),
+        decimals: Number(await call('decimals') ?? 7),
+      };
+    } catch {
+      return empty;
+    }
+  }
+
   return httpServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
@@ -246,6 +274,21 @@ export function createApi(db: Queryable, options: ApiOptions) {
           [pool, wallet],
         );
         json(res, 200, rows);
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/vaults') {
+        const pool = String(url.searchParams.get('pool') ?? '');
+        if (!pool) { json(res, 400, { error: 'pool is required' }); return; }
+        const { rows } = await db.query(
+          'SELECT address, tranche FROM vaults WHERE pool = $1 ORDER BY tranche', [pool],
+        );
+        const vaults = [];
+        for (const row of rows) {
+          const meta = await vaultMeta(String(row.address));
+          vaults.push({ address: String(row.address), tranche: String(row.tranche), ...meta });
+        }
+        json(res, 200, vaults);
         return;
       }
 
