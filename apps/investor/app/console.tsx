@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, Input, Label, NextStep,
   performAction, PoolSelect, Button, Select, SelectContent, SelectItem, SelectTrigger,
-  SelectValue, fromSmallestUnits, StatBand, toSmallestUnits, useWallet,
+  SelectValue, compactUsd, fromSmallestUnits, StatBand, toSmallestUnits, useWallet,
   type PoolOption, type TxArg,
 } from '@audacity/ui';
 
@@ -123,7 +123,11 @@ export function InvestorConsole({
             hint: wallet.address ? undefined : 'Connect a wallet to see your shares.',
           },
           { label: 'Pending requests', value: requests.length },
-          { label: 'Last epoch value (USDT)', value: epochs.length ? fromSmallestUnits(epochs[0].pool_value, 0) : '—' },
+          {
+            label: 'Last epoch value',
+            value: epochs.length ? compactUsd(epochs[0].pool_value) : '—',
+            detail: epochs.length ? `${fromSmallestUnits(epochs[0].pool_value, 2)} USDT` : undefined,
+          },
         ]}
       />
 

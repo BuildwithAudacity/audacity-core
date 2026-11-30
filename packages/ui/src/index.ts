@@ -8,6 +8,7 @@ export * from './theme.tsx';
 export * from './button.tsx';
 export * from './theme-control.tsx';
 export * from './trend-card.tsx';
+export * from './protocol-charts.tsx';
 
 // shadcn primitives (preset b27IKSEC), shared by all four apps.
 export {

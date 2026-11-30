@@ -1,6 +1,7 @@
 import {
-  Amount, AppHeader, AppearanceMenu, Card, DataTable, EmptyState, fromSmallestUnits,
-  PoolBadge, StatBand, StatusBadge, StatusStrip, TrendCard, UiStyles,
+  Amount, AppHeader, AppearanceMenu, Card, compactUsd, DataTable, EmptyState,
+  fromSmallestUnits, PoolBadge, ProtocolCharts, StatBand, StatusBadge, StatusStrip,
+  UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -56,13 +57,8 @@ async function load() {
   }
 }
 
-export default async function Page({ searchParams }: {
-  searchParams: Promise<{ range?: string }>;
-}) {
-  const [{ range }, { pools, invoices, network, assetLabels, activePools, lag, error }] = await Promise.all([
-    searchParams, load(),
-  ]);
-  const selectedRange = range === '30' || range === '90' ? range : 'all';
+export default async function Page() {
+  const { pools, invoices, network, assetLabels, activePools, lag, error } = await load();
 
   const poolInfo = new Map(pools.map((p) => {
     const deprecated = activePools.length > 0 && !activePools.includes(p.address);
@@ -83,26 +79,6 @@ export default async function Page({ searchParams }: {
   const repaid = invoices.filter((i) => i.status === 'Repaid').length;
   const late = invoices.filter((i) => i.status === 'Late').length;
   const defaulted = invoices.filter((i) => i.status === 'Defaulted').length;
-
-  // Real indexed history: cumulative advance and repayment by invoice issue date.
-  const latestIssue = Math.max(0, ...invoices.map((i) => Number(i.issue_date) || 0));
-  const windowSeconds = selectedRange === 'all' ? Infinity : Number(selectedRange) * 86_400;
-  const dated = invoices
-    .filter((i) => windowSeconds === Infinity || latestIssue - (Number(i.issue_date) || 0) <= windowSeconds)
-    .sort((a, b) => (Number(a.issue_date) || 0) - (Number(b.issue_date) || 0));
-  const fundingSeries: Array<{ date: string; value: number }> = [];
-  const repaymentSeries: Array<{ date: string; value: number }> = [];
-  let runningAdvance = 0;
-  let runningRepaid = 0;
-  for (const invoice of dated) {
-    runningAdvance += Number(invoice.advance) || 0;
-    runningRepaid += Number(invoice.repaid) || 0;
-    const date = new Date((Number(invoice.issue_date) || 0) * 1000).toLocaleDateString(undefined, {
-      month: 'short', day: 'numeric',
-    });
-    fundingSeries.push({ date, value: runningAdvance });
-    repaymentSeries.push({ date, value: runningRepaid });
-  }
 
   const poolRows = pools.map((pool) => {
     const list = invoices.filter((i) => i.pool === pool.address);
@@ -218,51 +194,19 @@ export default async function Page({ searchParams }: {
           { label: 'Pools', value: pools.length },
           { label: 'Invoices funded', value: funded },
           { label: 'Repaid', value: repaid, hint: `${late + defaulted} invoice${late + defaulted === 1 ? '' : 's'} are overdue or written off.` },
-          { label: 'Funding paid (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 0) },
+          {
+            label: 'Funding paid',
+            value: compactUsd(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n)),
+            detail: `${fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 2)} USDT`,
+          },
         ]}
       />
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'end', gap: 12, margin: '0 0 14px' }}>
-        <div>
-          <h2 style={{ fontSize: 22, margin: 0, letterSpacing: '-0.02em' }}>Protocol</h2>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
-            Cumulative funding and repayments from indexed invoices.
-          </p>
-        </div>
-        <nav aria-label="Time range" style={{ display: 'flex', gap: 4, border: '1px solid var(--border)', borderRadius: 8, padding: 4 }}>
-          {([['all', 'All time'], ['90', '90 days'], ['30', '30 days']] as const).map(([value, label]) => (
-            <a
-              key={value}
-              href={`?range=${value}`}
-              aria-current={selectedRange === value ? 'page' : undefined}
-              style={{
-                fontSize: 12, padding: '5px 10px', borderRadius: 6, textDecoration: 'none',
-                background: selectedRange === value ? 'var(--primary)' : 'transparent',
-                color: selectedRange === value ? 'var(--primary-foreground)' : 'var(--text-secondary)',
-              }}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, marginBottom: 20 }}>
-        <TrendCard
-          title="Funding advanced"
-          value={`${fromSmallestUnits(fundingSeries[fundingSeries.length - 1]?.value ?? 0, 0)} USDT`}
-          change={dated.length ? `+${dated.length} invoices this period` : null}
-          data={fundingSeries}
-          hint="Cumulative advance paid to originators over the selected period."
-        />
-        <TrendCard
-          title="Repayments received"
-          value={`${fromSmallestUnits(repaymentSeries[repaymentSeries.length - 1]?.value ?? 0, 0)} USDT`}
-          change={dated.some((i) => Number(i.repaid) > 0) ? `+${dated.filter((i) => Number(i.repaid) > 0).length} repaid` : null}
-          data={repaymentSeries}
-          hint="Cumulative USDT repaid into the pools over the selected period."
-        />
-      </div>
+      <ProtocolCharts
+        invoices={invoices.map((i) => ({
+          id: i.id, issue_date: i.issue_date, advance: i.advance, repaid: i.repaid,
+        }))}
+      />
 
       <Card title="All pools">
         <DataTable
@@ -312,71 +256,37 @@ export default async function Page({ searchParams }: {
         </div>
       </Card>
 
-      <Card title="Pools">
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <thead><tr>{['Pool', 'Asset', 'Asset contract', 'Created (ledger)'].map((h) => <th key={h} style={thStyle}>{h}</th>)}</tr></thead>
-            <tbody>
-              {pools.map((pool) => (
-                <tr key={pool.address}>
-                  <td style={tdStyle}>
-                    <PoolBadge
-                      label={pool.config_json?.id ?? pool.address.slice(0, 8)}
-                      address={pool.address}
-                      deprecated={activePools.length > 0 && !activePools.includes(pool.address)}
-                    />
-                  </td>
-                  <td style={tdStyle}>{assetLabels[pool.asset] ?? 'Asset'}</td>
-                  <td style={{ ...tdStyle, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{pool.asset}</td>
-                  <td className="tabular" style={tdStyle}>{String(pool.created_at)}</td>
-                </tr>
-              ))}
-              {!pools.length && (
-                <tr><td colSpan={4} style={tdStyle}>
-                  <EmptyState title="No pools yet" hint="Pools appear here after the factory creates them." />
-                </td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
       <Card title="Recent invoices">
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <thead><tr>
-              {['ID', 'Originator', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid'].map((h, i) => (
-                <th key={h} style={[0, 5, 6, 7].includes(i) ? thNum : thStyle}>{h}</th>
-              ))}
-            </tr></thead>
-            <tbody>
-              {invoices.slice(-20).reverse().map((inv) => (
-                <tr key={inv.id}>
-                  <td style={tdNum}>{String(inv.id)}</td>
-                  <td style={tdStyle} title={inv.originator}>{inv.originator.slice(0, 8)}…</td>
-                  <td style={tdStyle}>{inv.shipper_id}</td>
-                  <td style={tdStyle}>
-                    {poolInfo.has(inv.pool) ? (
-                      <PoolBadge
-                        label={poolInfo.get(inv.pool)!.label}
-                        address={inv.pool}
-                        deprecated={poolInfo.get(inv.pool)!.deprecated}
-                      />
-                    ) : inv.pool.slice(0, 8)}
-                  </td>
-                  <td style={tdStyle}><StatusBadge status={inv.status} /></td>
-                  <td style={tdNum}><Amount value={inv.face_value} /></td>
-                  <td style={tdNum}><Amount value={inv.advance} /></td>
-                  <td style={tdNum}><Amount value={inv.repaid} /></td>
-                </tr>
-              ))}
-              {!invoices.length && (
-                <tr><td colSpan={8} style={tdStyle}>
-                  <EmptyState title="No invoices yet" hint="Registered invoices appear here once the indexer catches up." />
-                </td></tr>
-              )}
-            </tbody>
-          </table>
+        <div className="grid gap-2">
+          {invoices.slice(-20).reverse().map((inv) => (
+            <div key={inv.id} className="flex flex-wrap items-center gap-4 rounded-xl bg-muted/50 px-4 py-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-xs font-semibold">
+                {inv.shipper_id.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">
+                  {inv.shipper_id} · Invoice {String(inv.id)}
+                </div>
+                <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  {poolInfo.get(inv.pool)?.label ?? inv.pool.slice(0, 8)} · Originator {inv.originator.slice(0, 8)}…
+                </div>
+              </div>
+              <StatusBadge status={inv.status} />
+              <div className="min-w-[120px] text-right">
+                <div className="text-[11px] text-muted-foreground">Invoice amount</div>
+                <div className="text-base font-semibold tabular-nums">{compactUsd(inv.face_value)}</div>
+                <div className="text-[11px] tabular-nums text-muted-foreground">{fromSmallestUnits(inv.face_value, 2)} USDT</div>
+              </div>
+              <div className="min-w-[120px] text-right">
+                <div className="text-[11px] text-muted-foreground">Funding received</div>
+                <div className="text-base font-semibold tabular-nums">{compactUsd(inv.advance)}</div>
+                <div className="text-[11px] tabular-nums text-muted-foreground">{fromSmallestUnits(inv.advance, 2)} USDT</div>
+              </div>
+            </div>
+          ))}
+          {!invoices.length && (
+            <EmptyState title="No invoices yet" hint="Registered invoices appear here once the indexer catches up." />
+          )}
         </div>
       </Card>
 

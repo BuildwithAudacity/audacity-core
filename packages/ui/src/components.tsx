@@ -37,7 +37,7 @@ export function StatHint({ text }: { text: string }) {
 export function StatBand({ title, description, stats }: {
   title: string;
   description?: string;
-  stats: Array<{ label: string; value: ReactNode; hint?: string }>;
+  stats: Array<{ label: string; value: ReactNode; detail?: ReactNode; hint?: string }>;
 }) {
   return (
     <section className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b pb-5">
@@ -46,13 +46,14 @@ export function StatBand({ title, description, stats }: {
         {description && <p className="mt-1 max-w-[380px] text-xs text-muted-foreground">{description}</p>}
       </div>
       <div className="flex flex-wrap items-end justify-end gap-x-8 gap-y-3">
-        {stats.map(({ label, value, hint }) => (
+        {stats.map(({ label, value, detail, hint }) => (
           <div key={label} className="min-w-[110px] text-right">
             <div className="flex items-center justify-end gap-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               {label}
               {hint && <StatHint text={hint} />}
             </div>
             <div className="mt-0.5 text-[26px] leading-tight font-semibold tracking-tight tabular-nums">{value}</div>
+            {detail && <div className="text-[11px] tabular-nums text-muted-foreground">{detail}</div>}
           </div>
         ))}
       </div>

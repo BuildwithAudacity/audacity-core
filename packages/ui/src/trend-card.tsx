@@ -13,9 +13,10 @@ import { fromSmallestUnits } from './format.ts';
 export type TrendPoint = { date: string; value: number };
 
 /** Shadcn/Recharts area chart with a hover tooltip, axes and a gradient fill. */
-export function TrendCard({ title, value, change, data, hint }: {
+export function TrendCard({ title, value, detail, change, data, hint }: {
   title: string;
   value: ReactNode;
+  detail?: ReactNode;
   change?: string | null;
   data: TrendPoint[];
   hint?: string;
@@ -27,9 +28,10 @@ export function TrendCard({ title, value, change, data, hint }: {
     <ShadcnCard className="gap-0 py-4">
       <CardHeader className="px-5 pb-2">
         <div className="text-xs text-muted-foreground">{title}</div>
-        <div className="flex items-baseline gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-[28px] font-semibold tracking-tight tabular-nums">{value}</span>
           {change && <span className="text-xs font-medium text-emerald-600">{change}</span>}
+          {detail && <span className="w-full text-xs tabular-nums text-muted-foreground">{detail}</span>}
         </div>
       </CardHeader>
       <CardContent className="px-5">

@@ -1,6 +1,7 @@
 import {
-  Amount, AppHeader, buildPoolOptions, Card, DataTable, EmptyState, fromSmallestUnits, Notice,
-  PoolBadge, StatBand, StatusBadge, StatusStrip, UiStyles, WalletButton, type PoolOption,
+  Amount, AppHeader, buildPoolOptions, Card, compactUsd, DataTable, EmptyState,
+  fromSmallestUnits, Notice, PoolBadge, StatBand, StatusBadge, StatusStrip, UiStyles,
+  WalletButton, type PoolOption,
 } from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
 import { FundInvoiceButton } from './fund-button.tsx';
@@ -74,8 +75,16 @@ export default async function Page() {
         description="Invoices you registered and the advance each one unlocked."
         stats={[
           { label: 'Invoices', value: invoices.length },
-          { label: 'Funding received (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 0) },
-          { label: 'Repaid (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.repaid ?? 0), 0n), 0) },
+          {
+            label: 'Funding received',
+            value: compactUsd(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n)),
+            detail: `${fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 2)} USDT`,
+          },
+          {
+            label: 'Repaid',
+            value: compactUsd(invoices.reduce((sum, i) => sum + BigInt(i.repaid ?? 0), 0n)),
+            detail: `${fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.repaid ?? 0), 0n), 2)} USDT`,
+          },
           { label: 'Ready to draw', value: invoices.filter((i) => i.status === 'Verified').length },
         ]}
       />
