@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { ArrowUpRight, LayoutDashboard, Monitor, Moon, ShieldCheck, Sun, UserRound, Wallet } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
@@ -15,7 +15,7 @@ import { useTheme, type ThemeChoice } from './theme-control.tsx';
 export type AppRole = 'Public' | 'Originator' | 'Admin' | 'Investor';
 
 const protocol = [
-  { label: 'Insights', href: 'http://localhost:3000', icon: LayoutDashboard, role: 'Public' },
+  { label: 'Insights', href: 'http://localhost:3000', icon: LayoutDashboard, role: 'Public', internal: true },
 ] as const;
 
 const apps = [
@@ -24,16 +24,22 @@ const apps = [
   { label: 'Investor', href: 'http://localhost:3013', icon: Wallet, role: 'Investor' },
 ] as const;
 
-function NavLinks({ links, role, external = false }: {
-  links: ReadonlyArray<{ label: string; href: string; icon: typeof LayoutDashboard; role?: AppRole }>;
+type LinkComponent = ComponentType<{ href: string; children?: ReactNode }>;
+
+function NavLinks({ links, role, external = false, linkComponent: LinkComp }: {
+  links: ReadonlyArray<{ label: string; href: string; icon: typeof LayoutDashboard; role?: AppRole; internal?: boolean }>;
   role: AppRole;
   external?: boolean;
+  linkComponent?: LinkComponent;
 }) {
   return (
     <SidebarMenu>
-      {links.map(({ label, href, icon: Icon, role: linkRole }) => (
+      {links.map(({ label, href, icon: Icon, role: linkRole, internal }) => (
         <SidebarMenuItem key={label}>
-          <SidebarMenuButton isActive={linkRole === role} render={<a href={href} />}>
+          <SidebarMenuButton
+            isActive={linkRole === role}
+            render={internal && role === 'Public' && LinkComp ? <LinkComp href="/" /> : <a href={href} />}
+          >
             <Icon />
             <span className="group-data-[collapsible=icon]:hidden">{label}</span>
             {external && <ArrowUpRight className="ms-auto size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />}
@@ -74,13 +80,14 @@ function AppearanceGroup() {
 }
 
 /** Shared app shell: role navigation, connection status and appearance in one sidebar. */
-export function AppShell({ role, children, indexerLag = 0, signingWallet, signingLabel = 'Signing wallet', wallet }: {
+export function AppShell({ role, children, indexerLag = 0, signingWallet, signingLabel = 'Signing wallet', wallet, linkComponent }: {
   role: AppRole;
   children: ReactNode;
   indexerLag?: number;
   signingWallet?: string;
   signingLabel?: string;
   wallet?: ReactNode;
+  linkComponent?: LinkComponent;
 }) {
   return (
     <TooltipProvider>
@@ -93,7 +100,7 @@ export function AppShell({ role, children, indexerLag = 0, signingWallet, signin
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel>Protocol</SidebarGroupLabel>
-              <SidebarGroupContent><NavLinks links={protocol} role={role} /></SidebarGroupContent>
+              <SidebarGroupContent><NavLinks links={protocol} role={role} linkComponent={linkComponent} /></SidebarGroupContent>
             </SidebarGroup>
             <SidebarGroup>
               <SidebarGroupLabel>Apps</SidebarGroupLabel>
@@ -138,6 +145,10 @@ export function AppShell({ role, children, indexerLag = 0, signingWallet, signin
   );
 }
 
-export function PublicShell({ children, indexerLag }: { children: ReactNode; indexerLag?: number }) {
-  return <AppShell role="Public" indexerLag={indexerLag}>{children}</AppShell>;
+export function PublicShell({ children, indexerLag, linkComponent }: {
+  children: ReactNode;
+  indexerLag?: number;
+  linkComponent?: LinkComponent;
+}) {
+  return <AppShell role="Public" indexerLag={indexerLag} linkComponent={linkComponent}>{children}</AppShell>;
 }

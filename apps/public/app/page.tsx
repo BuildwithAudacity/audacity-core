@@ -1,8 +1,9 @@
 import {
   Amount, Card, compactUsd, DataTable, EmptyState, fromSmallestUnits, PoolBadge,
-  ProtocolCharts, PublicShell, StatBand, StatHint, StatusBadge, Table, TableBody,
+  ProtocolCharts, StatBand, StatHint, StatusBadge, Table, TableBody,
   TableCell, TableHead, TableHeader, TableRow, TableSection, UiStyles,
 } from '@audacity/ui';
+import { PublicAppShell } from './shell.tsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,7 +107,7 @@ export default async function Page() {
   const tdNum = { ...tdStyle, textAlign: 'right' as const, fontWeight: 500, fontVariantNumeric: 'tabular-nums' };
 
   return (
-    <PublicShell indexerLag={lag}>
+    <PublicAppShell indexerLag={lag}>
       <UiStyles />
       <section style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)',
@@ -155,6 +156,7 @@ export default async function Page() {
             label: 'Funding paid',
             value: compactUsd(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n)),
             detail: `${fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 2)} USDT`,
+            dividerBefore: true,
           },
         ]}
       />
@@ -275,6 +277,6 @@ export default async function Page() {
       <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
         All figures are derived from indexed contract events. Chain data is authoritative.
       </p>
-    </PublicShell>
+    </PublicAppShell>
   );
 }
