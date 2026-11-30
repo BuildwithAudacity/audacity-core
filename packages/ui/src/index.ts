@@ -6,6 +6,7 @@ export * from './pools.ts';
 export * from './format.ts';
 export * from './theme.tsx';
 export * from './button.tsx';
+export * from './theme-control.tsx';
 
 // shadcn primitives (preset b27IKSEC), shared by all four apps.
 export {
@@ -13,6 +14,12 @@ export {
 } from './components/ui/accordion.tsx';
 export { Alert, AlertTitle, AlertDescription, AlertAction } from './components/ui/alert.tsx';
 export { Badge, badgeVariants } from './components/ui/badge.tsx';
+export {
+  DropdownMenu, DropdownMenuPortal, DropdownMenuTrigger, DropdownMenuContent,
+  DropdownMenuGroup, DropdownMenuLabel, DropdownMenuItem, DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator,
+  DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
+} from './components/ui/dropdown-menu.tsx';
 export { Input } from './components/ui/input.tsx';
 export { Label } from './components/ui/label.tsx';
 export {

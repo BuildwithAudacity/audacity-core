@@ -185,6 +185,12 @@ We now use real shadcn components, generated from preset `b27IKSEC` (style `base
 
 When adding a component, generate it in an app with the preset, then copy it into `packages/ui/src/components/ui/` with relative imports and export it from `packages/ui/src/index.ts`. Do not generate a second copy into an app's `components/` directory.
 
+## Public Insights and appearance
+
+The public app is the protocol-level view, equivalent to Aave's Insights page. It opens with the headline `StatBand`, then a Protocol section with two real SVG trend cards (cumulative funding advanced and repayments received, from indexed invoice issue dates) and an All Pools table. The 30/90/all filter is a URL parameter, so the charts and every number below it use the same window. No chart library is needed; `TrendCard` draws its own area chart from real values.
+
+Theme is configurable, not forced. `ThemeProvider` persists `system | light | dark` in `localStorage` and toggles the `.dark` class on `<html>`; light is the default. The preset already ships dark tokens, and `UiStyles` mirrors the legacy CSS variables in `.dark` so inline-styled pages follow the theme too. The Appearance menu sits in the wallet dropdown on the role apps and as a standalone control on public, matching the pattern where wallet switching and appearance live in the same menu.
+
 ## The five-second test
 
 A judge should land on a role, look for five seconds, and know **what to do next** without reading documentation. The UI is positioned to make that true with a single device: a **Next step** card directly under the header.

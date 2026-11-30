@@ -1,6 +1,6 @@
 import {
-  Amount, AppHeader, Card, EmptyState, fromSmallestUnits, PoolBadge, StatBand, StatusBadge,
-  StatusStrip, UiStyles,
+  Amount, AppHeader, AppearanceMenu, Card, DataTable, EmptyState, fromSmallestUnits,
+  PoolBadge, StatBand, StatusBadge, StatusStrip, TrendCard, UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +19,7 @@ type Invoice = {
   originator: string;
   shipper_id: string;
   status: string;
+  issue_date: string | number;
   face_value: string;
   advance: string;
   repaid: string;
@@ -55,8 +56,13 @@ async function load() {
   }
 }
 
-export default async function Page() {
-  const { pools, invoices, network, assetLabels, activePools, lag, error } = await load();
+export default async function Page({ searchParams }: {
+  searchParams: Promise<{ range?: string }>;
+}) {
+  const [{ range }, { pools, invoices, network, assetLabels, activePools, lag, error }] = await Promise.all([
+    searchParams, load(),
+  ]);
+  const selectedRange = range === '30' || range === '90' ? range : 'all';
 
   const poolInfo = new Map(pools.map((p) => {
     const deprecated = activePools.length > 0 && !activePools.includes(p.address);
@@ -78,6 +84,40 @@ export default async function Page() {
   const late = invoices.filter((i) => i.status === 'Late').length;
   const defaulted = invoices.filter((i) => i.status === 'Defaulted').length;
 
+  // Real indexed history: cumulative advance and repayment by invoice issue date.
+  const latestIssue = Math.max(0, ...invoices.map((i) => Number(i.issue_date) || 0));
+  const windowSeconds = selectedRange === 'all' ? Infinity : Number(selectedRange) * 86_400;
+  const dated = invoices
+    .filter((i) => windowSeconds === Infinity || latestIssue - (Number(i.issue_date) || 0) <= windowSeconds)
+    .sort((a, b) => (Number(a.issue_date) || 0) - (Number(b.issue_date) || 0));
+  const fundingPoints: number[] = [];
+  const repaymentPoints: number[] = [];
+  let runningAdvance = 0;
+  let runningRepaid = 0;
+  for (const invoice of dated) {
+    runningAdvance += Number(invoice.advance) || 0;
+    runningRepaid += Number(invoice.repaid) || 0;
+    fundingPoints.push(runningAdvance);
+    repaymentPoints.push(runningRepaid);
+  }
+
+  const poolRows = pools.map((pool) => {
+    const list = invoices.filter((i) => i.pool === pool.address);
+    const paid = list.reduce((sum, i) => sum + (Number(i.advance) || 0), 0);
+    const repaid = list.reduce((sum, i) => sum + (Number(i.repaid) || 0), 0);
+    return {
+      address: pool.address,
+      label: poolInfo.get(pool.address)?.label ?? pool.address.slice(0, 8),
+      deprecated: poolInfo.get(pool.address)?.deprecated ?? false,
+      asset: assetLabels[pool.asset] ?? pool.asset,
+      count: list.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length,
+      paid,
+      repaid,
+      rate: paid ? `${((repaid / paid) * 100).toFixed(1)}%` : '—',
+      problems: list.filter((i) => i.status === 'Late' || i.status === 'Defaulted').length,
+    };
+  });
+
   const thStyle = {
     textAlign: 'left' as const, padding: '10px 12px', background: 'var(--bg-muted)',
     color: 'var(--text-secondary)', fontSize: 11, fontWeight: 600, letterSpacing: '0.05em',
@@ -89,7 +129,9 @@ export default async function Page() {
   return (
     <main style={{ maxWidth: 1440, margin: '0 auto', padding: '40px 24px 80px' }}>
       <UiStyles />
-      <AppHeader title="AudaCity Receivables" role="Public" network={network} />
+      <AppHeader title="AudaCity Receivables" role="Public" network={network}>
+        <AppearanceMenu />
+      </AppHeader>
 
       <section style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)',
@@ -168,6 +210,65 @@ export default async function Page() {
           { label: 'Funding paid (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 0) },
         ]}
       />
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'end', gap: 12, margin: '0 0 14px' }}>
+        <div>
+          <h2 style={{ fontSize: 22, margin: 0, letterSpacing: '-0.02em' }}>Protocol</h2>
+          <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
+            Cumulative funding and repayments from indexed invoices.
+          </p>
+        </div>
+        <nav aria-label="Time range" style={{ display: 'flex', gap: 4, border: '1px solid var(--border)', borderRadius: 8, padding: 4 }}>
+          {([['all', 'All time'], ['90', '90 days'], ['30', '30 days']] as const).map(([value, label]) => (
+            <a
+              key={value}
+              href={`?range=${value}`}
+              aria-current={selectedRange === value ? 'page' : undefined}
+              style={{
+                fontSize: 12, padding: '5px 10px', borderRadius: 6, textDecoration: 'none',
+                background: selectedRange === value ? 'var(--primary)' : 'transparent',
+                color: selectedRange === value ? 'var(--primary-foreground)' : 'var(--text-secondary)',
+              }}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, marginBottom: 20 }}>
+        <TrendCard
+          title="Funding advanced"
+          value={`${fromSmallestUnits(fundingPoints[fundingPoints.length - 1] ?? 0, 0)} USDT`}
+          change={dated.length ? `+${dated.length} invoices this period` : null}
+          points={fundingPoints}
+          hint="Cumulative advance paid to originators over the selected period."
+        />
+        <TrendCard
+          title="Repayments received"
+          value={`${fromSmallestUnits(repaymentPoints[repaymentPoints.length - 1] ?? 0, 0)} USDT`}
+          change={dated.some((i) => Number(i.repaid) > 0) ? `+${dated.filter((i) => Number(i.repaid) > 0).length} repaid` : null}
+          points={repaymentPoints}
+          hint="Cumulative USDT repaid into the pools over the selected period."
+        />
+      </div>
+
+      <Card title="All pools">
+        <DataTable
+          headers={['Pool', 'Asset', 'Invoices funded', 'Funding paid (USDT)', 'Repaid (USDT)', 'Repayment rate', 'Late / written off']}
+          numericColumns={[2, 3, 4, 5, 6]}
+          rows={poolRows.map((row) => [
+            <PoolBadge key={row.address} label={row.label} address={row.address} deprecated={row.deprecated} />,
+            row.asset,
+            row.count,
+            fromSmallestUnits(row.paid, 0),
+            fromSmallestUnits(row.repaid, 0),
+            row.rate,
+            row.problems,
+          ])}
+          empty={<EmptyState title="No pools yet" hint="Pools appear here once ops creates them onchain." />}
+        />
+      </Card>
 
       <Card title="Originator track record">
         <div style={{ overflowX: 'auto' }}>

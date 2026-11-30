@@ -69,6 +69,27 @@ export function UiStyles() {
         --radius-control: ${tokens.radiusControl};
         --radius-badge: ${tokens.radiusBadge};
       }
+      .dark {
+        --bg-page: #0a0a0a;
+        --bg-surface: #171717;
+        --bg-muted: #262626;
+        --text-primary: #fafafa;
+        --text-secondary: #a3a3a3;
+        --text-muted: #737373;
+        --border: #262626;
+        --border-strong: #404040;
+        --accent-solid: #fafafa;
+        --accent-text: #171717;
+        --accent-soft: #262626;
+        --success-text: #86efac;
+        --success-bg: #14532d;
+        --warning-text: #fcd34d;
+        --warning-bg: #78350f;
+        --danger-text: #fca5a5;
+        --danger-bg: #7f1d1d;
+        --info-text: #93c5fd;
+        --info-bg: #1e3a8a;
+      }
       body {
         background: var(--bg-page);
         color: var(--text-primary);

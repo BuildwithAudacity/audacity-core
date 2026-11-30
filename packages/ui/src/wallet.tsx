@@ -6,11 +6,17 @@ import {
 } from '@stellar/varial-sdk';
 import { errorMessage } from './actions.ts';
 import { Button } from './button.tsx';
+import { AppearanceItems } from './theme-control.tsx';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from './components/ui/dropdown-menu.tsx';
 
 interface WalletState {
   address: string | null;
   connect: () => Promise<string>;
   switchAccount: () => Promise<string>;
+  disconnectWallet: () => Promise<void>;
   sign: (xdr: string, passphrase: string) => Promise<string>;
 }
 
@@ -18,6 +24,7 @@ const WalletContext = createContext<WalletState>({
   address: null,
   connect: async () => { throw new Error('WalletProvider missing'); },
   switchAccount: async () => { throw new Error('WalletProvider missing'); },
+  disconnectWallet: async () => { throw new Error('WalletProvider missing'); },
   sign: async () => { throw new Error('WalletProvider missing'); },
 });
 
@@ -71,6 +78,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return () => watcher?.stop();
   }, []);
 
+  const disconnectWallet = useCallback(async () => {
+    const result = await disconnect();
+    if (result.error) throw new Error(messageOf(result.error, 'Varial disconnect failed'));
+    setAddress(null);
+  }, []);
+
   const sign = useCallback(async (xdr: string, passphrase: string) => {
     const result = await signTransaction(xdr, { networkPassphrase: passphrase });
     if (result.error || !result.signedTxXdr) {
@@ -80,7 +93,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <WalletContext.Provider value={{ address, connect, switchAccount, sign }}>
+    <WalletContext.Provider value={{ address, connect, switchAccount, disconnectWallet, sign }}>
       {children}
     </WalletContext.Provider>
   );
@@ -91,17 +104,39 @@ export function useWallet(): WalletState {
 }
 
 export function WalletButton() {
-  const { address, connect, switchAccount } = useWallet();
+  const { address, connect, switchAccount, disconnectWallet } = useWallet();
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-      <Button onClick={() => void connect().catch((e) => alert(errorMessage(e)))}>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button />}>
         {address ? `${address.slice(0, 8)}…${address.slice(-4)}` : 'Connect Varial wallet'}
-      </Button>
-      {address && (
-        <Button variant="ghost" onClick={() => void switchAccount().catch((e) => alert(errorMessage(e)))}>
-          Switch account
-        </Button>
-      )}
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-56">
+        {address ? (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Your wallet</DropdownMenuLabel>
+              <p className="px-2 pb-1 text-[11px] text-muted-foreground">{address}</p>
+              <DropdownMenuItem onClick={() => void switchAccount().catch((e) => alert(errorMessage(e)))}>
+                Switch account
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <AppearanceItems />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => void disconnectWallet().catch((e) => alert(errorMessage(e)))}>
+              Disconnect
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuItem onClick={() => void connect().catch((e) => alert(errorMessage(e)))}>
+              Connect Varial wallet
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <AppearanceItems />
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
