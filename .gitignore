@@ -12,3 +12,7 @@ coverage/
 .DS_Store
 *.tsbuildinfo
 **/test_snapshots/
+
+# Local agent tooling
+.agents/
+skills-lock.json
