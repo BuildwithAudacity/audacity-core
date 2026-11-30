@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import {
-  ActionResult, Advanced, Button, buildUnsignedXdr, combineAndSubmit, errorMessage, useWallet, type TxArg,
+  ActionResult, Advanced, Button, buildUnsignedXdr, combineAndSubmit, Dialog, DialogClose,
+  DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, errorMessage,
+  Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, useWallet, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -137,33 +139,61 @@ export function MultisigAdmin({
         Admin approval uses two of three keys. The multisig address is {admin.slice(0, 8)}….
         Sign with one key, use <strong>Switch account</strong> at the top of the page, then sign with a second key.
       </p>
+      <Dialog>
+        <DialogTrigger render={<Button variant="ghost" />}>How two-key approval works</DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Two signatures are required</DialogTitle>
+            <DialogDescription>
+              The app never holds your keys. It builds one unsigned transaction, Varial signs it with the
+              first admin key, then you switch accounts and sign the same transaction with a second key.
+              Only after both signatures exist can the transaction be submitted.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogClose render={<Button variant="outline" />}>Got it</DialogClose>
+        </DialogContent>
+      </Dialog>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <label>Contract
-          <select value={target} onChange={(e) => setTarget(e.target.value as Target)}>
-            <option value="pool">Pool</option>
-            <option value="registry">Registry</option>
-          </select>
-        </label>
+        <div className="grid gap-1.5">
+          <Label>Contract</Label>
+          <Select value={target} onValueChange={(v) => { if (v === 'pool' || v === 'registry') setTarget(v); }}>
+            <SelectTrigger><SelectValue>{target === 'pool' ? 'Pool' : 'Registry'}</SelectValue></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pool">Pool</SelectItem>
+              <SelectItem value="registry">Registry</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         {target === 'pool' && (
           <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, alignSelf: 'center' }}>
             Pool context: {pool.slice(0, 8)}…
           </p>
         )}
-        <label>Action
-          <select value={action} onChange={(e) => setAction(e.target.value as ActionKey)}>
-            <option value="pause">Pause pool</option>
-            <option value="unpause">Unpause pool</option>
-            <option value="upgrade">Upgrade contract</option>
-            <option value="migrate">Migrate storage</option>
-            <option value="set_params">Edit pool parameters</option>
-          </select>
-        </label>
+        <div className="grid gap-1.5">
+          <Label>Action</Label>
+          <Select value={action} onValueChange={(v) => { if (v) setAction(v as ActionKey); }}>
+            <SelectTrigger><SelectValue>{action === 'pause' ? 'Pause pool' : action === 'unpause' ? 'Unpause pool' : action === 'upgrade' ? 'Upgrade contract' : action === 'migrate' ? 'Migrate storage' : 'Edit pool parameters'}</SelectValue></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pause">Pause pool</SelectItem>
+              <SelectItem value="unpause">Unpause pool</SelectItem>
+              <SelectItem value="upgrade">Upgrade contract</SelectItem>
+              <SelectItem value="migrate">Migrate storage</SelectItem>
+              <SelectItem value="set_params">Edit pool parameters</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       {action === 'upgrade' && (
-        <label>New wasm hash <input value={wasmHash} onChange={(e) => setWasmHash(e.target.value)} style={{ width: '100%' }} /></label>
+        <div className="grid gap-1.5">
+          <Label>New wasm hash</Label>
+          <Input value={wasmHash} onChange={(e) => setWasmHash(e.target.value)} />
+        </div>
       )}
       {action === 'migrate' && (
-        <label>Target version <input value={version} onChange={(e) => setVersion(e.target.value)} /></label>
+        <div className="grid gap-1.5">
+          <Label>Target version</Label>
+          <Input value={version} onChange={(e) => setVersion(e.target.value)} />
+        </div>
       )}
       {action === 'set_params' && (
         <Advanced label="Edit pool parameters">

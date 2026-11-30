@@ -11,6 +11,8 @@
     "strict": true,
     "noEmit": true,
     "esModuleInterop": true,
+    "baseUrl": ".",
+    "paths": { "@/*": ["./*"] },
     "module": "ESNext",
     "moduleResolution": "bundler",
     "resolveJsonModule": true,

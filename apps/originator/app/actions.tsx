@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import {
-  ActionResult, Advanced, Button, errorMessage, performAction, PoolSelect, useWallet,
+  ActionResult, Advanced, Button, errorMessage, Input, Label, performAction, PoolSelect,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue, useWallet,
   type PoolOption, type TxArg,
 } from '@audacity/ui';
 
@@ -117,47 +118,47 @@ export function OriginatorActions({
         />
       )}
 
-      <label>Customer <input value={shipper} onChange={(e) => setShipper(e.target.value)} /></label>
+      <Label>Customer</Label>
+      <Input value={shipper} onChange={(e) => setShipper(e.target.value)} />
       <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>The company that owes the invoice.</p>
 
-      <label>
-        Invoice reference (from your document)
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input
-            value={number}
-            onChange={(e) => setNumber(e.target.value.trim().toUpperCase())}
-            style={{ flex: 1 }}
-          />
-          <Button variant="ghost" onClick={() => setNumber(makeReference())}>New reference</Button>
-        </div>
-      </label>
+      <Label>Invoice reference (from your document)</Label>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <Input
+          value={number}
+          onChange={(e) => setNumber(e.target.value.trim().toUpperCase())}
+          className="flex-1"
+        />
+        <Button variant="ghost" onClick={() => setNumber(makeReference())}>New reference</Button>
+      </div>
       <p style={{ fontSize: 11, color: validReference ? 'var(--text-secondary)' : 'var(--danger-text)', margin: 0 }}>
         Generated for you. Edit it if your document uses a different reference.
         Use 4–40 letters, numbers or hyphens.
       </p>
 
-      <label>Invoice amount (NGN) <input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} /></label>
+      <Label>Invoice amount (NGN)</Label>
+      <Input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} />
 
-      <label>
-        When will your customer pay?
-        <select value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))}>
-          <option value={30}>30 days</option>
-          <option value={45}>45 days</option>
-          <option value={60}>60 days</option>
-          <option value={90}>90 days</option>
-        </select>
-      </label>
+      <Label>When will your customer pay?</Label>
+      <Select value={String(windowDays)} onValueChange={(v) => { if (v !== null) setWindowDays(Number(v)); }}>
+        <SelectTrigger className="w-full max-w-[420px]">
+          <SelectValue>{windowDays} days</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {[30, 45, 60, 90].map((days) => (
+            <SelectItem key={days} value={String(days)}>{days} days</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <p style={{ fontSize: 11, color: badTenor ? 'var(--danger-text)' : 'var(--text-secondary)', margin: 0 }}>
         Issue {issueLabel} → Due {dueLabel} ({windowDays} days). The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
       </p>
 
-      <label>Invoice document
-        <input
-          type="file"
-          onChange={(e) => { setFile(e.target.files?.[0] ?? null); setDocHash(''); }}
-          style={{ width: '100%' }}
-        />
-      </label>
+      <Label>Invoice document</Label>
+      <Input
+        type="file"
+        onChange={(e) => { setFile(e.target.files?.[0] ?? null); setDocHash(''); }}
+      />
       <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>We compute the SHA-256 fingerprint from the file you choose.</p>
       {docHash && <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>SHA-256: {docHash}</p>}
 

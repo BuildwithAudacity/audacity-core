@@ -1,6 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { Input } from './components/ui/input.tsx';
+import { Label } from './components/ui/label.tsx';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from './components/ui/select.tsx';
 import type { PoolOption } from './pools.ts';
 
 const CUSTOM = '__custom__';
@@ -25,48 +30,57 @@ export function PoolSelect({
   const selectValue = showCustom ? CUSTOM : value;
 
   return (
-    <label>
-      {label}
-      <select
+    <div className="grid gap-1.5">
+      <Label>{label}</Label>
+      <Select
         value={selectValue}
-        onChange={(e) => {
-          if (e.target.value === CUSTOM) {
+        onValueChange={(next) => {
+          if (next === null) return;
+          if (next === CUSTOM) {
             setCustom('');
             onChange('');
           } else {
-            onChange(e.target.value);
+            onChange(next);
           }
         }}
-        style={{ width: '100%' }}
       >
-        {!pools.length && !allowCustom && <option value="">No pools available</option>}
-        {pools.map((option) => (
-          <option key={option.address} value={option.address} title={option.address}>
-            {option.deprecated ? 'Old contract — do not use: ' : 'Active: '}
-            {option.label} — {option.assetLabel ?? 'asset'}
-            {' ('}{option.asset.slice(0, 8)}… · pool {option.address.slice(0, 8)}…{')'}
-          </option>
-        ))}
-        {allowCustom && <option value={CUSTOM}>Enter custom contract address…</option>}
-      </select>
+        <SelectTrigger className="w-full max-w-[420px]">
+          <SelectValue>
+            {selected
+              ? `${selected.deprecated ? 'Old' : 'Active'}: ${selected.label} — ${selected.assetLabel ?? 'asset'} (${selected.address.slice(0, 8)}…)`
+              : showCustom ? 'Custom contract address'
+                : pools.length ? 'Choose a pool' : 'No pools available'}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {pools.map((option) => (
+            <SelectItem key={option.address} value={option.address}>
+              {option.deprecated ? 'Old contract — do not use: ' : 'Active: '}
+              {option.label} — {option.assetLabel ?? 'asset'}
+              {' ('}{option.asset.slice(0, 8)}… · pool {option.address.slice(0, 8)}…{')'}
+            </SelectItem>
+          ))}
+          {allowCustom && <SelectItem value={CUSTOM}>Enter custom contract address…</SelectItem>}
+        </SelectContent>
+      </Select>
       {showCustom && (
-        <input
+        <Input
           value={custom}
           onChange={(e) => { setCustom(e.target.value); onChange(e.target.value); }}
           placeholder="C..."
-          style={{ width: '100%', marginTop: 6 }}
+          className="mt-1 max-w-[420px]"
         />
       )}
       {selected && (
-        <p style={{ fontSize: 11, margin: '4px 0 0', color: selected.deprecated ? '#991b1b' : '#166534' }}>
+        <p className="mt-1 text-[11px] text-emerald-700">
           Using {selected.label} — {selected.deprecated ? 'old contract, do not use' : 'active pool'} ({selected.address.slice(0, 8)}…)
         </p>
       )}
       {showCustom && (
-        <p style={{ fontSize: 11, margin: '4px 0 0', color: '#92400e' }}>
+        <p className="mt-1 text-[11px] text-amber-700">
           Custom address — not in the active pool list. Only use this for testing.
         </p>
       )}
-    </label>
+    </div>
   );
 }

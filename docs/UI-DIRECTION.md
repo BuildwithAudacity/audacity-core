@@ -40,7 +40,7 @@ The role badge is a label, not a control. Because the apps stay separate, naviga
 
 ## Visual tokens
 
-Define these once in `packages/ui` and consume them instead of repeating hex values in pages. The palette follows the neutral `rhea` style of shadcn preset `b27GcrRo`: neutral surfaces, Inter-style font stack, lucide-like icon sizing and the default radius scale. A full shadcn component migration is deliberately deferred until after the demo.
+Define these once in `packages/ui` and consume them instead of repeating hex values in pages. The visual language follows shadcn preset `b27IKSEC` (`base-rhea`): neutral surfaces, Inter font, restrained primary, and the preset radius scale. These legacy tokens remain as aliases for inline styles while pages move to Tailwind utilities.
 
 | Role | Token | Starting value |
 | --- | --- | --- |
@@ -170,6 +170,19 @@ The PRD names no visual references. These are deliberate product choices:
 - Status stays a small pill with text plus colour, never colour alone.
 - Actions are compact, solid for primary and outline for secondary; no large coloured surfaces competing with the numbers.
 - The neutral palette stays; Aave's dark/navy theme is a reference for hierarchy, not a colour to copy.
+
+## Component system (shadcn)
+
+We now use real shadcn components, generated from preset `b27IKSEC` (style `base-rhea`, Tailwind v4, Base UI primitives, Inter). Setup:
+
+- Each app has `components.json`, `postcss.config.mjs`, `app/globals.css` with the preset theme, and `@/*` mapped in `tsconfig.json`.
+- `app/globals.css` includes `@source "../../../packages/ui/src/**/*.{ts,tsx}"` so Tailwind sees the shared components.
+- The generated primitives live once in `packages/ui/src/components/ui/` and are re-exported from `@audacity/ui`, so all four apps use the same implementation.
+- `Button`, `Card`, `DataTable`, `Badge`, `EmptyState`, `Notice` and `Advanced` are app-facing wrappers over those primitives. Their public API is unchanged, so pages did not need a rewrite.
+- Accordion is used for Advanced disclosures, Tabs for the admin review queue, Dialog for the two-key approval explainer, Select for pool/share/action choices, and Input/Label for all form fields.
+- Select labels are passed explicitly to `SelectValue`: Base UI falls back to the raw value when item labels are complex fragments.
+
+When adding a component, generate it in an app with the preset, then copy it into `packages/ui/src/components/ui/` with relative imports and export it from `packages/ui/src/index.ts`. Do not generate a second copy into an app's `components/` directory.
 
 ## The five-second test
 

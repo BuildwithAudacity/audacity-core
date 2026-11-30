@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ActionResult, Amount, Card, EmptyState, errorMessage, NextStep, performAction,
-  PoolBadge, PoolSelect, Button, StatusBadge, useWallet, type PoolOption, type TxArg,
+  ActionResult, Amount, Card, EmptyState, errorMessage, Input, Label, NextStep, performAction,
+  PoolBadge, PoolSelect, Button, StatusBadge, Tabs, TabsContent, TabsList, TabsTrigger,
+  useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 import { MultisigAdmin } from './multisig.tsx';
 
@@ -148,9 +149,12 @@ export function AdminConsole({
       </Card>
 
       <Card title="Invoices to review">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <Button variant="ghost" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Show review queue' : 'Show all invoices'}</Button>
-        </div>
+        <Tabs value={showAll ? 'all' : 'queue'} onValueChange={(v) => { if (v !== null) setShowAll(v === 'all'); }}>
+          <TabsList>
+            <TabsTrigger value="queue">Review queue</TabsTrigger>
+            <TabsTrigger value="all">All invoices</TabsTrigger>
+          </TabsList>
+          <TabsContent value={showAll ? 'all' : 'queue'}>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '8px 0 14px' }}>
           {showAll ? 'All indexed invoices.' : 'Registered and verified invoices waiting for ops.'}
         </p>
@@ -205,12 +209,14 @@ export function AdminConsole({
             </tbody>
           </table>
         </div>
+          </TabsContent>
+        </Tabs>
       </Card>
 
       <Card title="Exchange rate">
         <div className="ui-form">
-          <label htmlFor="fx-rate">NGN per USDT</label>
-          <input
+          <Label htmlFor="fx-rate">NGN per USDT</Label>
+          <Input
             id="fx-rate"
             value={rate}
             onChange={(e) => { setRate(e.target.value); setCustomRate(true); }}
@@ -231,13 +237,12 @@ export function AdminConsole({
 
       <Card title="Whitelist wallets">
         <div className="ui-form">
-        <label htmlFor="wallets">Wallet addresses</label>
-        <input
+        <Label htmlFor="wallets">Wallet addresses</Label>
+        <Input
           id="wallets"
           value={wallets}
           onChange={(e) => setWallets(e.target.value)}
           aria-describedby="wallets-help"
-          style={{ width: '100%', marginTop: 6 }}
         />
         <p id="wallets-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>
           Separate addresses with commas. Only KYC-passed wallets should be added.
@@ -268,8 +273,8 @@ export function AdminConsole({
               <Button variant="danger" disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_default', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} defaulted`)}>Mark default</Button>
             </div>
             <div className="ui-form">
-            <label htmlFor="repayment">USDT received from shipper</label>
-            <input
+            <Label htmlFor="repayment">USDT received from shipper</Label>
+            <Input
               id="repayment"
               value={repayment}
               onChange={(e) => setRepayment(e.target.value)}

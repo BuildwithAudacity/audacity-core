@@ -1,24 +1,39 @@
 import type { ReactNode } from 'react';
+import { cn } from 'cn';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './components/ui/accordion.tsx';
+import { Alert, AlertDescription } from './components/ui/alert.tsx';
+import { Badge } from './components/ui/badge.tsx';
+import {
+  Card as ShadcnCard, CardContent, CardHeader, CardTitle,
+} from './components/ui/card.tsx';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from './components/ui/table.tsx';
 import { fromSmallestUnits } from './format.ts';
 
 export function PageShell({ title, subtitle, children }: {
   title: string; subtitle?: string; children: ReactNode;
 }) {
   return (
-    <main style={{ maxWidth: 1080, margin: '0 auto', padding: '40px 24px 80px', fontFamily: 'system-ui, sans-serif' }}>
-      <h1 style={{ fontSize: 30, margin: '0 0 4px', letterSpacing: '-0.02em' }}>{title}</h1>
-      {subtitle && <p style={{ color: '#6b7280', margin: '0 0 24px' }}>{subtitle}</p>}
+    <main className="mx-auto max-w-[1080px] px-6 pt-10 pb-20">
+      <h1 className="mb-1 text-[30px] font-semibold tracking-tight">{title}</h1>
+      {subtitle && <p className="mb-6 text-sm text-muted-foreground">{subtitle}</p>}
       {children}
     </main>
   );
 }
 
+/** Shared surface for every role card. Implemented with the shadcn Card. */
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-card)', padding: 20, marginBottom: 20 }}>
-      {title && <h2 style={{ fontSize: 16, margin: '0 0 14px' }}>{title}</h2>}
-      {children}
-    </section>
+    <ShadcnCard className="mb-5 gap-0 py-5">
+      {title && (
+        <CardHeader className="px-5 pb-3.5">
+          <CardTitle className="text-base">{title}</CardTitle>
+        </CardHeader>
+      )}
+      <CardContent className="px-5">{children}</CardContent>
+    </ShadcnCard>
   );
 }
 
@@ -31,38 +46,43 @@ export function DataTable({ headers, rows, empty, numericColumns = [], narrowCar
   narrowCards?: boolean;
 }) {
   const numeric = (index: number) => numericColumns.includes(index);
-  const cellStyle = (index: number): React.CSSProperties => ({
-    padding: '10px 12px',
-    borderBottom: '1px solid var(--border)',
-    textAlign: numeric(index) ? 'right' : 'left',
-    fontWeight: numeric(index) ? 500 : 400,
-    fontVariantNumeric: numeric(index) ? 'tabular-nums' : 'normal',
-  });
-  const headStyle = (index: number): React.CSSProperties => ({
-    textAlign: numeric(index) ? 'right' : 'left',
-    padding: '10px 12px',
-    background: 'var(--bg-muted)',
-    color: 'var(--text-secondary)',
-    fontSize: 11,
-    fontWeight: 600,
-    letterSpacing: '0.05em',
-  });
 
   const table = (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-        <thead><tr>{headers.map((h, i) => <th key={h} style={headStyle(i)}>{h}</th>)}</tr></thead>
-        <tbody>
+    <div className="overflow-x-auto">
+      <Table className="text-[13px]">
+        <TableHeader>
+          <TableRow className="border-b-0 hover:bg-transparent">
+            {headers.map((h, i) => (
+              <TableHead
+                key={h}
+                className={cn(
+                  'h-9 px-3 text-[11px] font-semibold tracking-wider uppercase',
+                  numeric(i) ? 'text-right' : 'text-left',
+                )}
+              >
+                {h}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row, i) => (
-            <tr key={`wide-${i}`}>
-              {row.map((cell, j) => <td key={j} style={cellStyle(j)}>{cell}</td>)}
-            </tr>
+            <TableRow key={`wide-${i}`}>
+              {row.map((cell, j) => (
+                <TableCell
+                  key={j}
+                  className={cn('px-3 py-2.5', numeric(j) && 'text-right font-medium tabular-nums')}
+                >
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
           ))}
           {!rows.length && (
-            <tr><td colSpan={headers.length} style={{ padding: 12 }}>{empty ?? 'Nothing here yet.'}</td></tr>
+            <TableRow><TableCell colSpan={headers.length} className="px-3 py-3">{empty ?? 'Nothing here yet.'}</TableCell></TableRow>
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 
@@ -73,24 +93,16 @@ export function DataTable({ headers, rows, empty, numericColumns = [], narrowCar
       <div className="ui-wide-only">{table}</div>
       <div className="ui-narrow-only">
         {rows.map((row, i) => (
-          <div key={`narrow-${i}`} style={{
-            border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', padding: 12,
-          }}
-          >
+          <div key={`narrow-${i}`} className="rounded-md border p-3">
             {row.map((cell, j) => (
-              <div key={j} style={{
-                display: 'flex', justifyContent: 'space-between', gap: 8, padding: '4px 0',
-              }}
-              >
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{headers[j]}</span>
-                <span style={{ fontSize: 13, textAlign: 'right', fontWeight: numeric(j) ? 500 : 400 }}>
-                  {cell}
-                </span>
+              <div key={j} className="flex justify-between gap-2 py-1">
+                <span className="text-[11px] text-muted-foreground">{headers[j]}</span>
+                <span className={cn('text-right text-[13px]', numeric(j) && 'font-medium tabular-nums')}>{cell}</span>
               </div>
             ))}
           </div>
         ))}
-        {!rows.length && <div style={{ padding: 12 }}>{empty ?? 'Nothing here yet.'}</div>}
+        {!rows.length && <div className="p-3">{empty ?? 'Nothing here yet.'}</div>}
       </div>
     </>
   );
@@ -103,17 +115,12 @@ export function NextStep({ sentence, reason, action }: {
   action: ReactNode;
 }) {
   return (
-    <section style={{
-      background: 'var(--accent-soft)', border: '1px solid var(--border)',
-      borderRadius: 'var(--radius-card)', padding: 16, marginBottom: 20,
-      display: 'grid', gap: 8,
-    }}
-    >
-      <span style={{ fontSize: 11, letterSpacing: '0.05em', color: 'var(--text-muted)' }}>NEXT STEP</span>
-      <p style={{ fontSize: 16, margin: 0, maxWidth: 720 }}>{sentence}</p>
-      {reason && <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>{reason}</p>}
-      <div>{action}</div>
-    </section>
+    <ShadcnCard className="mb-5 gap-0 border-muted bg-muted/40 p-4">
+      <Badge variant="outline" className="mb-2 h-5 text-[10px] tracking-wider">NEXT STEP</Badge>
+      <p className="max-w-[720px] text-base">{sentence}</p>
+      {reason && <p className="text-xs text-muted-foreground">{reason}</p>}
+      <div className="mt-2">{action}</div>
+    </ShadcnCard>
   );
 }
 
@@ -124,16 +131,13 @@ export function PoolBadge({ label, address, deprecated }: {
   deprecated: boolean;
 }) {
   return (
-    <span
+    <Badge
+      variant="secondary"
       title={address}
-      style={{
-        display: 'inline-block', background: deprecated ? 'var(--bg-muted)' : 'var(--success-bg)',
-        color: deprecated ? 'var(--text-secondary)' : 'var(--success-text)', borderRadius: 'var(--radius-badge)',
-        padding: '2px 8px', fontSize: 11, whiteSpace: 'nowrap',
-      }}
+      className={deprecated ? 'bg-muted text-muted-foreground' : 'bg-emerald-50 text-emerald-800'}
     >
       {deprecated ? 'Old: ' : 'Active: '}{label} ({address.slice(0, 8)}…)
-    </span>
+    </Badge>
   );
 }
 
@@ -145,15 +149,15 @@ export function AppHeader({ title, role, network, children }: {
   children?: ReactNode;
 }) {
   return (
-    <header style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 20 }}>
-      <strong style={{ fontSize: 18 }}>{title}</strong>
-      <span style={{ background: 'var(--accent-soft)', color: 'var(--text-primary)', borderRadius: 'var(--radius-badge)', padding: '2px 8px', fontSize: 11 }}>{role}</span>
+    <header className="mb-5 flex flex-wrap items-center gap-3">
+      <strong className="text-lg">{title}</strong>
+      <Badge variant="secondary">{role}</Badge>
       {network && (
-        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+        <span className="text-xs text-muted-foreground">
           Network: <strong>{network.includes('Test') ? 'Testnet' : network}</strong>
         </span>
       )}
-      {children && <div style={{ marginInlineStart: 'auto' }}>{children}</div>}
+      {children && <div className="ms-auto">{children}</div>}
     </header>
   );
 }
@@ -162,14 +166,14 @@ export function AppHeader({ title, role, network, children }: {
 export function StatusStrip({ items }: {
   items: Array<{ label: string; value: string; tone?: 'normal' | 'success' | 'warning' | 'danger' }>;
 }) {
-  const color = {
-    normal: 'var(--text-secondary)', success: 'var(--success-text)',
-    warning: 'var(--warning-text)', danger: 'var(--danger-text)',
+  const tone = {
+    normal: 'text-muted-foreground', success: 'text-emerald-700',
+    warning: 'text-amber-700', danger: 'text-red-700',
   };
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 20px' }}>
+    <div className="mb-5 flex flex-wrap gap-4 text-xs text-muted-foreground">
       {items.map((item) => (
-        <span key={item.label} style={{ color: color[item.tone ?? 'normal'] }}>
+        <span key={item.label} className={tone[item.tone ?? 'normal']}>
           {item.label}: <strong>{item.value}</strong>
         </span>
       ))}
@@ -184,40 +188,42 @@ export function ActionResult({ message, tone = 'info', hash }: {
   hash?: string;
 }) {
   if (!message) return null;
-  const background = tone === 'error' ? 'var(--danger-bg)' : tone === 'success' ? 'var(--success-bg)' : 'var(--bg-surface)';
-  const color = tone === 'error' ? 'var(--danger-text)' : tone === 'success' ? 'var(--success-text)' : 'var(--text-secondary)';
   return (
-    <p role={tone === 'error' ? 'alert' : 'status'} style={{ background, color, border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', padding: 8, fontSize: 12, margin: 0 }}>
-      {message}
-      {hash && (
-        <>
-          {' '}
-          <a href={`https://stellar.expert/explorer/testnet/tx/${hash}`} target="_blank" rel="noreferrer">
-            View transaction
-          </a>
-        </>
-      )}
-    </p>
+    <Alert variant={tone === 'error' ? 'destructive' : 'default'} role={tone === 'error' ? 'alert' : 'status'}>
+      <AlertDescription className="text-xs">
+        {message}
+        {hash && (
+          <>
+            {' '}
+            <a href={`https://stellar.expert/explorer/testnet/tx/${hash}`} target="_blank" rel="noreferrer" className="underline">
+              View transaction
+            </a>
+          </>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 
-/** Native, keyboard-friendly disclosure for technical controls. */
+/** Shadcn accordion disclosure for technical controls. */
 export function Advanced({ label = 'Advanced', children }: { label?: string; children: ReactNode }) {
   return (
-    <details style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-control)', padding: 8 }}>
-      <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--accent-solid)' }}>{label}</summary>
-      <div style={{ marginTop: 8 }}>{children}</div>
-    </details>
+    <Accordion defaultValue={[]}>
+      <AccordionItem value="advanced" className="rounded-md border px-3">
+        <AccordionTrigger className="text-xs text-primary">{label}</AccordionTrigger>
+        <AccordionContent className="pt-2">{children}</AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
 
 /** Empty state with orientation and one next step. */
 export function EmptyState({ title, hint, action }: { title: string; hint: string; action?: ReactNode }) {
   return (
-    <div style={{ padding: 12, color: 'var(--text-secondary)' }}>
-      <strong style={{ display: 'block', color: 'var(--text-primary)' }}>{title}</strong>
-      <span style={{ display: 'block', fontSize: 12, marginTop: 4 }}>{hint}</span>
-      {action && <div style={{ marginTop: 8 }}>{action}</div>}
+    <div className="p-3 text-muted-foreground">
+      <strong className="block text-foreground">{title}</strong>
+      <span className="mt-1 block text-xs">{hint}</span>
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
@@ -230,10 +236,7 @@ export function Amount({ value, digits = 4, emphasis = 'normal' }: {
 }) {
   return (
     <span
-      className="tabular"
-      style={emphasis === 'large'
-        ? { fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }
-        : { fontWeight: 500 }}
+      className={cn('tabular-nums', emphasis === 'large' ? 'text-[28px] font-semibold tracking-tight' : 'font-medium')}
     >
       {fromSmallestUnits(value, digits)}
     </span>
@@ -241,20 +244,20 @@ export function Amount({ value, digits = 4, emphasis = 'normal' }: {
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Repaid: '#d1fae5', Defaulted: '#fee2e2', Late: '#fef3c7', Funded: '#dbeafe', Verified: '#e0e7ff',
+  const tone: Record<string, string> = {
+    Repaid: 'bg-emerald-50 text-emerald-800',
+    Defaulted: 'bg-red-50 text-red-800',
+    Late: 'bg-amber-50 text-amber-800',
+    Funded: 'bg-sky-50 text-sky-800',
+    Verified: 'bg-violet-50 text-violet-800',
   };
-  return (
-    <span style={{ background: colors[status] ?? 'var(--bg-muted)', borderRadius: 'var(--radius-badge)', padding: '2px 8px', fontSize: 11 }}>
-      {status}
-    </span>
-  );
+  return <Badge variant="secondary" className={tone[status] ?? 'bg-muted text-muted-foreground'}>{status}</Badge>;
 }
 
 export function Notice({ children }: { children: ReactNode }) {
   return (
-    <div style={{ background: 'var(--warning-bg)', border: '1px solid var(--border-strong)', color: 'var(--warning-text)', padding: 12, borderRadius: 'var(--radius-control)', marginBottom: 16 }}>
-      {children}
-    </div>
+    <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900">
+      <AlertDescription className="text-xs">{children}</AlertDescription>
+    </Alert>
   );
 }

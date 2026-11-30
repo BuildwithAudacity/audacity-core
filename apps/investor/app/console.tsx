@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, NextStep, performAction,
-  PoolSelect, Button, toSmallestUnits, useWallet, type PoolOption, type TxArg,
+  ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, Input, Label, NextStep,
+  performAction, PoolSelect, Button, Select, SelectContent, SelectItem, SelectTrigger,
+  SelectValue, toSmallestUnits, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -131,17 +132,19 @@ export function InvestorConsole({
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
           Your USDT goes into the pool now. Shares are issued at the next epoch close.
         </p>
-        <label>Share type
-          <select value={tranche} onChange={(e) => setTranche(e.target.value as 'Senior' | 'Junior')}>
-            <option value="Senior">Safe share (Senior)</option>
-            <option value="Junior">Riskier share (Junior)</option>
-          </select>
-        </label>
-        <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '4px 0 12px' }}>
+        <Label>Share type</Label>
+        <Select value={tranche} onValueChange={(v) => { if (v === 'Senior' || v === 'Junior') setTranche(v); }}>
+          <SelectTrigger className="w-full max-w-[420px]"><SelectValue>{tranche === "Senior" ? "Safe share (Senior)" : "Riskier share (Junior)"}</SelectValue></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Senior">Safe share (Senior)</SelectItem>
+            <SelectItem value="Junior">Riskier share (Junior)</SelectItem>
+          </SelectContent>
+        </Select>
+        <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>
           Safe shares have a steadier target return. Riskier shares take losses first but can earn more.
         </p>
-        <label htmlFor="invest-amount">Amount (USDT)</label>
-        <input id="invest-amount" value={investAmount} onChange={(e) => setInvestAmount(e.target.value)} placeholder="1000.50" />
+        <Label htmlFor="invest-amount">Amount (USDT)</Label>
+        <Input id="invest-amount" value={investAmount} onChange={(e) => setInvestAmount(e.target.value)} placeholder="1000.50" />
         <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>Enter USDT as a human amount.</p>
         <Button onClick={() => void run('request_deposit', [
           { type: 'address', value: wallet.address ?? '' },
@@ -158,14 +161,16 @@ export function InvestorConsole({
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
           You can ask to take money out, but it only settles at the next epoch close.
         </p>
-        <label>Share type
-          <select value={tranche} onChange={(e) => setTranche(e.target.value as 'Senior' | 'Junior')}>
-            <option value="Senior">Safe share (Senior)</option>
-            <option value="Junior">Riskier share (Junior)</option>
-          </select>
-        </label>
-        <label htmlFor="withdraw-shares" style={{ display: 'block', marginTop: 12 }}>Number of shares</label>
-        <input id="withdraw-shares" value={withdrawShares} onChange={(e) => setWithdrawShares(e.target.value)} placeholder="100" />
+        <Label>Share type</Label>
+        <Select value={tranche} onValueChange={(v) => { if (v === 'Senior' || v === 'Junior') setTranche(v); }}>
+          <SelectTrigger className="w-full max-w-[420px]"><SelectValue>{tranche === "Senior" ? "Safe share (Senior)" : "Riskier share (Junior)"}</SelectValue></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Senior">Safe share (Senior)</SelectItem>
+            <SelectItem value="Junior">Riskier share (Junior)</SelectItem>
+          </SelectContent>
+        </Select>
+        <Label htmlFor="withdraw-shares">Number of shares</Label>
+        <Input id="withdraw-shares" value={withdrawShares} onChange={(e) => setWithdrawShares(e.target.value)} placeholder="100" />
         <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>Shares are tokens, not USDT. One share token has 7 decimals.</p>
         <Button onClick={() => void run('request_withdraw', [
           { type: 'address', value: wallet.address ?? '' },
