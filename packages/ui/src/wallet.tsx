@@ -6,7 +6,7 @@ import {
 } from '@stellar/varial-sdk';
 import { errorMessage } from './actions.ts';
 import { Button } from './button.tsx';
-import { AppearanceItems } from './theme-control.tsx';
+import { AppearanceItems, AppearanceMenu } from './theme-control.tsx';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -106,9 +106,10 @@ export function useWallet(): WalletState {
 export function WalletButton() {
   const { address, connect, switchAccount, disconnectWallet } = useWallet();
   return (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button />}>
-        {address ? `${address.slice(0, 8)}…${address.slice(-4)}` : 'Connect Varial wallet'}
+      <DropdownMenuTrigger render={<Button variant={address ? 'outline' : 'primary'} />}>
+        {address ? `${address.slice(0, 8)}…${address.slice(-4)}` : 'Get started'}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {address ? (
@@ -128,15 +129,13 @@ export function WalletButton() {
             </DropdownMenuItem>
           </>
         ) : (
-          <>
-            <DropdownMenuItem onClick={() => void connect().catch((e) => alert(errorMessage(e)))}>
-              Connect Varial wallet
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <AppearanceItems />
-          </>
+          <DropdownMenuItem onClick={() => void connect().catch((e) => alert(errorMessage(e)))}>
+            Connect Varial wallet
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+    <AppearanceMenu />
+    </div>
   );
 }

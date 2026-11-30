@@ -7,6 +7,7 @@ export * from './format.ts';
 export * from './theme.tsx';
 export * from './button.tsx';
 export * from './theme-control.tsx';
+export * from './trend-card.tsx';
 
 // shadcn primitives (preset b27IKSEC), shared by all four apps.
 export {
@@ -14,6 +15,10 @@ export {
 } from './components/ui/accordion.tsx';
 export { Alert, AlertTitle, AlertDescription, AlertAction } from './components/ui/alert.tsx';
 export { Badge, badgeVariants } from './components/ui/badge.tsx';
+export {
+  ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend,
+  ChartLegendContent, ChartStyle, type ChartConfig,
+} from './components/ui/chart.tsx';
 export {
   DropdownMenu, DropdownMenuPortal, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuGroup, DropdownMenuLabel, DropdownMenuItem, DropdownMenuCheckboxItem,

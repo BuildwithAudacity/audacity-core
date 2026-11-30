@@ -115,12 +115,12 @@ export function InvestorConsole({
           {
             label: 'Safe shares',
             value: fromSmallestUnits(positions.find((p) => p.tranche === 'Senior')?.shares ?? 0, 2),
-            hint: wallet.address ? undefined : 'connect wallet',
+            hint: wallet.address ? undefined : 'Connect a wallet to see your shares.',
           },
           {
             label: 'Riskier shares',
             value: fromSmallestUnits(positions.find((p) => p.tranche === 'Junior')?.shares ?? 0, 2),
-            hint: wallet.address ? undefined : 'connect wallet',
+            hint: wallet.address ? undefined : 'Connect a wallet to see your shares.',
           },
           { label: 'Pending requests', value: requests.length },
           { label: 'Last epoch value (USDT)', value: epochs.length ? fromSmallestUnits(epochs[0].pool_value, 0) : '—' },

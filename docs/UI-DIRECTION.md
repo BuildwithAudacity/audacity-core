@@ -189,7 +189,13 @@ When adding a component, generate it in an app with the preset, then copy it int
 
 The public app is the protocol-level view, equivalent to Aave's Insights page. It opens with the headline `StatBand`, then a Protocol section with two real SVG trend cards (cumulative funding advanced and repayments received, from indexed invoice issue dates) and an All Pools table. The 30/90/all filter is a URL parameter, so the charts and every number below it use the same window. No chart library is needed; `TrendCard` draws its own area chart from real values.
 
-Theme is configurable, not forced. `ThemeProvider` persists `system | light | dark` in `localStorage` and toggles the `.dark` class on `<html>`; light is the default. The preset already ships dark tokens, and `UiStyles` mirrors the legacy CSS variables in `.dark` so inline-styled pages follow the theme too. The Appearance menu sits in the wallet dropdown on the role apps and as a standalone control on public, matching the pattern where wallet switching and appearance live in the same menu.
+Theme is configurable, not forced. `ThemeProvider` persists `system | light | dark` in `localStorage` and toggles the `.dark` class on `<html>`; light is the default. The preset already ships dark tokens, and `UiStyles` mirrors the legacy CSS variables in `.dark` so inline-styled pages follow the theme too.
+
+The header follows the Aave pattern: the main control says **Get started** while disconnected, and Appearance lives in an ellipsis menu. On the role apps the Get started control opens the Varial connection menu; once connected it shows the wallet address and the menu holds Switch account, Appearance and Disconnect. Public has a Get started link to the originator app and a standalone ellipsis menu.
+
+**Charts:** use the shadcn chart components (Recharts) for all charts. `TrendCard` wraps `ChartContainer`, `AreaChart`, `ChartTooltip` and the preset axes/grid styles, giving hover tooltips, axis labels and a gradient fill. Use `Area` for cumulative series, `Bar` for period comparisons and `Pie` for tranche mix. Do not hand-roll SVG charts or add another chart library.
+
+**Search:** not implemented for the demo. There are three pools and a few dozen invoices, so the tables are fully scannable and the role apps are action-first. If search is added later, put it on the public track-record tables only.
 
 ## The five-second test
 

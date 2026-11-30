@@ -90,15 +90,18 @@ export default async function Page({ searchParams }: {
   const dated = invoices
     .filter((i) => windowSeconds === Infinity || latestIssue - (Number(i.issue_date) || 0) <= windowSeconds)
     .sort((a, b) => (Number(a.issue_date) || 0) - (Number(b.issue_date) || 0));
-  const fundingPoints: number[] = [];
-  const repaymentPoints: number[] = [];
+  const fundingSeries: Array<{ date: string; value: number }> = [];
+  const repaymentSeries: Array<{ date: string; value: number }> = [];
   let runningAdvance = 0;
   let runningRepaid = 0;
   for (const invoice of dated) {
     runningAdvance += Number(invoice.advance) || 0;
     runningRepaid += Number(invoice.repaid) || 0;
-    fundingPoints.push(runningAdvance);
-    repaymentPoints.push(runningRepaid);
+    const date = new Date((Number(invoice.issue_date) || 0) * 1000).toLocaleDateString(undefined, {
+      month: 'short', day: 'numeric',
+    });
+    fundingSeries.push({ date, value: runningAdvance });
+    repaymentSeries.push({ date, value: runningRepaid });
   }
 
   const poolRows = pools.map((pool) => {
@@ -130,7 +133,15 @@ export default async function Page({ searchParams }: {
     <main style={{ maxWidth: 1440, margin: '0 auto', padding: '40px 24px 80px' }}>
       <UiStyles />
       <AppHeader title="AudaCity Receivables" role="Public" network={network}>
-        <AppearanceMenu />
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <a
+            href="http://localhost:3012"
+            className="bg-primary rounded-md px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Get started
+          </a>
+          <AppearanceMenu />
+        </div>
       </AppHeader>
 
       <section style={{
@@ -206,7 +217,7 @@ export default async function Page({ searchParams }: {
         stats={[
           { label: 'Pools', value: pools.length },
           { label: 'Invoices funded', value: funded },
-          { label: 'Repaid', value: repaid, hint: `${late + defaulted} overdue or written off` },
+          { label: 'Repaid', value: repaid, hint: `${late + defaulted} invoice${late + defaulted === 1 ? '' : 's'} are overdue or written off.` },
           { label: 'Funding paid (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 0) },
         ]}
       />
@@ -239,16 +250,16 @@ export default async function Page({ searchParams }: {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, marginBottom: 20 }}>
         <TrendCard
           title="Funding advanced"
-          value={`${fromSmallestUnits(fundingPoints[fundingPoints.length - 1] ?? 0, 0)} USDT`}
+          value={`${fromSmallestUnits(fundingSeries[fundingSeries.length - 1]?.value ?? 0, 0)} USDT`}
           change={dated.length ? `+${dated.length} invoices this period` : null}
-          points={fundingPoints}
+          data={fundingSeries}
           hint="Cumulative advance paid to originators over the selected period."
         />
         <TrendCard
           title="Repayments received"
-          value={`${fromSmallestUnits(repaymentPoints[repaymentPoints.length - 1] ?? 0, 0)} USDT`}
+          value={`${fromSmallestUnits(repaymentSeries[repaymentSeries.length - 1]?.value ?? 0, 0)} USDT`}
           change={dated.some((i) => Number(i.repaid) > 0) ? `+${dated.filter((i) => Number(i.repaid) > 0).length} repaid` : null}
-          points={repaymentPoints}
+          data={repaymentSeries}
           hint="Cumulative USDT repaid into the pools over the selected period."
         />
       </div>

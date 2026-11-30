@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { Check, Ellipsis, Monitor, Moon, Sun } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -59,9 +59,9 @@ export function AppearanceMenu() {
   const { theme, setTheme } = useTheme();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
-        <Sun className="dark:hidden" /> <Moon className="hidden dark:block" />
-        <span className="sr-only">Appearance</span>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="px-2" />}>
+        <Ellipsis />
+        <span className="sr-only">Appearance and settings</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
