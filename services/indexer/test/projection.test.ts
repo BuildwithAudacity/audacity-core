@@ -38,6 +38,11 @@ const events: JsonEvent[] = [
     topics: ['InvoiceFunded', '1'], value: '85000000000',
   },
   {
+    contract: 'CREGISTRY', name: 'repayment_posted', ledger: 14, txHash: 'tx4a',
+    topics: ['repayment_posted', '1'],
+    value: { principal: '30000000000', income: '0' },
+  },
+  {
     contract: POOL, name: 'EpochClosed', ledger: 14, txHash: 'tx5',
     topics: ['EpochClosed'],
     value: {
@@ -81,17 +86,18 @@ test('projection is idempotent and rebuildable', async () => {
   const first = await counts();
   assert.deepEqual(first, {
     pools: 1, invoices: 1, epochs: 1, requests: 1,
-    positions: 1, vault_events: 1, events: 7,
+    positions: 1, vault_events: 1, events: 8,
   });
 
   const { rows: inv } = await db.query(
-    `SELECT status, fx_rate, face_value, advance, invoice_number, seller_ref, originator, doc_hash
+    `SELECT status, fx_rate, face_value, advance, repaid, invoice_number, seller_ref, originator, doc_hash
      FROM invoices WHERE id = 1`,
   );
   assert.equal(inv[0].status, 'Funded');
   assert.equal(String(inv[0].fx_rate), '1500');
   assert.equal(String(inv[0].face_value), '1000000000000');
   assert.equal(String(inv[0].advance), '85000000000');
+  assert.equal(String(inv[0].repaid), '30000000000');
   assert.equal(inv[0].invoice_number, 'TRK-001');
   assert.equal(inv[0].seller_ref, 'Trucki');
   assert.equal(inv[0].originator, 'SPV-AudaCity');
@@ -109,6 +115,8 @@ test('projection is idempotent and rebuildable', async () => {
 
   for (const ev of events) await applyDecodedEvent(db, ev);
   assert.deepEqual(await counts(), first, 'replaying the same events must not duplicate rows');
+  const { rows: replayed } = await db.query('SELECT repaid FROM invoices WHERE id = 1');
+  assert.equal(String(replayed[0].repaid), '30000000000', 'replaying a repayment must not add it again');
 
   await clearProjections(db);
   await seedVault();
@@ -118,5 +126,7 @@ test('projection is idempotent and rebuildable', async () => {
   });
   for (const ev of events) await applyDecodedEvent(db, ev);
   assert.deepEqual(await counts(), first, 'rebuild produces the same projection');
+  const { rows: rebuilt } = await db.query('SELECT repaid FROM invoices WHERE id = 1');
+  assert.equal(String(rebuilt[0].repaid), '30000000000', 'rebuild produces the same repayment total');
   await db.end();
 });

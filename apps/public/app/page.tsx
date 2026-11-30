@@ -93,7 +93,6 @@ export default async function Page() {
       paid,
       repaid,
       rate: paid ? `${((repaid / paid) * 100).toFixed(1)}%` : '—',
-      overFunded: paid > 0 && repaid > paid,
       problems: list.filter((i) => i.status === 'Late' || i.status === 'Defaulted').length,
     };
   });
@@ -180,12 +179,7 @@ export default async function Page() {
             row.count,
             fromSmallestUnits(row.paid, 0),
             fromSmallestUnits(row.repaid, 0),
-            <span key={`rate-${row.address}`} className="inline-flex items-center justify-end gap-1">
-              {row.rate}
-              {row.overFunded && (
-                <StatHint text="On testnet, recorded repayments can exceed the advance paid for a pool. Ops reviews invoice values before funding; mainnet data will reflect real repayments." />
-              )}
-            </span>,
+            <span key={`rate-${row.address}`}>{row.rate}</span>,
             row.problems,
           ])}
           empty={<EmptyState title="No pools yet" hint="Pools appear here once ops creates them onchain." />}

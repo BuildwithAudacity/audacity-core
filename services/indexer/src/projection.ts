@@ -21,12 +21,16 @@ function num(value: unknown): string {
 }
 
 export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<void> {
-  await db.query(
+  const inserted = await db.query(
     `INSERT INTO events (ledger, tx_hash, contract, name, payload_json)
      VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (ledger, tx_hash, contract, name) DO NOTHING`,
+     ON CONFLICT (ledger, tx_hash, contract, name) DO NOTHING
+     RETURNING ledger`,
     [ev.ledger, ev.txHash, ev.contract, ev.name, JSON.stringify({ topics: ev.topics, value: ev.value })],
   );
+  // Incremental updates (repaid, positions, filled) must not be applied twice
+  // when a ledger is replayed or the indexer restarts.
+  if (!inserted.rows.length) return;
 
   const t = ev.topics;
   const v = ev.value as Record<string, unknown> | string | null;
@@ -95,7 +99,7 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
       const id = num(t[1] ?? obj.id);
       await db.query(
         `UPDATE invoices SET repaid = repaid + $2, updated_at = $3 WHERE id = $1`,
-        [id, num(obj.principal) + num(obj.income), ev.ledger],
+        [id, (BigInt(num(obj.principal)) + BigInt(num(obj.income))).toString(), ev.ledger],
       );
       return;
     }
