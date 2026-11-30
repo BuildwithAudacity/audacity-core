@@ -1,6 +1,6 @@
 import {
-  Amount, AppHeader, buildPoolOptions, Card, compactUsd, DataTable, EmptyState,
-  fromSmallestUnits, Notice, PoolBadge, StatBand, StatusBadge, StatusStrip, UiStyles,
+  Amount, AppShell, buildPoolOptions, Card, compactUsd, DataTable, EmptyState,
+  fromSmallestUnits, Notice, PoolBadge, StatBand, StatusBadge, UiStyles,
   WalletButton, type PoolOption,
 } from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
@@ -59,16 +59,13 @@ export default async function Page() {
   const activeLabels = poolOptions.filter((p) => !p.deprecated).map((p) => p.label);
 
   return (
-    <main style={{ maxWidth: 1440, margin: '0 auto', padding: '40px 24px 80px' }}>
+    <AppShell
+      role="Originator"
+      indexerLag={lag}
+      signingWallet={originator}
+      wallet={<WalletButton />}
+    >
       <UiStyles />
-      <AppHeader title="AudaCity Receivables" role="Originator" network={network}>
-        <WalletButton />
-      </AppHeader>
-      <StatusStrip items={[
-        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
-        { label: 'Your pools', value: activeLabels.join(', ') || 'none assigned', tone: activeLabels.length ? 'success' : 'danger' },
-        { label: 'Signing wallet', value: originator ? `${originator.slice(0, 8)}…` : 'not configured', tone: 'normal' },
-      ]} />
 
       <StatBand
         title="Your receivables"
@@ -147,6 +144,6 @@ export default async function Page() {
         />
       </Card>
       </div>
-    </main>
+    </AppShell>
   );
 }

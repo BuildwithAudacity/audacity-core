@@ -12,25 +12,28 @@ import { ButtonGroup } from './components/ui/button-group.tsx';
 import { Button } from './button.tsx';
 import { useTheme, type ThemeChoice } from './theme-control.tsx';
 
+export type AppRole = 'Public' | 'Originator' | 'Admin' | 'Investor';
+
 const protocol = [
-  { label: 'Insights', href: '/', icon: LayoutDashboard, active: true },
-];
+  { label: 'Insights', href: 'http://localhost:3000', icon: LayoutDashboard, role: 'Public' },
+] as const;
 
 const apps = [
-  { label: 'Originator', href: 'http://localhost:3012', icon: UserRound },
-  { label: 'Admin', href: 'http://localhost:3011', icon: ShieldCheck },
-  { label: 'Investor', href: 'http://localhost:3013', icon: Wallet },
-];
+  { label: 'Originator', href: 'http://localhost:3012', icon: UserRound, role: 'Originator' },
+  { label: 'Admin', href: 'http://localhost:3011', icon: ShieldCheck, role: 'Admin' },
+  { label: 'Investor', href: 'http://localhost:3013', icon: Wallet, role: 'Investor' },
+] as const;
 
-function NavLinks({ links, external = false }: {
-  links: Array<{ label: string; href: string; icon: typeof LayoutDashboard; active?: boolean }>;
+function NavLinks({ links, role, external = false }: {
+  links: ReadonlyArray<{ label: string; href: string; icon: typeof LayoutDashboard; role?: AppRole }>;
+  role: AppRole;
   external?: boolean;
 }) {
   return (
     <SidebarMenu>
-      {links.map(({ label, href, icon: Icon, active }) => (
+      {links.map(({ label, href, icon: Icon, role: linkRole }) => (
         <SidebarMenuItem key={label}>
-          <SidebarMenuButton isActive={active} render={<a href={href} />}>
+          <SidebarMenuButton isActive={linkRole === role} render={<a href={href} />}>
             <Icon />
             <span className="group-data-[collapsible=icon]:hidden">{label}</span>
             {external && <ArrowUpRight className="ms-auto size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />}
@@ -70,8 +73,15 @@ function AppearanceGroup() {
   );
 }
 
-/** App shell for the public protocol view: role navigation lives in the sidebar. */
-export function PublicShell({ children, indexerLag = 0 }: { children: ReactNode; indexerLag?: number }) {
+/** Shared app shell: role navigation, connection status and appearance in one sidebar. */
+export function AppShell({ role, children, indexerLag = 0, signingWallet, signingLabel = 'Signing wallet', wallet }: {
+  role: AppRole;
+  children: ReactNode;
+  indexerLag?: number;
+  signingWallet?: string;
+  signingLabel?: string;
+  wallet?: ReactNode;
+}) {
   return (
     <TooltipProvider>
       <SidebarProvider>
@@ -83,19 +93,27 @@ export function PublicShell({ children, indexerLag = 0 }: { children: ReactNode;
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel>Protocol</SidebarGroupLabel>
-              <SidebarGroupContent><NavLinks links={protocol} /></SidebarGroupContent>
+              <SidebarGroupContent><NavLinks links={protocol} role={role} /></SidebarGroupContent>
             </SidebarGroup>
             <SidebarGroup>
               <SidebarGroupLabel>Apps</SidebarGroupLabel>
-              <SidebarGroupContent><NavLinks links={apps} external /></SidebarGroupContent>
+              <SidebarGroupContent><NavLinks links={apps} role={role} external /></SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter className="px-2">
-            <div className="mb-3 flex items-center gap-2 px-2 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden">
-              <span className={`size-1.5 rounded-full ${indexerLag <= 5 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-              <span>
-                Indexer: <strong className="text-foreground">{indexerLag <= 5 ? 'up to date' : `${indexerLag} ledgers behind`}</strong>
-              </span>
+            <div className="mb-3 grid gap-2 group-data-[collapsible=icon]:hidden">
+              {wallet}
+              {signingWallet && (
+                <div className="px-2 text-[11px] text-muted-foreground">
+                  {signingLabel}: <strong className="text-foreground">{signingWallet.slice(0, 8)}…</strong>
+                </div>
+              )}
+              <div className="flex items-center gap-2 px-2 text-[11px] text-muted-foreground">
+                <span className={`size-1.5 rounded-full ${indexerLag <= 5 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                <span>
+                  Indexer: <strong className="text-foreground">{indexerLag <= 5 ? 'up to date' : `${indexerLag} ledgers behind`}</strong>
+                </span>
+              </div>
             </div>
             <AppearanceGroup />
           </SidebarFooter>
@@ -110,4 +128,8 @@ export function PublicShell({ children, indexerLag = 0 }: { children: ReactNode;
       </SidebarProvider>
     </TooltipProvider>
   );
+}
+
+export function PublicShell({ children, indexerLag }: { children: ReactNode; indexerLag?: number }) {
+  return <AppShell role="Public" indexerLag={indexerLag}>{children}</AppShell>;
 }

@@ -6,7 +6,6 @@ import {
 } from '@stellar/varial-sdk';
 import { errorMessage } from './actions.ts';
 import { Button } from './button.tsx';
-import { AppearanceItems, AppearanceMenu } from './theme-control.tsx';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -105,37 +104,34 @@ export function useWallet(): WalletState {
 
 export function WalletButton() {
   const { address, connect, switchAccount, disconnectWallet } = useWallet();
+
+  // Disconnected: one direct action. No menu hiding the connection step.
+  if (!address) {
+    return (
+      <Button variant="primary" onClick={() => void connect().catch((e) => alert(errorMessage(e)))}>
+        Get started
+      </Button>
+    );
+  }
+
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant={address ? 'outline' : 'primary'} />}>
-        {address ? `${address.slice(0, 8)}…${address.slice(-4)}` : 'Get started'}
+      <DropdownMenuTrigger render={<Button />}>
+        {address.slice(0, 8)}…{address.slice(-4)}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
-        {address ? (
-          <>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Your wallet</DropdownMenuLabel>
-              <p className="px-2 pb-1 text-[11px] text-muted-foreground">{address}</p>
-              <DropdownMenuItem onClick={() => void switchAccount().catch((e) => alert(errorMessage(e)))}>
-                Switch account
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <AppearanceItems />
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void disconnectWallet().catch((e) => alert(errorMessage(e)))}>
-              Disconnect
-            </DropdownMenuItem>
-          </>
-        ) : (
-          <DropdownMenuItem onClick={() => void connect().catch((e) => alert(errorMessage(e)))}>
-            Connect Varial wallet
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Your wallet</DropdownMenuLabel>
+          <p className="px-2 pb-1 text-[11px] text-muted-foreground">{address}</p>
+          <DropdownMenuItem onClick={() => void switchAccount().catch((e) => alert(errorMessage(e)))}>
+            Switch account
           </DropdownMenuItem>
-        )}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => void disconnectWallet().catch((e) => alert(errorMessage(e)))}>
+          Disconnect
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-    <AppearanceMenu />
-    </div>
   );
 }

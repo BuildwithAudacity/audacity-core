@@ -1,5 +1,5 @@
 import {
-  AppHeader, buildPoolOptions, Notice, StatusStrip, UiStyles, WalletButton, type PoolOption,
+  AppShell, buildPoolOptions, Notice, UiStyles, WalletButton, type PoolOption,
 } from '@audacity/ui';
 import { InvestorConsole } from './console.tsx';
 
@@ -40,17 +40,10 @@ export default async function Page() {
   } catch (err) { error = String(err); }
 
   return (
-    <main style={{ maxWidth: 1440, margin: '0 auto', padding: '40px 24px 80px' }}>
+    <AppShell role="Investor" indexerLag={lag} wallet={<WalletButton />}>
       <UiStyles />
-      <AppHeader title="AudaCity Receivables" role="Investor" network={network}>
-        <WalletButton />
-      </AppHeader>
-      <StatusStrip items={[
-        { label: 'Indexer', value: lag <= 5 ? 'up to date' : `${lag} ledgers behind`, tone: lag <= 5 ? 'success' : 'warning' },
-        { label: 'Settlement', value: 'requests settle at epoch close', tone: 'normal' },
-      ]} />
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
       <InvestorConsole pools={poolOptions} epochs={epochs} network={network} />
-    </main>
+    </AppShell>
   );
 }

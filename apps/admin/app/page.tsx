@@ -1,5 +1,5 @@
 import {
-  AppHeader, buildPoolOptions, Notice, StatusStrip, UiStyles, WalletButton, type PoolOption,
+  AppShell, buildPoolOptions, Notice, UiStyles, WalletButton, type PoolOption,
 } from '@audacity/ui';
 import { AdminConsole } from './console.tsx';
 
@@ -58,16 +58,14 @@ export default async function Page() {
   const { pools, invoices, registry, ops, admin, network, indexerLag, error } = await load();
 
   return (
-    <main style={{ maxWidth: 1440, margin: '0 auto', padding: '40px 24px 80px' }}>
+    <AppShell
+      role="Admin"
+      indexerLag={indexerLag}
+      signingWallet={ops}
+      signingLabel="Ops wallet"
+      wallet={<WalletButton />}
+    >
       <UiStyles />
-      <AppHeader title="AudaCity Receivables" role="Admin" network={network}>
-        <WalletButton />
-      </AppHeader>
-      <StatusStrip items={[
-        { label: 'Indexer', value: indexerLag <= 5 ? 'up to date' : `${indexerLag} ledgers behind`, tone: indexerLag <= 5 ? 'success' : 'warning' },
-        { label: 'Ops wallet', value: ops ? `${ops.slice(0, 8)}…` : 'not configured', tone: 'normal' },
-        { label: 'Multisig', value: admin ? `${admin.slice(0, 8)}…` : 'not configured', tone: 'normal' },
-      ]} />
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
       <AdminConsole
         pools={pools}
@@ -78,6 +76,6 @@ export default async function Page() {
         network={network}
         indexerLag={indexerLag}
       />
-    </main>
+    </AppShell>
   );
 }
