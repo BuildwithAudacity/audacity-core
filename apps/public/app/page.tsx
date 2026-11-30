@@ -151,7 +151,7 @@ export default async function Page() {
 
       <StatBand
         title="Freight receivables at a glance"
-        description="Each figure follows an invoice on Stellar — from registration to funding to repayment. When something changes onchain, this page changes with it."
+        description="Live figures from indexed onchain activity."
         stats={[
           { label: 'Pools', value: pools.length },
           { label: 'Invoices funded', value: funded },

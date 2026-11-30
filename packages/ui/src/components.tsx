@@ -67,7 +67,7 @@ export function StatBand({ title, description, stats }: {
     <section className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b pb-6">
       <div className="min-w-[220px]">
         <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
-        {description && <p className="mt-1 max-w-[460px] text-xs leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
       </div>
       <div className="flex flex-wrap items-end justify-end gap-x-8 gap-y-3">
         {stats.map(({ label, value, detail, hint }) => (
