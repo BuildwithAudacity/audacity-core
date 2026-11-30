@@ -102,12 +102,6 @@ export function AppShell({ role, children, indexerLag = 0, signingWallet, signin
           </SidebarContent>
           <SidebarFooter className="px-2">
             <div className="mb-3 grid gap-2 group-data-[collapsible=icon]:hidden">
-              {wallet}
-              {signingWallet && (
-                <div className="px-2 text-[11px] text-muted-foreground">
-                  {signingLabel}: <strong className="text-foreground">{signingWallet.slice(0, 8)}…</strong>
-                </div>
-              )}
               <div className="flex items-center gap-2 px-2 text-[11px] text-muted-foreground">
                 <span className={`size-1.5 rounded-full ${indexerLag <= 5 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                 <span>
@@ -120,8 +114,22 @@ export function AppShell({ role, children, indexerLag = 0, signingWallet, signin
           <SidebarRail />
         </Sidebar>
         <SidebarInset>
+          {wallet || signingWallet ? (
+            <header className="flex items-center justify-between gap-4 border-b px-6 py-4">
+              <div className="min-[1100px]:hidden"><SidebarTrigger /></div>
+              <div className="ms-auto flex flex-wrap items-center justify-end gap-4">
+                {signingWallet && (
+                  <span className="text-xs text-muted-foreground">
+                    {signingLabel}: <strong className="text-foreground">{signingWallet.slice(0, 8)}…</strong>
+                  </span>
+                )}
+                {wallet}
+              </div>
+            </header>
+          ) : (
+            <div className="px-6 pt-4 min-[1100px]:hidden"><SidebarTrigger /></div>
+          )}
           <main className="mx-auto w-full max-w-[1440px] px-6 pt-10 pb-20">
-            <div className="mb-2 min-[1100px]:hidden"><SidebarTrigger /></div>
             {children}
           </main>
         </SidebarInset>
