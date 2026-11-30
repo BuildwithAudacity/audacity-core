@@ -1,14 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import {
-  ActionResult, Advanced, Button, errorMessage, Input, Label, performAction, PoolSelect,
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue, useWallet,
+  ActionResult, Advanced, Button, ButtonGroup, errorMessage, Input, Label, performAction,
+  PoolSelect, Tabs, TabsContent, TabsList, TabsTrigger, useWallet,
   type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const REFERENCE_PATTERN = /^[A-Z0-9-]{4,40}$/;
+const DEFAULT_AMOUNT = '150000000';
 
 /** A valid, readable reference that does not require the user to invent one. */
 function makeReference(): string {
@@ -17,6 +19,8 @@ function makeReference(): string {
   const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `TRK-${ymd}-${suffix}`;
 }
+
+type Step = 'details' | 'document' | 'review';
 
 export function OriginatorActions({
   pools,
@@ -33,18 +37,22 @@ export function OriginatorActions({
 }) {
   const wallet = useWallet();
   const availablePools = pools.filter((p) => !p.deprecated);
+  const defaultWindow = Math.min(Math.max(45, rules.minTenorDays), rules.maxTenorDays);
+
   const [pool, setPool] = useState(
     (defaultPool && availablePools.some((p) => p.address === defaultPool) ? defaultPool : availablePools[0]?.address) ?? '',
   );
-  const [faceLocal, setFaceLocal] = useState('150000000');
+  const [faceLocal, setFaceLocal] = useState(DEFAULT_AMOUNT);
   const [shipper, setShipper] = useState('SHIP-A');
   const [number, setNumber] = useState(() => makeReference());
-  const [issueDate] = useState(() => Math.floor(Date.now() / 1000));
-  const [windowDays, setWindowDays] = useState(
-    () => Math.min(Math.max(45, rules.minTenorDays), rules.maxTenorDays),
-  );
+  const [issueDate, setIssueDate] = useState(() => Math.floor(Date.now() / 1000));
+  const [windowDays, setWindowDays] = useState(() => defaultWindow);
   const [file, setFile] = useState<File | null>(null);
   const [docHash, setDocHash] = useState('');
+  const [step, setStep] = useState<Step>('details');
+  const [registered, setRegistered] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState('');
   const [resultHash, setResultHash] = useState('');
 
@@ -53,36 +61,51 @@ export function OriginatorActions({
   const badTenor = windowDays < rules.minTenorDays || windowDays > rules.maxTenorDays;
   const validReference = REFERENCE_PATTERN.test(number);
   const selectedPool = pools.find((p) => p.address === pool);
+  const validDays = [30, 45, 60, 90].filter((d) => d >= rules.minTenorDays && d <= rules.maxTenorDays);
+  const detailsValid = shipper.trim().length > 0 && validReference && Number(faceLocal) > 0 && !badTenor;
+  const canRegister = !wrongWallet && Boolean(registry && pool) && detailsValid && Boolean(docHash);
 
-  async function run(contract: string, method: string, args: TxArg[]) {
+  async function run() {
     setResultHash('');
     if (wrongWallet) { setMessage('Switch to the originator wallet in Varial first.'); return; }
-    if (!contract) { setMessage('Unable to register the invoice. No pool or registry is configured.'); return; }
+    if (!registry) { setMessage('Unable to register the invoice. No registry is configured.'); return; }
     try {
       setMessage('Building transaction…');
       const source = wallet.address ?? await wallet.connect();
-      const result = await performAction({ apiUrl: API_URL, source, contract, method, args, sign: wallet.sign });
+      const args: TxArg[] = [
+        { type: 'address', value: pool },
+        { type: 'address', value: source },
+        { type: 'string', value: 'Trucki' },
+        { type: 'string', value: shipper.trim() },
+        { type: 'string', value: number },
+        { type: 'i128', value: faceLocal },
+        { type: 'u64', value: String(issueDate) },
+        { type: 'u64', value: dueDate },
+        { type: 'bytes32', value: docHash },
+      ];
+      const result = await performAction({ apiUrl: API_URL, source, contract: registry, method: 'register', args, sign: wallet.sign });
       setResultHash(result.hash ?? '');
       setMessage(`Invoice registered${result.hash ? '' : ` — ${result.status ?? 'accepted'}`}`);
+      setRegistered(true);
     } catch (error) {
       setMessage(`Unable to register the invoice. ${errorMessage(error)}`);
     }
   }
 
-  async function uploadDocument() {
-    setResultHash('');
-    if (!file) { setMessage('Choose a file first.'); return; }
+  async function uploadDocument(selected: File | null = file) {
+    if (!selected) return;
+    setUploading(true);
+    setDocHash('');
     try {
-      setMessage('Computing document fingerprint…');
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const bytes = new Uint8Array(await selected.arrayBuffer());
       let binary = '';
       for (const byte of bytes) binary += String.fromCharCode(byte);
       const response = await fetch(`${API_URL}/documents`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          fileName: file.name,
-          mime: file.type || 'application/octet-stream',
+          fileName: selected.name,
+          mime: selected.type || 'application/octet-stream',
           contentBase64: btoa(binary),
           uploadedBy: wallet.address ?? 'originator',
         }),
@@ -90,15 +113,62 @@ export function OriginatorActions({
       const result = await response.json() as { sha256?: string; linked?: boolean; error?: string };
       if (!response.ok || !result.sha256) throw new Error(result.error ?? `HTTP ${response.status}`);
       setDocHash(result.sha256);
-      setMessage(`${result.linked ? 'Document fingerprint' : 'Draft fingerprint (invoice not onchain yet)'}: ${result.sha256}`);
-    } catch (error) { setMessage(`Unable to compute the document fingerprint. ${errorMessage(error)}`); }
+      setMessage('');
+    } catch (error) {
+      setMessage(`Unable to compute the document fingerprint. ${errorMessage(error)}`);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleFile(next: File | null) {
+    setFile(next);
+    setDocHash('');
+    setCopied(false);
+    setMessage('');
+    if (next) void uploadDocument(next);
+  }
+
+  async function copyHash() {
+    try {
+      await navigator.clipboard.writeText(docHash);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch { setCopied(false); }
+  }
+
+  function reset() {
+    setShipper('SHIP-A');
+    setNumber(makeReference());
+    setFaceLocal(DEFAULT_AMOUNT);
+    setIssueDate(Math.floor(Date.now() / 1000));
+    setWindowDays(() => defaultWindow);
+    setFile(null);
+    setDocHash('');
+    setStep('details');
+    setRegistered(false);
+    setCopied(false);
+    setMessage('');
+    setResultHash('');
   }
 
   const issueLabel = new Date(issueDate * 1000).toISOString().slice(0, 10);
   const dueLabel = new Date(Number(dueDate) * 1000).toISOString().slice(0, 10);
 
+  if (registered) {
+    return (
+      <div className="grid gap-3">
+        <ActionResult message={message} tone="success" hash={resultHash} />
+        <p className="text-xs text-muted-foreground">
+          {number} is waiting for ops to check the document and confirm the exchange rate.
+        </p>
+        <div><Button variant="outline" onClick={reset}>Register another invoice</Button></div>
+      </div>
+    );
+  }
+
   return (
-    <div className="ui-form">
+    <div className="grid gap-4">
       {selectedPool && (
         <p style={{ fontSize: 13, margin: 0 }}>
           Your pool: <strong>{selectedPool.label}</strong> — {selectedPool.assetLabel ?? 'asset'}
@@ -110,7 +180,6 @@ export function OriginatorActions({
       {!availablePools.length && (
         <ActionResult tone="error" message="No pool is assigned to you. Ask admin to add one before registering invoices." />
       )}
-
       {wrongWallet && (
         <ActionResult
           tone="error"
@@ -118,72 +187,115 @@ export function OriginatorActions({
         />
       )}
 
-      <Label>Customer</Label>
-      <Input value={shipper} onChange={(e) => setShipper(e.target.value)} />
-      <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>The company that owes the invoice.</p>
+      <Tabs value={step} onValueChange={(next) => { if (next) setStep(next as Step); }}>
+        <TabsList>
+          <TabsTrigger value="details">1 Invoice details</TabsTrigger>
+          <TabsTrigger value="document" disabled={!detailsValid}>2 Document</TabsTrigger>
+          <TabsTrigger value="review" disabled={!detailsValid || !docHash}>3 Review</TabsTrigger>
+        </TabsList>
 
-      <Label>Invoice reference (from your document)</Label>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <Input
-          value={number}
-          onChange={(e) => setNumber(e.target.value.trim().toUpperCase())}
-          className="flex-1"
-        />
-        <Button variant="ghost" onClick={() => setNumber(makeReference())}>New reference</Button>
-      </div>
-      <p style={{ fontSize: 11, color: validReference ? 'var(--text-secondary)' : 'var(--danger-text)', margin: 0 }}>
-        Generated for you. Edit it if your document uses a different reference.
-        Use 4–40 letters, numbers or hyphens.
-      </p>
+        <TabsContent value="details" className="grid gap-3 pt-3">
+          <Label>Customer</Label>
+          <Input value={shipper} onChange={(e) => setShipper(e.target.value)} />
+          <p className="text-[11px] text-muted-foreground">The company that owes the invoice.</p>
 
-      <Label>Invoice amount (NGN)</Label>
-      <Input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} />
+          <Label>Invoice reference (from your document)</Label>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Input
+              value={number}
+              onChange={(e) => setNumber(e.target.value.trim().toUpperCase())}
+              className="flex-1"
+            />
+            <Button variant="ghost" onClick={() => setNumber(makeReference())}>New reference</Button>
+          </div>
+          <p style={{ fontSize: 11, margin: 0, color: validReference ? 'var(--text-secondary)' : 'var(--danger-text)' }}>
+            Generated for you. Edit it if your document uses a different reference. Use 4–40 letters, numbers or hyphens.
+          </p>
 
-      <Label>When will your customer pay?</Label>
-      <Select value={String(windowDays)} onValueChange={(v) => { if (v !== null) setWindowDays(Number(v)); }}>
-        <SelectTrigger className="w-full max-w-[420px]">
-          <SelectValue>{windowDays} days</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {[30, 45, 60, 90].map((days) => (
-            <SelectItem key={days} value={String(days)}>{days} days</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <p style={{ fontSize: 11, color: badTenor ? 'var(--danger-text)' : 'var(--text-secondary)', margin: 0 }}>
-        Issue {issueLabel} → Due {dueLabel} ({windowDays} days). The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
-      </p>
+          <Label>Invoice amount (NGN)</Label>
+          <Input value={faceLocal} onChange={(e) => setFaceLocal(e.target.value)} />
 
-      <Label>Invoice document</Label>
-      <Input
-        type="file"
-        onChange={(e) => { setFile(e.target.files?.[0] ?? null); setDocHash(''); }}
-      />
-      <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>We compute the SHA-256 fingerprint from the file you choose.</p>
-      {docHash && <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>SHA-256: {docHash}</p>}
+          <Label>When will your customer pay?</Label>
+          <ButtonGroup>
+            {validDays.map((days) => (
+              <Button
+                key={days}
+                variant={windowDays === days ? 'primary' : 'outline'}
+                onClick={() => setWindowDays(days)}
+              >
+                {days} days
+              </Button>
+            ))}
+          </ButtonGroup>
+          <p style={{ fontSize: 11, margin: 0, color: badTenor ? 'var(--danger-text)' : 'var(--text-secondary)' }}>
+            Issued {issueLabel} → Due {dueLabel} ({windowDays} days). The pool accepts {rules.minTenorDays} to {rules.maxTenorDays} days.
+          </p>
+          <div className="flex justify-end">
+            <Button variant="primary" disabled={!detailsValid} onClick={() => setStep('document')}>Continue to document</Button>
+          </div>
+        </TabsContent>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <Button onClick={() => void uploadDocument()}>Upload document</Button>
-        <Button
-          disabled={!docHash || wrongWallet || badTenor || !validReference || !pool}
-          onClick={() => void run(registry, 'register', [
-            { type: 'address', value: pool },
-            { type: 'address', value: wallet.address ?? '' },
-            { type: 'string', value: 'Trucki' },
-            { type: 'string', value: shipper },
-            { type: 'string', value: number },
-            { type: 'i128', value: faceLocal },
-            { type: 'u64', value: issueDate },
-            { type: 'u64', value: dueDate },
-            { type: 'bytes32', value: docHash },
-          ])}
-        >Register invoice</Button>
-      </div>
-      <ActionResult
-        message={message}
-        tone={message.startsWith('Unable') || message.startsWith('Switch') || message.startsWith('Choose') ? 'error' : message.startsWith('Invoice registered') ? 'success' : 'info'}
-        hash={resultHash}
-      />
+        <TabsContent value="document" className="grid gap-3 pt-3">
+          <Label htmlFor="invoice-document">Invoice document</Label>
+          <label
+            htmlFor="invoice-document"
+            className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-4 py-8 text-center hover:bg-muted/40"
+          >
+            <Input
+              id="invoice-document"
+              type="file"
+              className="sr-only"
+              onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
+            />
+            <span className="text-sm font-medium">{file ? file.name : 'Choose a file or drop it here'}</span>
+            <span className="text-[11px] text-muted-foreground">PDF, image or document. We check its fingerprint automatically.</span>
+          </label>
+          {uploading && <p className="text-xs text-muted-foreground">Checking document…</p>}
+          {docHash && (
+            <div className="rounded-lg border bg-muted/40 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-medium">Document ready</span>
+                <Button variant="ghost" size="sm" onClick={() => void copyHash()}>
+                  {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+                  {copied ? 'Copied' : 'Copy fingerprint'}
+                </Button>
+              </div>
+              <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">{docHash}</p>
+            </div>
+          )}
+          <ActionResult message={message} />
+          <div className="flex justify-between">
+            <Button variant="ghost" onClick={() => setStep('details')}>Back</Button>
+            <Button variant="primary" disabled={!docHash || uploading} onClick={() => setStep('review')}>Continue to review</Button>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="review" className="grid gap-3 pt-3">
+          <dl className="grid gap-2 text-sm">
+            {[
+              ['Customer', shipper],
+              ['Reference', number],
+              ['Invoice amount', `${faceLocal} NGN`],
+              ['Payment window', `${windowDays} days (due ${dueLabel})`],
+              ['Pool', selectedPool?.label ?? '—'],
+              ['Document', docHash ? 'Ready' : 'Not uploaded'],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 border-b py-1.5">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-muted-foreground">
+            Ops will check the document and confirm the exchange rate before you can draw an advance.
+          </p>
+          <ActionResult message={message} hash={resultHash} />
+          <div className="flex justify-between">
+            <Button variant="ghost" onClick={() => setStep('document')}>Back</Button>
+            <Button variant="primary" disabled={!canRegister} onClick={() => void run()}>Register invoice</Button>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
