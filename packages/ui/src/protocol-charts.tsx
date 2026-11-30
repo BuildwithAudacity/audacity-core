@@ -53,7 +53,7 @@ export function ProtocolCharts({ invoices }: { invoices: ChartInvoice[] }) {
   const lastValue = (points: TrendPoint[]) => points[points.length - 1]?.value ?? 0;
 
   return (
-    <section className="mb-5">
+    <section className="mb-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-tight">Protocol</h2>

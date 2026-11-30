@@ -115,7 +115,7 @@ export default async function Page() {
       <UiStyles />
       <section style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-card)', padding: 24, marginBottom: 20,
+        borderRadius: 'var(--radius-card)', padding: 24, marginBottom: 32,
       }}
       >
         <span style={{
@@ -150,8 +150,8 @@ export default async function Page() {
       )}
 
       <StatBand
-        title="Freight receivables, onchain"
-        description="Every number below comes from indexed contract events. The chain is the source of truth."
+        title="Freight receivables at a glance"
+        description="Each figure follows an invoice on Stellar — from registration to funding to repayment. When something changes onchain, this page changes with it."
         stats={[
           { label: 'Pools', value: pools.length },
           { label: 'Invoices funded', value: funded },

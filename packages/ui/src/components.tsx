@@ -23,8 +23,8 @@ export function TableSection({ title, description, actions, children }: {
   children: ReactNode;
 }) {
   return (
-    <section className="mb-5">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+    <section className="mb-8">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
           {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
@@ -64,10 +64,10 @@ export function StatBand({ title, description, stats }: {
   stats: Array<{ label: string; value: ReactNode; detail?: ReactNode; hint?: string }>;
 }) {
   return (
-    <section className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b pb-5">
+    <section className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b pb-6">
       <div className="min-w-[220px]">
         <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
-        {description && <p className="mt-1 max-w-[380px] text-xs text-muted-foreground">{description}</p>}
+        {description && <p className="mt-1 max-w-[460px] text-xs leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       <div className="flex flex-wrap items-end justify-end gap-x-8 gap-y-3">
         {stats.map(({ label, value, detail, hint }) => (
@@ -231,7 +231,7 @@ export function StatusStrip({ items }: {
     warning: 'text-amber-700', danger: 'text-red-700',
   };
   return (
-    <div className="mb-5 flex flex-wrap gap-4 text-xs text-muted-foreground">
+    <div className="mb-8 flex flex-wrap gap-4 text-xs text-muted-foreground">
       {items.map((item) => (
         <span key={item.label} className={tone[item.tone ?? 'normal']}>
           {item.label}: <strong>{item.value}</strong>
