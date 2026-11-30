@@ -72,17 +72,18 @@ export default async function Page() {
         description="Invoices you registered and the advance each one unlocked."
         stats={[
           { label: 'Invoices', value: invoices.length },
+          { label: 'Ready to draw', value: invoices.filter((i) => i.status === 'Verified').length },
           {
             label: 'Funding received',
             value: compactUsd(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n)),
             detail: `${fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 2)} USDT`,
+            dividerBefore: true,
           },
           {
             label: 'Repaid',
             value: compactUsd(invoices.reduce((sum, i) => sum + BigInt(i.repaid ?? 0), 0n)),
             detail: `${fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.repaid ?? 0), 0n), 2)} USDT`,
           },
-          { label: 'Ready to draw', value: invoices.filter((i) => i.status === 'Verified').length },
         ]}
       />
       <SubmitInvoiceProvider

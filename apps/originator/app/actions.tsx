@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Check, ChevronDown, Copy } from 'lucide-react';
 import {
   ActionResult, Button, ButtonGroup, errorMessage, Input, Label, performAction,
-  Popover, PopoverContent, PopoverTrigger, PoolSelect, Tabs, TabsContent,
+  Popover, PopoverContent, PopoverTrigger, Tabs, TabsContent,
   TabsList, TabsTrigger, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
@@ -227,12 +227,32 @@ export function OriginatorActions({
                 Choose a pool
                 <ChevronDown className="size-3.5" />
               </PopoverTrigger>
-              <PopoverContent align="end" side="bottom" className="w-[420px] p-4">
-                <PoolSelect
-                  pools={availablePools}
-                  value={pool}
-                  onChange={(next) => { setPool(next); setPoolOpen(false); }}
-                />
+              <PopoverContent align="end" side="bottom" className="w-[420px] p-2">
+                <p className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">Available pools</p>
+                <div className="grid max-h-80 gap-1 overflow-y-auto">
+                  {availablePools.map((option) => {
+                    const selected = option.address === pool;
+                    return (
+                      <button
+                        key={option.address}
+                        type="button"
+                        onClick={() => { setPool(option.address); setPoolOpen(false); }}
+                        className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{option.label}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {option.assetLabel ?? 'asset'} · {option.address.slice(0, 8)}…
+                          </span>
+                        </span>
+                        {selected && <Check className="size-4 shrink-0 text-primary" />}
+                      </button>
+                    );
+                  })}
+                  {!availablePools.length && (
+                    <p className="px-2 py-3 text-xs text-muted-foreground">No pools are assigned to you yet.</p>
+                  )}
+                </div>
               </PopoverContent>
             </Popover>
           </div>
