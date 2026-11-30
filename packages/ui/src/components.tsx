@@ -87,13 +87,15 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
   );
 }
 
-export function DataTable({ headers, rows, empty, numericColumns = [], narrowCards = true }: {
+export function DataTable({ headers, rows, empty, numericColumns = [], narrowCards = true, roomy = false }: {
   headers: string[];
   rows: ReactNode[][];
   empty?: ReactNode;
   numericColumns?: number[];
   /** Set false for ledgers that must stay a table on every screen width. */
   narrowCards?: boolean;
+  /** Generous cell padding for overview tables. */
+  roomy?: boolean;
 }) {
   const numeric = (index: number) => numericColumns.includes(index);
 
@@ -106,7 +108,8 @@ export function DataTable({ headers, rows, empty, numericColumns = [], narrowCar
               <TableHead
                 key={h}
                 className={cn(
-                  'h-9 px-3 text-[11px] font-semibold tracking-wider uppercase',
+                  roomy ? 'h-11 px-4' : 'h-9 px-3',
+                  'text-[11px] font-semibold tracking-wider uppercase',
                   numeric(i) ? 'text-right' : 'text-left',
                 )}
               >
@@ -121,7 +124,7 @@ export function DataTable({ headers, rows, empty, numericColumns = [], narrowCar
               {row.map((cell, j) => (
                 <TableCell
                   key={j}
-                  className={cn('px-3 py-2.5', numeric(j) && 'text-right font-medium tabular-nums')}
+                  className={cn(roomy ? 'px-4 py-3.5' : 'px-3 py-2.5', numeric(j) && 'text-right font-medium tabular-nums')}
                 >
                   {cell}
                 </TableCell>
@@ -129,7 +132,7 @@ export function DataTable({ headers, rows, empty, numericColumns = [], narrowCar
             </TableRow>
           ))}
           {!rows.length && (
-            <TableRow><TableCell colSpan={headers.length} className="px-3 py-3">{empty ?? 'Nothing here yet.'}</TableCell></TableRow>
+            <TableRow><TableCell colSpan={headers.length} className={roomy ? 'px-4 py-4' : 'px-3 py-3'}>{empty ?? 'Nothing here yet.'}</TableCell></TableRow>
           )}
         </TableBody>
       </Table>

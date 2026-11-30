@@ -1,7 +1,7 @@
 import {
   Amount, AppHeader, AppearanceMenu, Card, compactUsd, DataTable, EmptyState,
   fromSmallestUnits, PoolBadge, ProtocolCharts, StatBand, StatusBadge, StatusStrip,
-  UiStyles,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -212,6 +212,7 @@ export default async function Page() {
         <DataTable
           headers={['Pool', 'Asset', 'Invoices funded', 'Funding paid (USDT)', 'Repaid (USDT)', 'Repayment rate', 'Late / written off']}
           numericColumns={[2, 3, 4, 5, 6]}
+          roomy
           rows={poolRows.map((row) => [
             <PoolBadge key={row.address} label={row.label} address={row.address} deprecated={row.deprecated} />,
             row.asset,
@@ -257,36 +258,50 @@ export default async function Page() {
       </Card>
 
       <Card title="Recent invoices">
-        <div className="grid gap-2">
-          {invoices.slice(-20).reverse().map((inv) => (
-            <div key={inv.id} className="flex flex-wrap items-center gap-4 rounded-xl bg-muted/50 px-4 py-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-xs font-semibold">
-                {inv.shipper_id.slice(0, 2).toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">
-                  {inv.shipper_id} · Invoice {String(inv.id)}
-                </div>
-                <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  {poolInfo.get(inv.pool)?.label ?? inv.pool.slice(0, 8)} · Originator {inv.originator.slice(0, 8)}…
-                </div>
-              </div>
-              <StatusBadge status={inv.status} />
-              <div className="min-w-[120px] text-right">
-                <div className="text-[11px] text-muted-foreground">Invoice amount</div>
-                <div className="text-base font-semibold tabular-nums">{compactUsd(inv.face_value)}</div>
-                <div className="text-[11px] tabular-nums text-muted-foreground">{fromSmallestUnits(inv.face_value, 2)} USDT</div>
-              </div>
-              <div className="min-w-[120px] text-right">
-                <div className="text-[11px] text-muted-foreground">Funding received</div>
-                <div className="text-base font-semibold tabular-nums">{compactUsd(inv.advance)}</div>
-                <div className="text-[11px] tabular-nums text-muted-foreground">{fromSmallestUnits(inv.advance, 2)} USDT</div>
-              </div>
-            </div>
-          ))}
-          {!invoices.length && (
-            <EmptyState title="No invoices yet" hint="Registered invoices appear here once the indexer catches up." />
-          )}
+        <div className="overflow-x-auto">
+          <Table className="text-[13px]">
+            <TableHeader>
+              <TableRow className="border-b-0 hover:bg-transparent">
+                {['ID', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid'].map((heading, index) => (
+                  <TableHead
+                    key={heading}
+                    className={`px-4 py-3 text-[11px] font-semibold tracking-wider uppercase ${[0, 4, 5, 6].includes(index) ? 'text-right' : 'text-left'}`}
+                  >
+                    {heading}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {invoices.slice(-20).reverse().map((inv) => (
+                <TableRow key={inv.id} className="hover:bg-muted/40">
+                  <TableCell className="px-4 py-3.5 text-right tabular-nums">{String(inv.id)}</TableCell>
+                  <TableCell className="px-4 py-3.5 font-medium">{inv.shipper_id}</TableCell>
+                  <TableCell className="px-4 py-3.5">
+                    {poolInfo.has(inv.pool) ? (
+                      <PoolBadge
+                        label={poolInfo.get(inv.pool)!.label}
+                        address={inv.pool}
+                        deprecated={poolInfo.get(inv.pool)!.deprecated}
+                      />
+                    ) : inv.pool.slice(0, 8)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5"><StatusBadge status={inv.status} /></TableCell>
+                  {[inv.face_value, inv.advance, inv.repaid].map((amount, index) => (
+                    <TableCell key={index} className="px-4 py-3.5 text-right">
+                      <div className="font-semibold tabular-nums">{compactUsd(amount)}</div>
+                      <div className="text-[11px] tabular-nums text-muted-foreground">{fromSmallestUnits(amount, 2)} USDT</div>
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+              {!invoices.length && (
+                <TableRow><TableCell colSpan={7} className="px-4 py-4">
+                  <EmptyState title="No invoices yet" hint="Registered invoices appear here once the indexer catches up." />
+                </TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
         </div>
       </Card>
 

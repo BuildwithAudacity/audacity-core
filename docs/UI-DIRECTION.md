@@ -197,7 +197,7 @@ The header follows the Aave pattern: the main control says **Get started** while
 
 **Headline values:** monetary figures use a compact dollar-style bold line (USDT is 1:1 with USD, so no conversion is needed) with the full verbose amount and `USDT` as smaller muted text beneath. Counts stay as plain numbers. Captions live in the info-icon tooltip, never as a second line that breaks column alignment.
 
-**Tables:** the shadcn premium row treatment is being rolled out one table at a time, starting with Public → Recent invoices. Each row has a leading square, a bold title, a muted detail line, a short status badge and right-aligned compact values. Decide on a global table revamp only after seeing that one.
+**Tables:** keep the column-and-header structure of the shadcn Table — headers are not optional, and repeating a field name inside every row is bad UI. Take the premium feel from spacing instead: generous horizontal and vertical cell padding, right-aligned tabular numeric columns, compact bold values with the full `USDT` amount as muted text beneath, and quiet row hover. Public → Recent invoices is the first table with this treatment; decide on a global rollout after reviewing it.
 
 **Search:** not implemented for the demo. There are three pools and a few dozen invoices, so the tables are fully scannable and the role apps are action-first. If search is added later, put it on the public track-record tables only.
 

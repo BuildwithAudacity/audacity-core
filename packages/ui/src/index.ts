@@ -34,6 +34,10 @@ export {
   SelectTrigger, SelectValue,
 } from './components/ui/select.tsx';
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './components/ui/tabs.tsx';
+export {
+  Table, TableHeader, TableBody, TableFooter, TableHead, TableRow,
+  TableCell, TableCaption,
+} from './components/ui/table.tsx';
 export { Separator } from './components/ui/separator.tsx';
 export { Skeleton } from './components/ui/skeleton.tsx';
 export {
