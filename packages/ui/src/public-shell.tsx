@@ -29,8 +29,8 @@ function NavLinks({ links, external = false }: {
         <SidebarMenuItem key={label}>
           <SidebarMenuButton isActive={active} render={<a href={href} />}>
             <Icon />
-            <span>{label}</span>
-            {external && <ArrowUpRight className="ms-auto size-3.5 text-muted-foreground" />}
+            <span className="group-data-[collapsible=icon]:hidden">{label}</span>
+            {external && <ArrowUpRight className="ms-auto size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />}
           </SidebarMenuButton>
         </SidebarMenuItem>
       ))}
@@ -43,9 +43,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <Sidebar>
+        <Sidebar collapsible="icon">
           <SidebarHeader className="flex-row items-center justify-between gap-2 px-4 py-3">
-            <span className="text-sm font-semibold tracking-tight">AudaCity</span>
+            <span className="text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">AudaCity</span>
             <SidebarTrigger />
           </SidebarHeader>
           <SidebarContent>
