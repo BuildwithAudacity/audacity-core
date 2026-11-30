@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, Input, Label, NextStep,
   performAction, PoolSelect, Button, Select, SelectContent, SelectItem, SelectTrigger,
-  SelectValue, compactUsd, fromSmallestUnits, StatBand, toSmallestUnits, useWallet,
-  type PoolOption, type TxArg,
+  SelectValue, compactUsd, fromSmallestUnits, StatBand, TableSection, toSmallestUnits,
+  useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -138,17 +138,17 @@ export function InvestorConsole({
         <PoolSelect pools={pools} value={pool} onChange={setPool} />
       </Card>
 
-      <Card title="Your position">
-        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
-          Identity: <strong>{kycStatus}</strong>. Shares appear after the first epoch close settles your investment.
-        </p>
+      <TableSection
+        title="Your position"
+        description={`Identity: ${kycStatus}. Shares appear after the first epoch close.`}
+      >
         <DataTable
           headers={['Share type', 'Shares']}
           numericColumns={[1]}
           rows={positions.map((p) => [p.tranche === 'Senior' ? 'Safe (Senior)' : 'Riskier (Junior)', <Amount key={p.tranche} value={p.shares} emphasis="large" />])}
           empty={<EmptyState title="No shares yet" hint="Invest USDT and wait for the next epoch close." />}
         />
-      </Card>
+      </TableSection>
 
       <div id="invest">
       <Card title="Invest USDT">
@@ -205,7 +205,10 @@ export function InvestorConsole({
       </Card>
       </div>
 
-      <Card title="Pending requests">
+      <TableSection
+        title="Pending requests"
+        description="Requests settle at the next epoch close."
+      >
         <DataTable
           headers={['ID', 'Type', 'Share type', 'Amount', 'Status', 'Action']}
           numericColumns={[0, 3]}
@@ -219,9 +222,12 @@ export function InvestorConsole({
           ])}
           empty={<EmptyState title="No pending requests" hint="Investments and cash-outs appear here until the next epoch close." />}
         />
-      </Card>
+      </TableSection>
 
-      <Card title="Epoch history">
+      <TableSection
+        title="Epoch history"
+        description="Share prices and pool value at each epoch close."
+      >
         <DataTable
           headers={['Epoch', 'Pool value', 'Safe value', 'Riskier value', 'Safe price', 'Riskier price']}
           numericColumns={[0, 1, 2, 3, 4, 5]}
@@ -236,7 +242,7 @@ export function InvestorConsole({
           ])}
           empty={<EmptyState title="No epochs yet" hint="An epoch appears after ops closes the first one." />}
         />
-      </Card>
+      </TableSection>
 
     </div>
   );

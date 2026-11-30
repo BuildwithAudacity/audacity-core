@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, EmptyState, errorMessage, Input, Label, NextStep, performAction,
-  PoolBadge, PoolSelect, Button, StatBand, StatusBadge, Tabs, TabsContent, TabsList,
-  TabsTrigger, useWallet, type PoolOption, type TxArg,
+  PoolBadge, PoolSelect, Button, StatBand, StatusBadge, TableSection, Tabs,
+  TabsContent, TabsList, TabsTrigger, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 import { MultisigAdmin } from './multisig.tsx';
 
@@ -159,7 +159,10 @@ export function AdminConsole({
         <PoolSelect pools={pools} value={pool} onChange={setPool} />
       </Card>
 
-      <Card title="Invoices to review">
+      <TableSection
+        title="Invoices to review"
+        description="Registered and verified invoices waiting for ops."
+      >
         <Tabs value={showAll ? 'all' : 'queue'} onValueChange={(v) => { if (v !== null) setShowAll(v === 'all'); }}>
           <TabsList>
             <TabsTrigger value="queue">Review queue</TabsTrigger>
@@ -222,7 +225,7 @@ export function AdminConsole({
         </div>
           </TabsContent>
         </Tabs>
-      </Card>
+      </TableSection>
 
       <Card title="Exchange rate">
         <div className="ui-form">

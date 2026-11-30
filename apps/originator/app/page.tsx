@@ -1,7 +1,7 @@
 import {
   Amount, AppShell, buildPoolOptions, Card, compactUsd, DataTable, EmptyState,
-  fromSmallestUnits, Notice, PoolBadge, StatBand, StatusBadge, UiStyles,
-  WalletButton, type PoolOption,
+  fromSmallestUnits, Notice, PoolBadge, StatBand, StatusBadge, TableSection,
+  UiStyles, WalletButton, type PoolOption,
 } from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
 import { FundInvoiceButton } from './fund-button.tsx';
@@ -94,7 +94,10 @@ export default async function Page() {
         availablePools={poolOptions.filter((p) => !p.deprecated).map((p) => p.address)}
       />
 
-      <Card title="My invoices">
+      <TableSection
+        title="My invoices"
+        description="Every invoice you registered and what it has unlocked."
+      >
         <DataTable
           headers={['ID', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid', 'Action']}
           numericColumns={[0, 4, 5, 6]}
@@ -130,7 +133,7 @@ export default async function Page() {
         <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
           <StatusBadge status="Verified" /> = documents checked, ready to fund. Use Fund invoice on that row.
         </p>
-      </Card>
+      </TableSection>
 
       <div id="submit-invoice">
       <Card title="Submit an invoice">
