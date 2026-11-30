@@ -28,12 +28,14 @@ export function OriginatorActions({
   originator,
   rules,
   defaultPool,
+  onDone,
 }: {
   pools: PoolOption[];
   registry: string;
   originator: string;
   rules: { minTenorDays: number; maxTenorDays: number };
   defaultPool: string;
+  onDone?: () => void;
 }) {
   const wallet = useWallet();
   const availablePools = pools.filter((p) => !p.deprecated);
@@ -162,7 +164,10 @@ export function OriginatorActions({
         <p className="text-xs text-muted-foreground">
           {number} is waiting for ops to check the document and confirm the exchange rate.
         </p>
-        <div><Button variant="outline" onClick={reset}>Register another invoice</Button></div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => { reset(); onDone?.(); }}>Done</Button>
+          <Button variant="outline" onClick={reset}>Register another invoice</Button>
+        </div>
       </div>
     );
   }

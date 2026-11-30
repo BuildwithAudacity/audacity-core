@@ -1,11 +1,11 @@
 import {
-  Amount, AppShell, buildPoolOptions, Card, compactUsd, DataTable, EmptyState,
+  Amount, AppShell, buildPoolOptions, compactUsd, DataTable, EmptyState,
   fromSmallestUnits, Notice, PoolBadge, StatBand, StatusBadge, TableSection,
   UiStyles, WalletButton, type PoolOption,
 } from '@audacity/ui';
-import { OriginatorActions } from './actions.tsx';
 import { FundInvoiceButton } from './fund-button.tsx';
 import { OriginatorNextStep } from './next-step.tsx';
+import { SubmitInvoiceProvider, SubmitInvoiceTrigger } from './submit-drawer.tsx';
 
 export const dynamic = 'force-dynamic';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
@@ -85,7 +85,17 @@ export default async function Page() {
           { label: 'Ready to draw', value: invoices.filter((i) => i.status === 'Verified').length },
         ]}
       />
+      <SubmitInvoiceProvider
+        form={{
+          pools: poolOptions,
+          registry,
+          originator,
+          rules: poolRules,
+          defaultPool,
+        }}
+      >
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
+      {!registry && <Notice>The registry address was not returned by the API. Check the API configuration.</Notice>}
       <OriginatorNextStep
         invoices={invoices}
         originator={originator}
@@ -97,6 +107,7 @@ export default async function Page() {
       <TableSection
         title="My invoices"
         description="Every invoice you registered and what it has unlocked."
+        actions={<SubmitInvoiceTrigger>Submit an invoice</SubmitInvoiceTrigger>}
       >
         <DataTable
           headers={['ID', 'Customer', 'Pool', 'Status', 'Invoice amount', 'Funding received', 'Repaid', 'Action']}
@@ -128,25 +139,13 @@ export default async function Page() {
               />,
             ];
           })}
-          empty={<EmptyState title="No invoices yet" hint="Register your first invoice below." />}
+          empty={<EmptyState title="No invoices yet" hint="Use Submit an invoice above to register your first one." />}
         />
         <p style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
           <StatusBadge status="Verified" /> = documents checked, ready to fund. Use Fund invoice on that row.
         </p>
       </TableSection>
-
-      <div id="submit-invoice">
-      <Card title="Submit an invoice">
-        {!registry && <Notice>The registry contract address was not returned by the API. Check the API configuration.</Notice>}
-        <OriginatorActions
-          pools={poolOptions}
-          registry={registry}
-          originator={originator}
-          rules={poolRules}
-          defaultPool={defaultPool}
-        />
-      </Card>
-      </div>
+      </SubmitInvoiceProvider>
     </AppShell>
   );
 }

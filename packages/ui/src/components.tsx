@@ -192,7 +192,7 @@ export function NextStep({ sentence, reason, action }: {
   action: ReactNode;
 }) {
   return (
-    <ShadcnCard className="mb-5 gap-0 border-muted bg-muted/40 p-4">
+    <ShadcnCard className="mb-10 gap-0 border-muted bg-muted/40 p-4">
       <div className="mb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Next step</div>
       <p className="max-w-[720px] text-base">{sentence}</p>
       {reason && <p className="text-xs text-muted-foreground">{reason}</p>}
