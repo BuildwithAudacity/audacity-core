@@ -1,6 +1,6 @@
 import {
-  Amount, AppHeader, buildPoolOptions, Card, DataTable, EmptyState, Notice,
-  PoolBadge, StatusBadge, StatusStrip, UiStyles, WalletButton, type PoolOption,
+  Amount, AppHeader, buildPoolOptions, Card, DataTable, EmptyState, fromSmallestUnits, Notice,
+  PoolBadge, StatBand, StatusBadge, StatusStrip, UiStyles, WalletButton, type PoolOption,
 } from '@audacity/ui';
 import { OriginatorActions } from './actions.tsx';
 import { FundInvoiceButton } from './fund-button.tsx';
@@ -69,6 +69,16 @@ export default async function Page() {
         { label: 'Signing wallet', value: originator ? `${originator.slice(0, 8)}…` : 'not configured', tone: 'normal' },
       ]} />
 
+      <StatBand
+        title="Your receivables"
+        description="Invoices you registered and the advance each one unlocked."
+        stats={[
+          { label: 'Invoices', value: invoices.length },
+          { label: 'Funding received (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 0) },
+          { label: 'Repaid (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.repaid ?? 0), 0n), 0) },
+          { label: 'Ready to draw', value: invoices.filter((i) => i.status === 'Verified').length },
+        ]}
+      />
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
       <OriginatorNextStep
         invoices={invoices}

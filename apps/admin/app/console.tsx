@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, EmptyState, errorMessage, Input, Label, NextStep, performAction,
-  PoolBadge, PoolSelect, Button, StatusBadge, Tabs, TabsContent, TabsList, TabsTrigger,
-  useWallet, type PoolOption, type TxArg,
+  PoolBadge, PoolSelect, Button, StatBand, StatusBadge, Tabs, TabsContent, TabsList,
+  TabsTrigger, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 import { MultisigAdmin } from './multisig.tsx';
 
@@ -139,6 +139,17 @@ export function AdminConsole({
         message={message}
         tone={message.startsWith('Unable') || message.startsWith('Switch') ? 'error' : message.includes('submitted') ? 'success' : 'info'}
         hash={resultHash}
+      />
+
+      <StatBand
+        title="Pool operations"
+        description="What needs your attention before any signature is made."
+        stats={[
+          { label: 'Waiting review', value: review.length },
+          { label: 'Registered', value: invoices.filter((i) => i.status === 'Registered').length },
+          { label: 'Funded', value: invoices.filter((i) => i.status === 'Funded').length },
+          { label: 'Late / defaulted', value: invoices.filter((i) => i.status === 'Late' || i.status === 'Defaulted').length },
+        ]}
       />
 
       <Card title="Pool context">

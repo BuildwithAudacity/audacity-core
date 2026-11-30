@@ -1,5 +1,6 @@
 import {
-  Amount, AppHeader, Card, EmptyState, PoolBadge, StatusBadge, StatusStrip, UiStyles,
+  Amount, AppHeader, Card, EmptyState, fromSmallestUnits, PoolBadge, StatBand, StatusBadge,
+  StatusStrip, UiStyles,
 } from '@audacity/ui';
 
 export const dynamic = 'force-dynamic';
@@ -77,7 +78,6 @@ export default async function Page() {
   const late = invoices.filter((i) => i.status === 'Late').length;
   const defaulted = invoices.filter((i) => i.status === 'Defaulted').length;
 
-  const cardStyle = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, marginBottom: 20 };
   const thStyle = {
     textAlign: 'left' as const, padding: '10px 12px', background: 'var(--bg-muted)',
     color: 'var(--text-secondary)', fontSize: 11, fontWeight: 600, letterSpacing: '0.05em',
@@ -158,17 +158,16 @@ export default async function Page() {
         </Card>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 20 }}>
-        {[
-          ['Pools', pools.length], ['Invoices', invoices.length], ['Invoices funded', funded],
-          ['Repaid', repaid], ['Overdue / written off', late + defaulted],
-        ].map(([label, value]) => (
-          <div key={String(label)} style={{ ...cardStyle, marginBottom: 0 }}>
-            <strong className="tabular" style={{ fontSize: 24, display: 'block', color: 'var(--text-primary)' }}>{String(value)}</strong>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{label}</span>
-          </div>
-        ))}
-      </div>
+      <StatBand
+        title="Freight receivables, onchain"
+        description="Every number below comes from indexed contract events. The chain is the source of truth."
+        stats={[
+          { label: 'Pools', value: pools.length },
+          { label: 'Invoices funded', value: funded },
+          { label: 'Repaid', value: repaid, hint: `${late + defaulted} overdue or written off` },
+          { label: 'Funding paid (USDT)', value: fromSmallestUnits(invoices.reduce((sum, i) => sum + BigInt(i.advance ?? 0), 0n), 0) },
+        ]}
+      />
 
       <Card title="Originator track record">
         <div style={{ overflowX: 'auto' }}>

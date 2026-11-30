@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, Input, Label, NextStep,
   performAction, PoolSelect, Button, Select, SelectContent, SelectItem, SelectTrigger,
-  SelectValue, toSmallestUnits, useWallet, type PoolOption, type TxArg,
+  SelectValue, fromSmallestUnits, StatBand, toSmallestUnits, useWallet,
+  type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -105,6 +106,25 @@ export function InvestorConsole({
         message={message}
         tone={message.startsWith('Unable') ? 'error' : message.includes('submitted') ? 'success' : 'info'}
         hash={resultHash}
+      />
+
+      <StatBand
+        title="Your pool position"
+        description="Shares settle at epoch close. Cash-out requests stay pending until then."
+        stats={[
+          {
+            label: 'Safe shares',
+            value: fromSmallestUnits(positions.find((p) => p.tranche === 'Senior')?.shares ?? 0, 2),
+            hint: wallet.address ? undefined : 'connect wallet',
+          },
+          {
+            label: 'Riskier shares',
+            value: fromSmallestUnits(positions.find((p) => p.tranche === 'Junior')?.shares ?? 0, 2),
+            hint: wallet.address ? undefined : 'connect wallet',
+          },
+          { label: 'Pending requests', value: requests.length },
+          { label: 'Last epoch value (USDT)', value: epochs.length ? fromSmallestUnits(epochs[0].pool_value, 0) : '—' },
+        ]}
       />
 
       <Card title="Choose a pool">
