@@ -6,7 +6,7 @@ export default defineConfig({
     name: "audacity-keeper",
     entrypoint: "src/worker.ts",
     compatibilityDate: "2026-11-30",
-    compatibilityFlags: ["nodejs_compat"],
+    compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],
     env: {
       HYPERDRIVE: bindings.hyperdrive({ id: "3ab6ddc108d74b72988d22fbb7ace9d4" }),
