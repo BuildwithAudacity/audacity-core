@@ -101,7 +101,7 @@ cf hyperdrive edit 3ab6ddc108d74b72988d22fbb7ace9d4 --caching-disabled true
 Watch the backlog drain:
 
 ```sh
-curl https://audacity-api.trucki.workers.dev/health
+curl https://api.audacitydao.com/health
 ```
 
 Lag fell from ~1,100 to the low tens after the redeploy and stays there. Because the Cron

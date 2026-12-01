@@ -61,12 +61,12 @@ account in Varial.
 
 | What | URL |
 | --- | --- |
-| **Investor app — main stage** | `https://audacity-investor.trucki.workers.dev` |
-| Public track record | `https://audacity-public.trucki.workers.dev` |
-| Originator app | `https://audacity-originator.trucki.workers.dev` |
-| Admin console | `https://audacity-admin.trucki.workers.dev` |
-| API health | `https://audacity-api.trucki.workers.dev/health` |
-| API config | `https://audacity-api.trucki.workers.dev/config` |
+| **Investor app — main stage** | `https://investor.audacitydao.com` |
+| Public track record | `https://public.audacitydao.com` |
+| Originator app | `https://originator.audacitydao.com` |
+| Admin console | `https://admin.audacitydao.com` |
+| API health | `https://api.audacitydao.com/health` |
+| API config | `https://api.audacitydao.com/config` |
 
 Explorer for proof: `https://stellar.expert/explorer/testnet`
 

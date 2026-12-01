@@ -4,8 +4,9 @@
 
 - Zone `audacitydao.com` created in the **trucki** Cloudflare account.
 - Zone ID: `5154fa52283b4dfb55e3a1c0d9b12ded`
-- Status: **pending** — waiting for nameservers to be changed at Namecheap.
-- Registrar: Namecheap. Do **not** transfer the domain; only change nameservers.
+- Status: **active** — nameservers were changed at Namecheap and Cloudflare activated the zone.
+- Registrar: Namecheap. Do **not** transfer the domain; DNS is now hosted by Cloudflare.
+- All five custom domains are attached and the apps/API have been redeployed onto them.
 
 ## Step 1 — you do this at Namecheap
 
@@ -81,7 +82,7 @@ You can change the names before I attach them.
 After the API is live on the new domain, change the webhook URL in the Persona dashboard from:
 
 ```text
-https://audacity-api.trucki.workers.dev/kyc/webhook
+https://api.audacitydao.com/kyc/webhook
 ```
 
 to:

@@ -12,7 +12,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 
 ## Before you start (checklist)
 
-- Live stack is up: `https://audacity-api.trucki.workers.dev/health` returns `ok` with lag in the tens (not hundreds); all four apps return HTTP 200. See [DEPLOYMENT.md](./DEPLOYMENT.md).
+- Live stack is up: `https://api.audacitydao.com/health` returns `ok` with lag in the tens (not hundreds); all four apps return HTTP 200. See [DEPLOYMENT.md](./DEPLOYMENT.md).
 - Varial set to **Testnet**, with these test identities imported: `originator`, `ops`, `investor-1`, `admin-a`, `admin-b`. Import keys from the CLI keyring; never paste a secret into a doc or chat.
 - Pool selector shows `Old` on the deprecated pool; pick the active `CCZG4PSQ…` pool.
 - Run the pre-demo checks in [TEST-COVERAGE.md](./TEST-COVERAGE.md) and record that they passed.
@@ -24,17 +24,17 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 
 **0:00–0:30 — The problem and the map.** Show `docs/WHAT-ARE-WE-BUILDING.md` or one slide: trucker → invoice → ops verification → pool funding → investor repayment waterfall.
 
-**0:30–1:00 — Public page (`https://audacity-public.trucki.workers.dev`).** Point at the pool list, asset labels with full addresses, and invoice statuses. Say: "Nobody had to paste a contract address."
+**0:30–1:00 — Public page (`https://public.audacitydao.com`).** Point at the pool list, asset labels with full addresses, and invoice statuses. Say: "Nobody had to paste a contract address."
 
-**1:00–1:45 — Originator (`https://audacity-originator.trucki.workers.dev`).** Switch to the originator account. The pool is already selected for you. Enter customer and amount, accept the generated reference, choose a 45-day payment window, upload a PDF; the SHA-256 appears without anyone typing a hash. Register the bill. Show the success message and tx hash; open it in Stellar Expert.
+**1:00–1:45 — Originator (`https://originator.audacitydao.com`).** Switch to the originator account. The pool is already selected for you. Enter customer and amount, accept the generated reference, choose a 45-day payment window, upload a PDF; the SHA-256 appears without anyone typing a hash. Register the bill. Show the success message and tx hash; open it in Stellar Expert.
 
-**1:45–2:30 — Admin verify (`https://audacity-admin.trucki.workers.dev`).** Switch to the ops account. Show the rate card: the live NGN/USDT rate is already filled, with source and timestamp, and refreshes every minute. In *Invoices to review*, press **Verify invoice** on the new bill's row. No ID typing and no rate button to click. Show the onchain result: status changes to Verified.
+**1:45–2:30 — Admin verify (`https://admin.audacitydao.com`).** Switch to the ops account. Show the rate card: the live NGN/USDT rate is already filled, with source and timestamp, and refreshes every minute. In *Invoices to review*, press **Verify invoice** on the new bill's row. No ID typing and no rate button to click. Show the onchain result: status changes to Verified.
 
 **2:30–3:00 — Funding.** Back to the originator's *My invoices* table. Press **Fund** on that invoice's row. Explain: "Fund lives with the invoice, not in the new-invoice form." Show it become Funded and the advance amount.
 
 **3:00–3:45 — Admin multisig.** In the *Admin multisig (two signatures)* card: build `pause`, sign with `admin-a`, use **Switch account**, sign with `admin-b`, combine and submit. Say: "Two grown-ups turn their keys before the door opens." Then unpause the same way.
 
-**3:45–4:30 — Investor (`https://audacity-investor.trucki.workers.dev`).** Switch to `investor-1`. Show the KYC status, the pool selector, the Safe/Riskier share explanation, and the **Invest USDT** button with a human amount. Show pending requests and epoch history. Mention that shares are issued at epoch close and that the USDT in the pool is what funds invoices.
+**3:45–4:30 — Investor (`https://investor.audacitydao.com`).** Switch to `investor-1`. Show the KYC status, the pool selector, the Safe/Riskier share explanation, and the **Invest USDT** button with a human amount. Show pending requests and epoch history. Mention that shares are issued at epoch close and that the USDT in the pool is what funds invoices.
 
 **4:30–5:00 — Proof and honesty.** The proof is **onchain**: open the transaction hashes in Stellar Expert and read the invoice/epoch state back from the contracts. The spreadsheet is secondary reconciliation evidence, not the source of truth — the indexer rebuilds its tables from onchain events. Then state the boundaries plainly: testnet with demo keys; free FX sources are a suggestion ops confirms; document files are currently hashes only (encrypted store is next); external audit and production keys are still outstanding.
 

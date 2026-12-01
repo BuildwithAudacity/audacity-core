@@ -58,7 +58,7 @@ map the Persona result back to the investor's wallet.
 2. Add this endpoint URL:
 
    ```text
-   https://audacity-api.trucki.workers.dev/kyc/webhook
+   https://api.audacitydao.com/kyc/webhook
    ```
 
 3. Enable these events: `inquiry.completed`, `inquiry.approved`, `inquiry.declined`,
@@ -107,7 +107,7 @@ node --env-file="$ENV_FILE" -e \
 1. Start an inquiry for a wallet that is **not** already KYC-passed:
 
    ```sh
-   curl -X POST https://audacity-api.trucki.workers.dev/kyc/start \
+   curl -X POST https://api.audacitydao.com/kyc/start \
      -H 'content-type: application/json' \
      -d '{"wallet":"GBV6R4DW42L3KVFRU5HRTFPTETH4ESBAUURIAWZRANE3QTN32ASZW6PF"}'
    ```
@@ -121,7 +121,7 @@ node --env-file="$ENV_FILE" -e \
 3. Confirm the status in our API:
 
    ```sh
-   curl https://audacity-api.trucki.workers.dev/kyc/GBV6R4DW42L3KVFRU5HRTFPTETH4ESBAUURIAWZRANE3QTN32ASZW6PF
+   curl https://api.audacitydao.com/kyc/GBV6R4DW42L3KVFRU5HRTFPTETH4ESBAUURIAWZRANE3QTN32ASZW6PF
    ```
 
    Expect `{"status":"passed", ...}`. Refresh the investor app to see the updated next step.
