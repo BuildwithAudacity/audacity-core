@@ -180,8 +180,11 @@ Then state the boundaries honestly:
 
 - **Originator** (`.../audacity-originator...`): "My invoices" table — 24 invoices, statuses.
   Do not register a new invoice live unless you have time.
-- **Admin** (`.../audacity-admin...`): show the live exchange-rate card and the review
-  queue. Do not run a multisig action live; it needs two admin keys and several minutes.
+- **Admin** (`.../audacity-admin...`): show the review queue, the *Collections and defaults*
+  table (real due dates), the *Requests waiting* table under *Close the epoch*, and the
+  KYC/whitelist table with real onchain state. Do not sign an ops or multisig action live;
+  it needs the right wallet key and several minutes. Ops buttons stay disabled when the
+  wrong wallet is connected.
 
 Keep the focus on the investor app. The investor flow is the story.
 
