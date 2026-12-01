@@ -66,8 +66,10 @@ Explorer for proof: `https://stellar.expert/explorer/testnet`
 2. Open the investor app. Confirm there is **no** red banner saying "Indexer API
    unavailable" or "Data unavailable".
 3. Click **Get started** (top right) and connect `investor-1`. Confirm the top-right button
-   shows `GBV6R4DW…ZW6PF` and the page says **"You hold 2 share types…"** in the next-step
-   card. That proves KYC was recognised and positions loaded.
+   shows `GBV6R4DW…ZW6PF`, the pool selector shows **Active: freight-pool-i (`CCZG4PSQ…`)**,
+   and the page says **"You hold 2 share types…"** in the next-step card. That proves KYC
+   was recognised and positions loaded. If the selector shows `second-asset-pool-ii`, switch
+   it — that pool has only one vault and different balances (see §6a).
 4. Confirm the tables are populated: *Your position*, *Your share tokens* (SR and JR),
    *Pending requests*, *Epoch history*.
 5. Have a Varial popup ready — the first signing may take a few seconds.
@@ -181,12 +183,47 @@ Keep the focus on the investor app. The investor flow is the story.
 
 ---
 
+## 6a. Why a wallet can show zero position and only one share token
+
+This is the most common question about the investor screen. The answer has three parts.
+
+**When are the tokens minted?** Not when you press *Invest USDT*. That press creates a
+**pending request** and moves USDT into the pool. The actual vault tokens are minted into the
+investor's own wallet when **ops closes an epoch** (`close_epoch` in the admin app). After
+that, the indexer sees the mint events and the position appears. So there is a short delay
+after epoch close — it is not instant, and it also depends on the indexer being caught up.
+
+**What are the rows in "Your share tokens"?** They are the **vault contracts for the selected
+pool**, not a list of the investor's deposits. The balance column is looked up from indexed
+vault events for the connected wallet. That is why a wallet with no position still sees a
+token row with balance `0`, and why the number of rows depends on the pool:
+
+| Pool | Vaults shown |
+| --- | --- |
+| Active `CCZG4PSQ…` (freight-pool-i) | **SR** (Safe) and **JR** (Riskier) |
+| `CCUGFH3S…` (second-asset-pool-ii) | **SR** only |
+
+The `$11K` in the stat band is the **pool's last epoch value**, not the investor's balance.
+
+**Why the screenshot showed zero.** That wallet shows *"Identity: Not approved yet"* and had
+the second-asset pool selected. Positions are **per pool and per wallet**: a deposit made in
+one pool does not appear in another. `investor-1` is KYC-`passed` and has indexed positions
+in the active pool (**Safe 500,000**, **Riskier ≈ 40,076**) and 11,000 Safe shares in the
+second-asset pool. Use `investor-1` and the active pool for the demo.
+
+**Are the tokens real?** Yes. `SR` and `JR` are Soroban token contracts minted onchain to the
+investor's wallet at epoch close. The contract link in the table opens Stellar Expert so the
+audience can verify it. Our backend never holds or mints these tokens — it only reads indexed
+events to display the balance. A fresh deposit during the demo will show as a *pending
+request*, not as a new token balance, until the next epoch close.
+
 ## 6. Things that can look wrong but are not
 
 | What you see | What to do |
 | --- | --- |
 | An "Old" option in a pool selector | Ignore it. Choose the active pool (`CCZG4PSQ…`). It is kept for historical data only. |
 | Sidebar says "Indexer: N ledgers behind" | It was stuck on the Free Workers plan. After the Paid upgrade it should be under 5. If it is still large, tell the repo owner before going live. The simple explanation is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md). |
+| "Identity: Not approved yet" or zero shares | The connected wallet has no KYC pass and/or no indexed position in the selected pool. Use `investor-1` on the active `CCZG4PSQ…` pool. See §6a. |
 | "Verify identity" button on a new wallet | Persona credentials are still pending. Use `investor-1`, whose KYC is already `passed`. Do not click this button live. |
 | Varial says wrong account / wrong network | Use **Switch account** in the page's top-right menu or pick the account inside Varial. Confirm Testnet. |
 | A signing popup you did not expect | Cancel it. Only approve transactions you just triggered with a clear button label. |
