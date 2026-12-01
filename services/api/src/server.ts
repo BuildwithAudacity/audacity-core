@@ -99,7 +99,7 @@ function json(res: ServerResponse, status: number, payload: unknown): void {
   res.writeHead(status, {
     'content-type': 'application/json',
     'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'content-type, x-webhook-secret',
+    'access-control-allow-headers': 'content-type, x-webhook-secret, x-source',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
   });
   res.end(JSON.stringify(payload));
@@ -187,8 +187,16 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const path = url.pathname;
 
+      // A 204 must have no body; the Worker Response constructor rejects a
+      // 204 with a payload, which made every CORS preflight fail.
       if (req.method === 'OPTIONS') {
-        json(res, 204, {});
+        res.writeHead(204, {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': 'content-type, x-webhook-secret, x-source',
+          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          'access-control-max-age': '86400',
+        });
+        res.end();
         return;
       }
 
