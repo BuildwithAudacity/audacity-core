@@ -66,10 +66,11 @@ Explorer for proof: `https://stellar.expert/explorer/testnet`
 2. Open the investor app. Confirm there is **no** red banner saying "Indexer API
    unavailable" or "Data unavailable".
 3. Click **Get started** (top right) and connect `investor-1`. Confirm the top-right button
-   shows `GBV6R4DW…ZW6PF`, the pool selector shows **Active: freight-pool-i (`CCZG4PSQ…`)**,
-   and the page says **"You hold 2 share types…"** in the next-step card. That proves KYC
-   was recognised and positions loaded. If the selector shows `second-asset-pool-ii`, switch
-   it — that pool has only one vault and different balances (see §6a).
+   shows `GBV6R4DW…ZW6PF`. **The selector currently opens on `second-asset-pool-ii`
+   (`CCUGFH3S…`)**, where `investor-1` has 11,000 Safe shares and one receipt token. For the
+   demo, switch it to **freight-pool-i (`CCZG4PSQ…`)** — that is where the two share types
+   and the larger balances are (see §6a). This default selection does not yet follow
+   `/config.defaultPool`.
 4. Confirm the tables are populated: *Your position*, *Your share tokens* (SR and JR),
    *Pending requests*, *Epoch history*.
 5. Have a Varial popup ready — the first signing may take a few seconds.
@@ -100,8 +101,10 @@ Point out, in this order:
 - The **next-step card** — one sentence, one reason, one action. This is the app's way of
   telling the investor what to do without jargon.
 - The **stat band** — Safe shares, Riskier shares, Pending requests, Last epoch value.
-  Expected baseline for `investor-1`: **Safe 500,000**, **Riskier ≈ 40,076**, several
-  pending requests. Small changes are fine if someone has been testing.
+  Expected baseline for `investor-1` on **freight-pool-i (`CCZG4PSQ…`)**: **Safe 500,000**,
+  **Riskier ≈ 40,076**, several pending requests. On the default `second-asset-pool-ii`
+  view it shows **Safe 11,000** and no riskier shares. Small changes are fine if someone has
+  been testing.
 
 Say:
 
@@ -208,8 +211,10 @@ The `$11K` in the stat band is the **pool's last epoch value**, not the investor
 **Why the screenshot showed zero.** That wallet shows *"Identity: Not approved yet"* and had
 the second-asset pool selected. Positions are **per pool and per wallet**: a deposit made in
 one pool does not appear in another. `investor-1` is KYC-`passed` and has indexed positions
-in the active pool (**Safe 500,000**, **Riskier ≈ 40,076**) and 11,000 Safe shares in the
-second-asset pool. Use `investor-1` and the active pool for the demo.
+in **freight-pool-i (`CCZG4PSQ…`)** (**Safe 500,000**, **Riskier ≈ 40,076**) and 11,000 Safe
+shares in `second-asset-pool-ii` (`CCUGFH3S…`). The app currently opens on the second-asset
+pool, so switch to `CCZG4PSQ…` for the two-token view. Use `investor-1` and that pool for the
+demo.
 
 **Are the tokens real?** Yes. `SR` and `JR` are Soroban token contracts minted onchain to the
 investor's wallet at epoch close. The contract link in the table opens Stellar Expert so the
