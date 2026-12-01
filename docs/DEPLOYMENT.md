@@ -65,7 +65,7 @@ Two details matter for the deployed apps:
 
 The API, indexer and keeper are deployed as Workers + Cron. The API reuses the Node route handler through `services/api/src/worker.ts` and connects to Neon through the `audacity-neon` Hyperdrive binding. The indexer and keeper are one-shot Cron handlers that reuse the existing projection/action logic.
 
-Deploy them from their service directories with `cf deploy` (set the env from `infra/env/deploy.env`). The API needs `--secrets-file` for the four Persona/KYC secrets; see `infra/env/deploy.example.env`. Workers Paid is required: the indexer uses roughly 2 seconds of CPU per run, above the Free Cron limit of 10 ms.
+Deploy them from their service directories with `cf deploy` (set the env from `infra/env/deploy.env`). The API needs `--secrets-file` for the four Persona/KYC secrets; see `infra/env/deploy.example.env`. Workers Paid is required: the indexer uses roughly 2 seconds of CPU per run, above the Free Cron limit of 10 ms. The plain-language reason is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md).
 
 ## Verification
 

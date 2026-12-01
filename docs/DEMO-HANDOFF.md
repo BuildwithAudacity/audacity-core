@@ -186,7 +186,7 @@ Keep the focus on the investor app. The investor flow is the story.
 | What you see | What to do |
 | --- | --- |
 | An "Old" option in a pool selector | Ignore it. Choose the active pool (`CCZG4PSQ…`). It is kept for historical data only. |
-| Sidebar says "Indexer: N ledgers behind" | It was stuck on the Free Workers plan. After the Paid upgrade it should be under 5. If it is still large, tell the repo owner before going live. |
+| Sidebar says "Indexer: N ledgers behind" | It was stuck on the Free Workers plan. After the Paid upgrade it should be under 5. If it is still large, tell the repo owner before going live. The simple explanation is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md). |
 | "Verify identity" button on a new wallet | Persona credentials are still pending. Use `investor-1`, whose KYC is already `passed`. Do not click this button live. |
 | Varial says wrong account / wrong network | Use **Switch account** in the page's top-right menu or pick the account inside Varial. Confirm Testnet. |
 | A signing popup you did not expect | Cancel it. Only approve transactions you just triggered with a clear button label. |
