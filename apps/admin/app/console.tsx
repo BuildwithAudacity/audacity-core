@@ -73,6 +73,9 @@ export function AdminConsole({
   const [showAll, setShowAll] = useState(false);
   const [selectedId, setSelectedId] = useState<string>('');
   const [nairaReceived, setNairaReceived] = useState('');
+  const [assignments, setAssignments] = useState<Array<{ pool: string; originator: string }>>([]);
+  const [assignOriginator, setAssignOriginator] = useState('');
+  const [assignPool, setAssignPool] = useState('');
   const [payInvoiceId, setPayInvoiceId] = useState('');
   const [poolConfig, setPoolConfig] = useState<PoolConfig | null>(null);
   const [kycRows, setKycRows] = useState<KycRow[]>([]);
@@ -137,6 +140,15 @@ export function AdminConsole({
       .catch(() => { if (!cancelled) { setKycRows([]); setWhitelistMap({}); } });
     return () => { cancelled = true; };
   }, [pool]);
+
+  async function refreshAssignments() {
+    const response = await fetch(`${API_URL}/originator-pools`, { cache: 'no-store' });
+    if (response.ok) {
+      setAssignments(await response.json() as Array<{ pool: string; originator: string }>);
+    }
+  }
+
+  useEffect(() => { void refreshAssignments(); }, []);
 
   const wrongWallet = Boolean(wallet.address && ops && wallet.address !== ops);
   const selected = invoices.find((i) => String(i.id) === selectedId);
@@ -530,6 +542,74 @@ export function AdminConsole({
               ], `post repayment for invoice ${paymentInvoice.invoice_number}`);
             }}
           >Post to the pool</Button>
+        </div>
+      </Card>
+
+      <Card title="Originator pool assignments">
+        <p className="mb-3 text-xs text-muted-foreground">
+          Each pool belongs to one originator. The originator app reads this after the wallet connects.
+        </p>
+        <div className="ui-form">
+          <Label htmlFor="assign-originator">Originator wallet</Label>
+          <Input
+            id="assign-originator"
+            value={assignOriginator}
+            onChange={(e) => setAssignOriginator(e.target.value)}
+            placeholder="G…"
+          />
+          <Label>Pool</Label>
+          <Select value={assignPool} onValueChange={(v) => { if (v) setAssignPool(v); }}>
+            <SelectTrigger aria-label="Pool to assign" className="w-full max-w-[420px]">
+              <SelectValue>{pools.find((p) => p.address === assignPool)?.label ?? 'Choose a pool'}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {pools.filter((p) => !p.deprecated).map((p) => (
+                <SelectItem key={p.address} value={p.address}>{p.label} ({p.address.slice(0, 8)}…)</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            disabled={!assignOriginator || !assignPool}
+            onClick={async () => {
+              await fetch(`${API_URL}/originator-pools`, {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ pool: assignPool, originator: assignOriginator }),
+              });
+              await refreshAssignments();
+              setAssignOriginator('');
+            }}
+          >Assign pool</Button>
+        </div>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-[11px] tracking-wider text-muted-foreground uppercase">
+                <th className="px-3 py-2 text-left font-medium">Originator</th>
+                <th className="px-3 py-2 text-left font-medium">Pool</th>
+                <th className="px-3 py-2 text-right font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {assignments.map((a) => (
+                <tr key={a.pool} className="border-t">
+                  <td className="px-3 py-2 tabular-nums">{a.originator.slice(0, 8)}…{a.originator.slice(-4)}</td>
+                  <td className="px-3 py-2">{poolByAddress.get(a.pool)?.label ?? a.pool.slice(0, 8)}</td>
+                  <td className="px-3 py-2 text-right">
+                    <Button variant="ghost" onClick={async () => {
+                      await fetch(`${API_URL}/originator-pools`, {
+                        method: 'DELETE', headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({ pool: a.pool }),
+                      });
+                      await refreshAssignments();
+                    }}>Remove</Button>
+                  </td>
+                </tr>
+              ))}
+              {!assignments.length && (
+                <tr><td colSpan={3} className="px-3 py-4"><EmptyState title="No assignments yet" hint="Assign a pool to an originator above." /></td></tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </Card>
 

@@ -48,3 +48,17 @@ One top-level pool allocates capital into per-originator sub-pools. Cleanest ris
 Short term: **many invoices per pool, one pool per originator/cohort**. That preserves the economics we designed — pooled risk across invoices, recycled capital, one epoch — while keeping each originator's risk contained.
 
 Long term, if hundreds of originators need a single unified investment experience, move to option B after an audit, with explicit per-originator limits.
+
+## Implementation status (local, not deployed)
+
+Built and tested locally, intentionally **not pushed or deployed before the demo**:
+
+- `infra/db/007_pool_originator_assignment.sql` — `pool_originators` table mapping each pool to one originator.
+- `GET/POST/DELETE /originator-pools` — read, assign and unassign pools.
+- `GET /pools?originator=<address>` — only that originator's pools.
+- `GET /config` now includes `originatorPoolsByAddress`.
+- `GET /invoices?limit=&offset=` — pagination (default 1000, max 5000).
+- Originator app resolves pools from the connected wallet after reading `/config`.
+- Admin console has an *Originator pool assignments* card to assign/remove pools.
+
+The deployed live stack is unchanged; these changes will be pushed and deployed after the demo.

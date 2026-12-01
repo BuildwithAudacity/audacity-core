@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Copy } from 'lucide-react';
 import {
   ActionResult, Button, ButtonGroup, errorMessage, Input, Label, performAction,
@@ -44,7 +44,25 @@ export function OriginatorActions({
   onDone?: () => void;
 }) {
   const wallet = useWallet();
-  const availablePools = pools.filter((p) => !p.deprecated);
+  const [assignedPools, setAssignedPools] = useState<string[]>([]);
+
+  // Resolve pools from the connected originator wallet, not a global list.
+  useEffect(() => {
+    let cancelled = false;
+    if (!wallet.address) { setAssignedPools([]); return; }
+    void fetch(`${API_URL}/config`, { cache: 'no-store' })
+      .then((r) => r.ok ? r.json() as Promise<{ originatorPoolsByAddress?: Record<string, string[]> }> : null)
+      .then((config) => {
+        if (cancelled) return;
+        setAssignedPools(config?.originatorPoolsByAddress?.[wallet.address!] ?? []);
+      })
+      .catch(() => { if (!cancelled) setAssignedPools([]); });
+    return () => { cancelled = true; };
+  }, [wallet.address]);
+
+  const availablePools = pools.filter(
+    (p) => !p.deprecated && (assignedPools.length === 0 || assignedPools.includes(p.address)),
+  );
   const defaultWindow = Math.min(Math.max(45, rules.minTenorDays), rules.maxTenorDays);
 
   const [pool, setPool] = useState(
@@ -64,6 +82,10 @@ export function OriginatorActions({
   const [poolOpen, setPoolOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [resultHash, setResultHash] = useState('');
+
+  useEffect(() => {
+    if (assignedPools.length && !assignedPools.includes(pool)) setPool(assignedPools[0]);
+  }, [assignedPools, pool]);
 
   const wrongWallet = Boolean(wallet.address && originator && wallet.address !== originator);
   const dueDate = String(issueDate + windowDays * 86400);

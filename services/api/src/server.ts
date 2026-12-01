@@ -236,6 +236,14 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       }
 
       if (req.method === 'GET' && path === '/config') {
+        const assignments: Record<string, string[]> = {};
+        try {
+          const { rows } = await db.query('SELECT pool, originator FROM pool_originators ORDER BY pool');
+          for (const row of rows) {
+            const key = String(row.originator);
+            (assignments[key] ??= []).push(String(row.pool));
+          }
+        } catch { /* table may not exist in an older deployment */ }
         json(res, 200, {
           networkPassphrase: passphrase,
           rpcUrl: options.rpcUrl,
@@ -244,6 +252,7 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
           pools: [process.env.POOL_1_ADDRESS, process.env.POOL_2_ADDRESS].filter(Boolean),
           originatorPools: (process.env.ORIGINATOR_POOLS ?? '')
             .split(',').map((v) => v.trim()).filter(Boolean),
+          originatorPoolsByAddress: assignments,
           defaultPool: process.env.POOL_1_ADDRESS ?? '',
           admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
           ops: process.env.OPS_ADDRESS ?? '',
@@ -264,6 +273,45 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         return;
       }
 
+      // Pool assignments for multi-originator onboarding. The pool contract
+      // already enforces one originator per pool; this is the app-side map.
+      if (path === '/originator-pools') {
+        if (req.method === 'GET') {
+          const originator = url.searchParams.get('originator');
+          const { rows } = originator
+            ? await db.query(
+              'SELECT pool, originator FROM pool_originators WHERE originator = $1 ORDER BY pool',
+              [originator],
+            )
+            : await db.query('SELECT pool, originator FROM pool_originators ORDER BY pool');
+          json(res, 200, rows);
+          return;
+        }
+        if (req.method === 'POST') {
+          const b = await body(req) as Record<string, unknown>;
+          const poolAddress = String(b.pool ?? '');
+          const originatorAddress = String(b.originator ?? '');
+          if (!poolAddress || !originatorAddress) {
+            json(res, 400, { error: 'pool and originator are required' }); return;
+          }
+          await db.query(
+            `INSERT INTO pool_originators (pool, originator, assigned_at)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (pool) DO UPDATE SET originator = EXCLUDED.originator,
+               assigned_at = EXCLUDED.assigned_at`,
+            [poolAddress, originatorAddress, Date.now()],
+          );
+          json(res, 200, { ok: true });
+          return;
+        }
+        if (req.method === 'DELETE') {
+          const b = await body(req) as Record<string, unknown>;
+          await db.query('DELETE FROM pool_originators WHERE pool = $1', [String(b.pool ?? '')]);
+          json(res, 200, { ok: true });
+          return;
+        }
+      }
+
       if (req.method === 'GET' && path === '/fx-rate') {
         try {
           json(res, 200, await currentFxRate(url.searchParams.has('refresh')));
@@ -274,7 +322,15 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       }
 
       if (req.method === 'GET' && path === '/pools') {
-        const { rows } = await db.query('SELECT * FROM pools ORDER BY created_at');
+        const originator = url.searchParams.get('originator');
+        const { rows } = originator
+          ? await db.query(
+            `SELECT p.* FROM pools p
+               JOIN pool_originators o ON o.pool = p.address
+              WHERE o.originator = $1 ORDER BY p.created_at`,
+            [originator],
+          )
+          : await db.query('SELECT * FROM pools ORDER BY created_at');
         json(res, 200, rows);
         return;
       }
@@ -370,9 +426,11 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
 
       if (req.method === 'GET' && path === '/invoices') {
         const originator = url.searchParams.get('originator');
+        const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 1000) || 1000, 1), 5000);
+        const offset = Math.max(Number(url.searchParams.get('offset') ?? 0) || 0, 0);
         const { rows } = originator
-          ? await db.query('SELECT * FROM invoices WHERE originator = $1 ORDER BY id', [originator])
-          : await db.query('SELECT * FROM invoices ORDER BY id');
+          ? await db.query('SELECT * FROM invoices WHERE originator = $1 ORDER BY id LIMIT $2 OFFSET $3', [originator, limit, offset])
+          : await db.query('SELECT * FROM invoices ORDER BY id LIMIT $1 OFFSET $2', [limit, offset]);
         json(res, 200, rows);
         return;
       }
