@@ -13,7 +13,8 @@
     "reference:differential": "pnpm --filter @audacity/shared reference:differential",
     "contracts:test": "cargo test --manifest-path contracts/Cargo.toml",
     "contracts:build": "cargo build --release --target wasm32v1-none --manifest-path contracts/Cargo.toml",
-    "smoke": "bash scripts/smoke.sh"
+    "smoke": "bash scripts/smoke.sh",
+    "deploy:frontend": "bash scripts/deploy-frontend.sh"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-rc.7",
