@@ -3,7 +3,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import {
-  Account, Contract, Networks, Transaction, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
+  Account, Address, Contract, Networks, Transaction, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
 import { normalizeKycWebhook, normalizePersonaWebhook } from '@audacity/shared/src/phase2/kyc.ts';
@@ -105,6 +105,21 @@ function json(res: ServerResponse, status: number, payload: unknown): void {
 export function createApiHandler(db: Queryable, options: ApiOptions) {
   const stellar = new rpc.Server(options.rpcUrl, { allowHttp: true });
   const passphrase = options.networkPassphrase || Networks.TESTNET;
+
+  /** Read a pool's live config by simulating the contract's view method. */
+  async function readPoolConfig(pool: string): Promise<Record<string, unknown>> {
+    const source = options.opsAddress || options.originatorAddress || pool;
+    const account = await stellar.getAccount(source);
+    const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+      fee: '100', networkPassphrase: passphrase,
+    })
+      .addOperation(new Contract(pool).call('config'))
+      .setTimeout(60)
+      .build();
+    const simulation = await stellar.simulateTransaction(tx) as any;
+    if (rpc.Api.isSimulationError(simulation)) throw new Error(String(simulation.error));
+    return JSON.parse(JSON.stringify(scValToNative(simulation.result.retval), (_, v) => typeof v === 'bigint' ? v.toString() : v));
+  }
 
   /** Read a vault token's public metadata by simulating its view methods. */
   async function vaultMeta(address: string): Promise<{ symbol: string; name: string; decimals: number }> {
@@ -236,18 +251,76 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         const pool = String(url.searchParams.get('pool') ?? '');
         if (!pool) { json(res, 400, { error: 'pool is required' }); return; }
         try {
-          const source = process.env.OPS_ADDRESS || process.env.ORIGINATOR_ADDRESS || pool;
-          const account = await stellar.getAccount(source);
-          const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
-            fee: '100', networkPassphrase: passphrase,
-          })
-            .addOperation(new Contract(pool).call('config'))
-            .setTimeout(60)
-            .build();
-          const simulation = await stellar.simulateTransaction(tx) as any;
-          if (rpc.Api.isSimulationError(simulation)) throw new Error(String(simulation.error));
-          const config = scValToNative(simulation.result.retval);
-          json(res, 200, JSON.parse(JSON.stringify(config, (_, v) => typeof v === 'bigint' ? v.toString() : v)));
+          json(res, 200, await readPoolConfig(pool));
+        } catch (error) {
+          json(res, 502, { error: String(error) });
+        }
+        return;
+      }
+
+      // Whether the connected wallet is allowlisted on this pool. The contract
+      // stores this in persistent data but has no public view method, so read
+      // the ledger entry directly. Missing means not allowlisted.
+      if (req.method === 'GET' && path === '/whitelist') {
+        const pool = String(url.searchParams.get('pool') ?? '');
+        const wallet = String(url.searchParams.get('wallet') ?? '');
+        if (!pool || !wallet) { json(res, 400, { error: 'pool and wallet are required' }); return; }
+        try {
+          const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Allowlist'), new Address(wallet).toScVal()]);
+          const entry = await stellar.getContractData(pool, key);
+          const allowed = Boolean(scValToNative((entry.val as any).contractData.val));
+          json(res, 200, { pool, wallet, allowed });
+        } catch {
+          json(res, 200, { pool, wallet, allowed: false });
+        }
+        return;
+      }
+
+      // Epoch timing. close_epoch is triggered by ops, not by a timer, so the
+      // "next" date is an estimate from the pool's cycle length and the last
+      // close. The estimate is labelled as such in the UI.
+      if (req.method === 'GET' && path === '/epoch-status') {
+        const pool = String(url.searchParams.get('pool') ?? '');
+        if (!pool) { json(res, 400, { error: 'pool is required' }); return; }
+        try {
+          const [cfg, epochRows, latest] = await Promise.all([
+            readPoolConfig(pool),
+            db.query('SELECT epoch, day FROM epochs WHERE pool = $1 ORDER BY epoch DESC LIMIT 1', [pool]),
+            stellar.getLatestLedger(),
+          ]);
+          const cycleDays = Number(cfg.cycle_days ?? 30);
+          const chainLedger = Number(latest.sequence);
+          const lastEpochLedger = Number(epochRows.rows[0]?.day ?? 0);
+          let lastCloseMs = 0;
+          if (lastEpochLedger) {
+            try {
+              const events = await stellar.getEvents({
+                startLedger: lastEpochLedger,
+                limit: 20,
+                filters: [{ type: 'contract', contractIds: [pool] }],
+              });
+              const closeEvent = (events.events ?? []).find(
+                (event: any) => event.ledger === lastEpochLedger
+                  && event.topic?.[0]
+                  && String(scValToNative(event.topic[0])).toLowerCase() === 'epoch_closed',
+              );
+              if (closeEvent) lastCloseMs = Date.parse(String(closeEvent.ledgerClosedAt));
+            } catch { /* fall back to ledger-time estimate below */ }
+            if (!lastCloseMs) {
+              lastCloseMs = Number(latest.closeTime) * 1000 - (chainLedger - lastEpochLedger) * 5_000;
+            }
+          }
+          const estimatedNextMs = lastCloseMs ? lastCloseMs + cycleDays * 86_400_000 : 0;
+          json(res, 200, {
+            pool,
+            epoch: epochRows.rows[0]?.epoch ?? null,
+            lastEpochLedger,
+            cycleDays,
+            chainLedger,
+            lastCloseAt: lastCloseMs ? new Date(lastCloseMs).toISOString() : null,
+            estimatedNextAt: estimatedNextMs ? new Date(estimatedNextMs).toISOString() : null,
+            note: 'Ops closes epochs manually; the next date is an estimate based on the pool cycle.',
+          });
         } catch (error) {
           json(res, 502, { error: String(error) });
         }

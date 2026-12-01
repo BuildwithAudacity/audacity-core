@@ -9,7 +9,7 @@ export interface PoolOption {
 export interface PoolApiConfig {
   pools?: string[]; // addresses of the currently deployed/active pools
   originatorPools?: string[]; // active pools assigned to the connected originator
-  defaultPool?: string; // pool the originator form uses by default
+  defaultPool?: string; // pool the apps open by default
   assetLabels?: Record<string, string>;
 }
 
@@ -34,5 +34,13 @@ export function buildPoolOptions(
       assetLabel: config.assetLabels?.[p.asset] ?? 'Asset',
       deprecated: active.length > 0 && !active.includes(p.address),
     }))
-    .sort((a, b) => Number(Boolean(a.deprecated)) - Number(Boolean(b.deprecated)));
+    .sort((a, b) => {
+      const deprecated = Number(Boolean(a.deprecated)) - Number(Boolean(b.deprecated));
+      if (deprecated !== 0) return deprecated;
+      // /config.defaultPool wins among active pools, so the app opens on the
+      // pool the operator actually designated rather than API row order.
+      const aDefault = config.defaultPool === a.address ? -1 : 0;
+      const bDefault = config.defaultPool === b.address ? -1 : 0;
+      return aDefault - bDefault;
+    });
 }

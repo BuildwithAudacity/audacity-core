@@ -114,7 +114,7 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
   );
 }
 
-export function DataTable({ headers, rows, empty, numericColumns = [], narrowCards = true, roomy = false }: {
+export function DataTable({ headers, rows, empty, numericColumns = [], narrowCards = true, roomy = false, minWidth }: {
   headers: string[];
   rows: ReactNode[][];
   empty?: ReactNode;
@@ -123,12 +123,14 @@ export function DataTable({ headers, rows, empty, numericColumns = [], narrowCar
   narrowCards?: boolean;
   /** Generous cell padding for overview tables. */
   roomy?: boolean;
+  /** Keep wide ledgers readable on narrow screens; the container scrolls. */
+  minWidth?: number;
 }) {
   const numeric = (index: number) => numericColumns.includes(index);
 
   const table = (
     <div className="overflow-x-auto">
-      <Table className="text-[13px]">
+      <Table className="text-[13px]" style={minWidth ? { minWidth } : undefined}>
         <TableHeader>
           <TableRow className="border-b-0 hover:bg-transparent">
             {headers.map((h, i) => (
