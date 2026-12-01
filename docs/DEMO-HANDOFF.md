@@ -38,8 +38,10 @@ Allow **20 minutes of setup** and **4 minutes on stage**.
 | Backup | Screenshots + recorded run | See §7. Use it if the network or wallet fails live. |
 
 **Do not create a fresh wallet for the demo.** A new wallet needs KYC **and** pool whitelisting
-**and** mock USDT. Persona credentials are configured, but the KYC template still needs to be
-deployed to Sandbox by a Persona admin, so a brand-new identity check will not work yet.
+**and** mock USDT. Persona sandbox credentials are configured and the KYC template is deployed;
+`/kyc/start` was verified live. If asked how a new investor onboards, say the Verify identity
+button opens Persona's hosted flow and the result comes back by signed webhook. For the live
+demo, still use `investor-1` so nothing depends on the webhook arriving on time.
 
 ### Test identities (for recognition only — never type these into the UI)
 
