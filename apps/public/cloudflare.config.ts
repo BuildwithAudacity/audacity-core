@@ -6,6 +6,7 @@ export default defineConfig({
     name: "audacity-public",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-30",
+    compatibilityFlags: ["global_fetch_strictly_public"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
