@@ -24,6 +24,7 @@ Tx:       https://stellar.expert/explorer/testnet/tx/<TX_HASH>
 
 | Service | URL |
 | --- | --- |
+| Root / Public | `https://audacitydao.com` or `https://www.audacitydao.com` |
 | Investor (main demo) | `https://investor.audacitydao.com` |
 | Public | `https://public.audacitydao.com` |
 | Originator | `https://originator.audacitydao.com` |
