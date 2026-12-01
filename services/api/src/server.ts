@@ -1,18 +1,21 @@
 // REST API for apps and ops. It builds unsigned XDR and never holds a signing key.
 
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import {
   Account, Contract, Networks, Transaction, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
-import { normalizeKycWebhook } from '@audacity/shared/src/phase2/kyc.ts';
+import { normalizeKycWebhook, normalizePersonaWebhook } from '@audacity/shared/src/phase2/kyc.ts';
 import { currentFxRate } from './fx-rate.ts';
 
 export interface ApiOptions {
   rpcUrl: string;
   networkPassphrase: string;
   webhookSecret?: string;
+  personaApiKey?: string;
+  personaWebhookSecret?: string;
+  personaTemplateId?: string;
 }
 
 type TxArg = { type: string; value: string | number | boolean | Record<string, unknown> };
@@ -56,11 +59,35 @@ export function toScVal(arg: TxArg): unknown {
   }
 }
 
-async function body(req: IncomingMessage): Promise<unknown> {
+async function rawBody(req: IncomingMessage): Promise<string> {
   let raw = '';
   for await (const chunk of req) raw += chunk;
   if (raw.length > 1024 * 1024) throw new Error('body too large');
+  return raw;
+}
+
+async function body(req: IncomingMessage): Promise<unknown> {
+  const raw = await rawBody(req);
   return raw ? JSON.parse(raw) : {};
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Verify any Persona HMAC signature set over `<timestamp>.<raw body>`. */
+function validPersonaSignature(header: string, raw: string, secret: string): boolean {
+  try {
+    return header.split(' ').some((pair) => {
+      const t = pair.split(',')[0].split('=')[1];
+      const signature = pair.split('v1=')[1]?.split(',')[0];
+      if (!t || !signature) return false;
+      const expected = createHmac('sha256', secret).update(`${t}.${raw}`).digest('hex');
+      const a = Buffer.from(expected, 'hex');
+      const b = Buffer.from(signature, 'hex');
+      return a.length === b.length && timingSafeEqual(a, b);
+    });
+  } catch { return false; }
 }
 
 function json(res: ServerResponse, status: number, payload: unknown): void {
@@ -305,12 +332,71 @@ export function createApi(db: Queryable, options: ApiOptions) {
         return;
       }
 
+      if (req.method === 'POST' && path === '/kyc/start') {
+        const b = await body(req) as Record<string, unknown>;
+        const wallet = String(b.wallet ?? '');
+        if (!wallet) { json(res, 400, { error: 'wallet is required' }); return; }
+        if (!options.personaApiKey || !options.personaTemplateId) {
+          json(res, 503, { error: 'KYC provider is not configured' });
+          return;
+        }
+        try {
+          const response = await fetch('https://api.withpersona.com/api/v1/inquiries', {
+            method: 'POST',
+            headers: {
+              authorization: `Bearer ${options.personaApiKey}`,
+              'content-type': 'application/json',
+              'Persona-Version': '2026-09-29',
+            },
+            body: JSON.stringify({ data: { attributes: {
+              'inquiry-template-id': options.personaTemplateId,
+              'reference-id': wallet,
+            } } }),
+          });
+          const payload = await response.json() as {
+            data?: { id?: string; attributes?: { status?: string } };
+            errors?: Array<{ detail?: string }>;
+          };
+          if (!response.ok || !payload.data?.id) {
+            throw new Error(payload.errors?.map((e) => e.detail).filter(Boolean).join(', ') ?? `HTTP ${response.status}`);
+          }
+          await db.query(
+            `INSERT INTO kyc_records (wallet, status, provider_ref, updated_at)
+             VALUES ($1, 'pending', $2, $3)
+             ON CONFLICT (wallet) DO UPDATE SET status = 'pending',
+               provider_ref = EXCLUDED.provider_ref, updated_at = EXCLUDED.updated_at`,
+            [wallet, payload.data.id, Date.now()],
+          );
+          json(res, 201, {
+            wallet,
+            providerRef: payload.data.id,
+            url: `https://inquiry.withpersona.com/verify?inquiry-id=${encodeURIComponent(payload.data.id)}`,
+          });
+        } catch (error) {
+          json(res, 502, { error: `Unable to start identity verification. ${errorMessage(error)}` });
+        }
+        return;
+      }
+
       if (req.method === 'POST' && path === '/kyc/webhook') {
-        if (options.webhookSecret && req.headers['x-webhook-secret'] !== options.webhookSecret) {
+        const raw = await rawBody(req);
+        const signature = String(req.headers['persona-signature'] ?? '');
+        if (options.personaWebhookSecret) {
+          if (!signature || !validPersonaSignature(signature, raw, options.personaWebhookSecret)) {
+            json(res, 401, { error: 'invalid Persona signature' });
+            return;
+          }
+        } else if (signature) {
+          json(res, 401, { error: 'Persona signature not configured' });
+          return;
+        } else if (options.webhookSecret && req.headers['x-webhook-secret'] !== options.webhookSecret) {
           json(res, 401, { error: 'invalid webhook secret' });
           return;
         }
-        const result = normalizeKycWebhook(await body(req));
+        const parsed = raw ? JSON.parse(raw) : {};
+        const personaResult = normalizePersonaWebhook(parsed);
+        const result = personaResult ?? normalizeKycWebhook(parsed);
+        if (!result) { json(res, 200, { ok: true, ignored: true }); return; }
         await db.query(
           `INSERT INTO kyc_records (wallet, status, provider_ref, updated_at)
            VALUES ($1, $2, $3, $4)

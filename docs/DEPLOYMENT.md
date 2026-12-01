@@ -79,4 +79,5 @@ Never commit:
 - Neon connection string
 - Hyperdrive IDs are safe to commit, but the database URL is not
 - `KYC_WEBHOOK_SECRET`
+- Persona credentials: `PERSONA_API_KEY`, `PERSONA_WEBHOOK_SECRET`, `PERSONA_TEMPLATE_ID`
 - Any signer keys (the backend must never hold signing keys)

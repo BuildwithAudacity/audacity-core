@@ -5,7 +5,7 @@ import {
   ActionResult, Amount, Card, DataTable, EmptyState, errorMessage, Input, Label, NextStep,
   performAction, PoolSelect, Button, Select, SelectContent, SelectItem, SelectTrigger,
   SelectValue, compactUsd, fromSmallestUnits, StatBand, TableSection, toSmallestUnits,
-  useWallet, type PoolOption, type TxArg,
+  useWallet, VerifyIdentityButton, type PoolOption, type TxArg,
 } from '@audacity/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -99,20 +99,20 @@ export function InvestorConsole({
     <div style={{ display: 'grid', gap: 24 }}>
       <NextStep
         sentence={!kycApproved
-          ? 'Ask ops to approve your wallet before you can invest.'
+          ? kycStatus === 'Not checked'
+            ? 'Verify your identity to start investing.'
+            : 'Identity check received. Ops will approve your wallet next.'
           : hasShares
             ? `You hold ${positions.length} share type${positions.length === 1 ? '' : 's'}. Request cash-out at the next epoch close.`
             : 'Invest USDT to receive shares in this pool.'}
         reason={!kycApproved
-          ? 'KYC approval and pool whitelisting are both required by the contract.'
+          ? 'Identity checks and pool whitelisting are both required by the contract.'
           : 'Shares are issued when ops closes an epoch.'}
-        action={nextTarget ? (
-          <Button variant="primary" onClick={() => document.getElementById(nextTarget)?.scrollIntoView({ behavior: 'smooth' })}>
+        action={!kycApproved
+          ? <VerifyIdentityButton label={kycStatus === 'Not checked' ? 'Verify identity' : 'Check identity again'} />
+          : <Button variant="primary" onClick={() => document.getElementById(nextTarget)?.scrollIntoView({ behavior: 'smooth' })}>
             {nextTarget === 'invest' ? 'Invest USDT' : 'Request cash-out'}
-          </Button>
-        ) : (
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Identity pending.</span>
-        )}
+          </Button>}
       />
       <ActionResult
         message={message}

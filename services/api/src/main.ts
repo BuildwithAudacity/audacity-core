@@ -7,6 +7,9 @@ const server = createApi(db, {
   rpcUrl: process.env.STELLAR_RPC_URL ?? 'http://localhost:8000/rpc',
   networkPassphrase: process.env.STELLAR_NETWORK_PASSPHRASE ?? 'Standalone Network ; February 2017',
   webhookSecret: process.env.KYC_WEBHOOK_SECRET,
+  personaApiKey: process.env.PERSONA_API_KEY,
+  personaWebhookSecret: process.env.PERSONA_WEBHOOK_SECRET,
+  personaTemplateId: process.env.PERSONA_TEMPLATE_ID,
 });
 
 server.listen(port, () => console.log(`api listening on ${port}`));

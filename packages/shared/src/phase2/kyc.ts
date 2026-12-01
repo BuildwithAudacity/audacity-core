@@ -19,6 +19,32 @@ export function normalizeKycStatus(raw: string): KycStatus {
   return 'pending';
 }
 
+/** Persona webhook events that carry a usable identity decision. */
+export function normalizePersonaWebhook(body: unknown): KycResult | null {
+  const event = (body as { data?: { type?: string; id?: string; attributes?: Record<string, unknown> } })?.data;
+  if (!event || event.type !== 'event') return null;
+  const attributes = event.attributes ?? {};
+  const name = String(attributes.name ?? '');
+  const inquiry = (attributes.payload as { data?: { id?: string; attributes?: Record<string, unknown> } } | undefined)?.data;
+  if (!inquiry) return null;
+  const attrs = inquiry.attributes ?? {};
+  const wallet = String(attrs['reference-id'] ?? '');
+  if (!wallet) return null;
+
+  const statusEvent = name.startsWith('inquiry.') ? name.slice('inquiry.'.length) : '';
+  const status: KycStatus =
+    statusEvent === 'approved' || statusEvent === 'completed' ? 'passed'
+      : statusEvent === 'declined' || statusEvent === 'failed' ? 'failed'
+        : 'pending';
+
+  return {
+    wallet,
+    status,
+    providerRef: String(inquiry.id ?? ''),
+    eventId: String(event.id ?? ''),
+  };
+}
+
 export function normalizeKycWebhook(body: unknown): KycResult {
   const b = body as Record<string, unknown>;
   const wallet = String(b.wallet ?? b.address ?? b.account ?? '');

@@ -1,7 +1,7 @@
 import {
   Amount, AppShell, buildPoolOptions, compactUsd, DataTable, EmptyState,
   fromSmallestUnits, Notice, PoolBadge, StatBand, StatusBadge, TableSection,
-  UiStyles, WalletButton, type PoolOption,
+  UiStyles, VerifyIdentityButton, WalletButton, type PoolOption,
 } from '@audacity/ui';
 import { FundInvoiceButton } from './fund-button.tsx';
 import { OriginatorNextStep } from './next-step.tsx';
@@ -86,9 +86,12 @@ export default async function Page() {
           },
         ]}
       />
-      <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '-16px 0 0' }}>
-        Automatic invoice verification through the API is coming soon. Ops checks each document by hand today.
-      </p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, margin: '-16px 0 0' }}>
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
+          Automatic invoice verification through the API is coming soon. Ops checks each document by hand today.
+        </p>
+        <VerifyIdentityButton label="Verify originator identity" />
+      </div>
 
       <SubmitInvoiceProvider
         form={{

@@ -11,6 +11,7 @@ export * from './trend-card.tsx';
 export * from './protocol-charts.tsx';
 export * from './public-shell.tsx';
 export * from './pool-badge.tsx';
+export * from './kyc-button.tsx';
 
 // shadcn primitives (preset b27IKSEC), shared by all four apps.
 export {
