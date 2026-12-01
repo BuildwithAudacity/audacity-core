@@ -31,8 +31,16 @@ three Zoho MX records manually in the Cloudflare zone:
 - `mx3.zoho.com` priority 10
 
 Before switching nameservers, click **SHOW MORE** in Namecheap's Host Records and check for
-TXT records (SPF, DKIM, DMARC). If there are any, send them to me so I can add them to
-Cloudflare too; without them, Zoho mail may fail or land in spam.
+TXT records (SPF, DKIM, DMARC). I retrieved the full values from Namecheap's authoritative
+DNS and added them to Cloudflare:
+
+- `@` TXT `zoho-verification=zb46499047.zmverify.zoho.com`
+- `@` TXT `v=spf1 include:zohomail.com ~all`
+- `zmail._domainkey` TXT — full Zoho DKIM public key
+- `_vercel` TXT — three Vercel domain-verification values for the legacy app/www/root records
+
+Cloudflare now holds 3 MX + 6 TXT records. The legacy A/CNAME records were intentionally not
+recreated: the new app subdomains will be attached directly to Workers.
 
 ## Step 2 — I verify activation
 
