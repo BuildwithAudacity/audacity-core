@@ -8,7 +8,7 @@ export default defineConfig({
     name: "audacity-api",
     entrypoint: "src/worker.ts",
     compatibilityDate: "2026-11-30",
-    compatibilityFlags: ["nodejs_compat"],
+    compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
     env: {
       HYPERDRIVE: bindings.hyperdrive({ id: "3ab6ddc108d74b72988d22fbb7ace9d4" }),
       STELLAR_RPC_URL: text("STELLAR_RPC_URL"),
@@ -31,6 +31,8 @@ export default defineConfig({
       PERSONA_API_KEY: bindings.secret(),
       PERSONA_WEBHOOK_SECRET: bindings.secret(),
       PERSONA_TEMPLATE_ID: bindings.secret(),
+      INDEXER_INGEST_URL: text("INDEXER_INGEST_URL"),
+      INDEXER_INGEST_SECRET: bindings.secret(),
     },
   }),
 });

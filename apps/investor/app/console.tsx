@@ -132,15 +132,38 @@ export function InvestorConsole({
 
   async function run(method: string, args: TxArg[], label: string, refreshAfter = false) {
     setResultHash('');
+    const before = refreshAfter ? JSON.stringify(requests) : '';
     try {
       setMessage(`Building ${label} transaction…`);
       const source = wallet.address ?? await wallet.connect();
       const result = await performAction({ apiUrl: API_URL, source, contract: pool, method, args, sign: wallet.sign });
       setResultHash(result.hash ?? '');
       setMessage(`${label} submitted${result.hash ? '' : ` — ${result.status ?? 'accepted'}`}`);
+      if (method === 'cancel_request' && wallet.address) {
+        const id = String(args[0]?.value ?? '');
+        await fetch(`${API_URL}/requests/cancel`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id, pool, wallet: wallet.address }),
+        }).catch(() => {});
+        setRequests((prev) => prev.map((r) => r.id === id ? { ...r, status: 'cancelled' } : r));
+        return;
+      }
       if (refreshAfter && wallet.address) {
-        const reqRes = await fetch(`${API_URL}/requests?pool=${encodeURIComponent(pool)}&wallet=${encodeURIComponent(wallet.address)}`, { cache: 'no-store' });
-        if (reqRes.ok) setRequests(await reqRes.json() as InvestorRequest[]);
+        const w = wallet.address;
+        // Ingest runs in the background after submit; poll briefly so the
+        // pending-request table updates without holding up the button.
+        void (async () => {
+          for (let attempt = 0; attempt < 15; attempt++) {
+            const reqRes = await fetch(
+              `${API_URL}/requests?pool=${encodeURIComponent(pool)}&wallet=${encodeURIComponent(w)}`,
+              { cache: 'no-store' },
+            );
+            if (!reqRes.ok) return;
+            const rows = await reqRes.json() as InvestorRequest[];
+            if (JSON.stringify(rows) !== before) { setRequests(rows); return; }
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+        })();
       }
     } catch (error) {
       setMessage(`Unable to ${label}. ${errorMessage(error)}`);

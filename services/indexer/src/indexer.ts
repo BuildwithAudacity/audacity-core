@@ -1,6 +1,8 @@
 // RPC event ingestion. Idempotent: an event already in the DB is never applied twice.
 
-import { rpc, xdr } from '@stellar/stellar-sdk';
+import {
+  Account, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
+} from '@stellar/stellar-sdk';
 import pg from 'pg';
 import { makeDecoder, type JsonEvent } from '@audacity/shared/src/phase2/events.ts';
 import { clearProjections, type Queryable } from '@audacity/shared/src/phase2/db.ts';
@@ -8,6 +10,49 @@ import { applyDecodedEvent } from './projection.ts';
 import { refreshInvoice, refreshRequest } from './backfill.ts';
 
 const decode = makeDecoder(xdr as any);
+
+/** The deployed pool's request event omits the id, so read it from contract state. */
+async function resolveRequestId(
+  rpcUrl: string,
+  pool: string,
+  wallet: string,
+  tranche: string,
+  amount: string,
+  startFrom = 0,
+): Promise<string> {
+  const source = process.env.OPS_ADDRESS || '';
+  if (!source || !wallet || !amount) return '';
+  try {
+    const server = new rpc.Server(rpcUrl, { allowHttp: true });
+    const account = await server.getAccount(source);
+    const passphrase = process.env.STELLAR_NETWORK_PASSPHRASE || 'Test SDF Network ; September 2015';
+    let best = '';
+    let bestDay = BigInt(0);
+    for (let id = startFrom; id < startFrom + 20; id++) {
+      const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+        fee: '100', networkPassphrase: passphrase,
+      })
+        .addOperation(new Contract(pool).call('get_request', nativeToScVal(BigInt(id), { type: 'u64' })))
+        .setTimeout(30)
+        .build();
+      const simulation = await server.simulateTransaction(tx) as any;
+      if (rpc.Api.isSimulationError(simulation)) break;
+      const record = scValToNative(simulation.result.retval) as Record<string, unknown>;
+      const recTranche = Array.isArray(record.tranche) ? String(record.tranche[0]) : String(record.tranche ?? '');
+      const recStatus = Array.isArray(record.status) ? String(record.status[0]) : String(record.status ?? '');
+      const day = BigInt(String(record.day ?? 0));
+      if (String(record.wallet) === wallet && String(record.amount) === amount
+        && recTranche.toLowerCase() === tranche.toLowerCase() && recStatus.toLowerCase() === 'pending'
+        && day > bestDay) {
+        best = String(id);
+        bestDay = day;
+      }
+    }
+    return best;
+  } catch {
+    return '';
+  }
+}
 
 export function createDb(connectionString: string): Queryable & { end(): Promise<void> } {
   const pool = new pg.Pool({ connectionString });
@@ -120,6 +165,33 @@ export async function ingestPage(
     });
     await applyDecodedEvent(db, decoded);
 
+    // Request events omit the contract's sequential id. Replace the temporary
+    // ledger-based id with the real one so Cancel request works in the UI.
+    const requestEvent = decoded.name.toLowerCase();
+    if (requestEvent === 'depositrequested' || requestEvent === 'deposit_requested'
+      || requestEvent === 'withdrawrequested' || requestEvent === 'withdraw_requested') {
+      const value = decoded.value as Record<string, unknown> | null;
+      const wallet = String(decoded.topics?.[1] ?? value?.wallet ?? '');
+      const amount = String(value?.amount ?? value?.shares ?? '');
+      const trancheValue = value?.tranche;
+      const tranche = Array.isArray(trancheValue) ? String(trancheValue[0]) : String(trancheValue ?? 'Senior');
+      const { rows: maxRows } = await db.query(
+        `SELECT COALESCE(MAX(CAST(id AS BIGINT)), 0)::text AS max_id
+           FROM requests WHERE pool = $1 AND id::text ~ '^[0-9]+$' AND CAST(id AS BIGINT) < 1000000`,
+        [String(decoded.contract)],
+      );
+      const startFrom = Number(maxRows[0]?.max_id ?? 0);
+      const realId = await resolveRequestId(
+        rpcUrl, String(decoded.contract), wallet, tranche, amount, startFrom,
+      );
+      if (realId && realId !== String(decoded.ledger)) {
+        await db.query(
+          'UPDATE requests SET id = $1 WHERE id = $2 AND pool = $3',
+          [realId, String(decoded.ledger), String(decoded.contract)],
+        );
+      }
+    }
+
     // The deployed testnet registry's event carries only id/pool/shipper. Fill
     // the rest from contract state so indexed reads show the real invoice data.
     // The deployed registry's events omit invoice_number, face_value and other
@@ -183,6 +255,7 @@ export async function ingestRange(
   rpcUrl: string,
   startLedger: number,
   limit = 1000,
+  maxPages = 100,
 ): Promise<number> {
   let cursor: string | undefined;
   let pages = 0;
@@ -201,7 +274,7 @@ export async function ingestRange(
     }
     if (page.lastEventLedger > consumed) consumed = page.lastEventLedger;
     await setConsumedLedger(db, consumed);
-    if (page.lastEventLedger >= page.latestLedger || pages > 100) {
+    if (page.lastEventLedger >= page.latestLedger || pages > maxPages) {
       await setConsumedLedger(db, page.latestLedger);
       break;
     }
@@ -209,6 +282,14 @@ export async function ingestRange(
     if (!cursor) break;
   }
   return total;
+}
+
+/** Ingest only the ledger that contains a just-submitted transaction. */
+export async function ingestLedger(db: Queryable, rpcUrl: string, ledger: number): Promise<number> {
+  const page = await ingestPage(db, rpcUrl, { startLedger: ledger, limit: 1000 });
+  // setConsumedLedger uses GREATEST, so an older Cron run cannot rewind this.
+  await setConsumedLedger(db, ledger);
+  return page.count;
 }
 
 export async function rebuild(db: Queryable, rpcUrl: string): Promise<void> {

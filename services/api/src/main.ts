@@ -12,6 +12,8 @@ const server = createApi(db, {
   personaTemplateId: process.env.PERSONA_TEMPLATE_ID,
   opsAddress: process.env.OPS_ADDRESS,
   originatorAddress: process.env.ORIGINATOR_ADDRESS,
+  indexerIngestUrl: process.env.INDEXER_INGEST_URL,
+  indexerIngestSecret: process.env.INDEXER_INGEST_SECRET,
 });
 
 server.listen(port, () => console.log(`api listening on ${port}`));

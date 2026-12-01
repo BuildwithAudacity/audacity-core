@@ -18,6 +18,9 @@ export interface ApiOptions {
   personaTemplateId?: string;
   opsAddress?: string;
   originatorAddress?: string;
+  indexerIngestUrl?: string;
+  indexerIngestSecret?: string;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 type TxArg = { type: string; value: string | number | boolean | Record<string, unknown> };
@@ -105,6 +108,36 @@ function json(res: ServerResponse, status: number, payload: unknown): void {
 export function createApiHandler(db: Queryable, options: ApiOptions) {
   const stellar = new rpc.Server(options.rpcUrl, { allowHttp: true });
   const passphrase = options.networkPassphrase || Networks.TESTNET;
+
+  /** Ask the indexer to catch up immediately after an onchain write. */
+  async function triggerIngest(ledger = 0): Promise<boolean | 'queued'> {
+    if (!options.indexerIngestUrl || !options.indexerIngestSecret) return false;
+    const task = (async (): Promise<boolean> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30_000);
+      try {
+        const response = await fetch(options.indexerIngestUrl!, {
+          method: 'POST',
+          headers: {
+            'x-ingest-secret': options.indexerIngestSecret!,
+            'content-type': 'application/json',
+          },
+          body: ledger > 0 ? JSON.stringify({ ledger }) : '{}',
+          signal: controller.signal,
+        });
+        return response.ok;
+      } catch {
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    if (options.waitUntil) {
+      options.waitUntil(task);
+      return 'queued';
+    }
+    return task;
+  }
 
   /** Read a pool's live config by simulating the contract's view method. */
   async function readPoolConfig(pool: string): Promise<Record<string, unknown>> {
@@ -426,6 +459,24 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         return;
       }
 
+      // The pool contract does not emit an event for cancel_request, so mark
+      // the indexed row after the signed cancel transaction succeeds.
+      if (req.method === 'POST' && path === '/requests/cancel') {
+        const b = await body(req) as Record<string, unknown>;
+        const id = String(b.id ?? '');
+        const requestPool = String(b.pool ?? '');
+        const wallet = String(b.wallet ?? '');
+        if (!id || !requestPool || !wallet) { json(res, 400, { error: 'id, pool and wallet are required' }); return; }
+        const { rows } = await db.query(
+          `UPDATE requests SET status = 'cancelled'
+            WHERE id = $1 AND pool = $2 AND wallet = $3 AND status = 'pending'
+            RETURNING id`,
+          [id, requestPool, wallet],
+        );
+        json(res, 200, { ok: true, updated: rows.length > 0 });
+        return;
+      }
+
       if (req.method === 'POST' && path === '/kyc/start') {
         const b = await body(req) as Record<string, unknown>;
         const wallet = String(b.wallet ?? '');
@@ -616,12 +667,14 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         const result = await stellar.sendTransaction(tx as any);
         const hash = String(result.hash ?? '');
         let status = String(result.status ?? 'PENDING');
+        let txLedger = Number((result as any)?.ledger ?? 0) || 0;
 
         if (status === 'PENDING' && hash) {
           for (let attempt = 0; attempt < 15; attempt++) {
             await new Promise((resolve) => setTimeout(resolve, 1000));
             const confirmed = await stellar.getTransaction(hash) as any;
             status = String(confirmed?.status ?? 'NOT_FOUND');
+            txLedger = Number(confirmed?.ledger ?? 0) || txLedger;
             if (status === 'SUCCESS' || status === 'FAILED') break;
           }
         }
@@ -631,7 +684,8 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
           json(res, 400, { error: 'transaction failed onchain', status, hash });
           return;
         }
-        json(res, 202, { status, hash });
+        const indexed = status === 'SUCCESS' ? await triggerIngest(txLedger) : false;
+        json(res, 202, { status, hash, indexed });
         return;
       }
 

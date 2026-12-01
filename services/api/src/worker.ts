@@ -49,7 +49,7 @@ function toResponse(): { res: ServerResponse; done: Promise<Response> } {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
     const db = createDb(env.HYPERDRIVE.connectionString);
     const handler = createApiHandler(db, {
       rpcUrl: envValue(env, 'STELLAR_RPC_URL') || 'https://soroban-testnet.stellar.org',
@@ -60,6 +60,9 @@ export default {
       personaTemplateId: envValue(env, 'PERSONA_TEMPLATE_ID'),
       opsAddress: envValue(env, 'OPS_ADDRESS'),
       originatorAddress: envValue(env, 'ORIGINATOR_ADDRESS'),
+      indexerIngestUrl: envValue(env, 'INDEXER_INGEST_URL'),
+      indexerIngestSecret: envValue(env, 'INDEXER_INGEST_SECRET'),
+      waitUntil: ctx.waitUntil.bind(ctx),
     });
     const { res, done } = toResponse();
     await handler(toNodeRequest(request), res);

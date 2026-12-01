@@ -182,6 +182,8 @@ Keep the focus on the investor app. The investor flow is the story.
 
 - Tokens are **minted at epoch close**, not when you press Invest. A fresh deposit appears as a
   **pending request** until ops closes an epoch, then the indexer updates the position.
+  After you submit a transaction, the API triggers a background indexer catch-up, so the new
+  pending row appears within seconds — the app polls briefly and updates it automatically.
 - "Your share tokens" lists the **vault contracts for the selected pool**, with the balance
   looked up for the connected wallet. Freight pool shows **SR + JR**; second-asset pool shows
   **SR only**.

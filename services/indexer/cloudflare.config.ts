@@ -18,6 +18,9 @@ export default defineConfig({
     env: {
       HYPERDRIVE: bindings.hyperdrive({ id: "3ab6ddc108d74b72988d22fbb7ace9d4" }),
       STELLAR_RPC_URL: bindings.text(process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org"),
+      STELLAR_NETWORK_PASSPHRASE: bindings.text(process.env.STELLAR_NETWORK_PASSPHRASE ?? "Test SDF Network ; September 2015"),
+      OPS_ADDRESS: bindings.text(process.env.OPS_ADDRESS ?? ""),
+      INGEST_SECRET: bindings.secret(),
     },
   }),
 });

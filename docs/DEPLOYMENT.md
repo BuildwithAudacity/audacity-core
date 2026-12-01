@@ -65,7 +65,7 @@ Two details matter for the deployed apps:
 
 The API, indexer and keeper are deployed as Workers + Cron. The API reuses the Node route handler through `services/api/src/worker.ts` and connects to Neon through the `audacity-neon` Hyperdrive binding. The indexer and keeper are one-shot Cron handlers that reuse the existing projection/action logic.
 
-Deploy them from their service directories with `cf deploy` (set the env from `infra/env/deploy.env`). The API needs `--secrets-file` for the four Persona/KYC secrets; see `infra/env/deploy.example.env`. Workers Paid is required: the indexer uses roughly 2 seconds of CPU per run, above the Free Cron limit of 10 ms. The plain-language reason is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md).
+Deploy them from their service directories with `cf deploy` (set the env from `infra/env/deploy.env`). The API needs `--secrets-file` for the Persona/KYC secrets and `INDEXER_INGEST_SECRET`; see `infra/env/deploy.example.env`. The indexer also needs `--secrets-file` for `INGEST_SECRET`. `INDEXER_INGEST_URL` lets the API trigger an immediate catch-up after a transaction submit, so pending requests appear without waiting for the next Cron run. Workers Paid is required: the indexer uses roughly 2 seconds of CPU per run, above the Free Cron limit of 10 ms. The plain-language reason is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md).
 
 Two settings matter after the plan upgrade:
 
@@ -91,4 +91,5 @@ Never commit:
 - Hyperdrive IDs are safe to commit, but the database URL is not
 - `KYC_WEBHOOK_SECRET`
 - Persona credentials: `PERSONA_API_KEY`, `PERSONA_WEBHOOK_SECRET`, `PERSONA_TEMPLATE_ID`
+- `INDEXER_INGEST_SECRET` and `INGEST_SECRET` (shared on-demand ingest secret)
 - Any signer keys (the backend must never hold signing keys)
