@@ -16,6 +16,8 @@ export interface ApiOptions {
   personaApiKey?: string;
   personaWebhookSecret?: string;
   personaTemplateId?: string;
+  opsAddress?: string;
+  originatorAddress?: string;
 }
 
 type TxArg = { type: string; value: string | number | boolean | Record<string, unknown> };
@@ -100,13 +102,13 @@ function json(res: ServerResponse, status: number, payload: unknown): void {
   res.end(JSON.stringify(payload));
 }
 
-export function createApi(db: Queryable, options: ApiOptions) {
+export function createApiHandler(db: Queryable, options: ApiOptions) {
   const stellar = new rpc.Server(options.rpcUrl, { allowHttp: true });
   const passphrase = options.networkPassphrase || Networks.TESTNET;
 
   /** Read a vault token's public metadata by simulating its view methods. */
   async function vaultMeta(address: string): Promise<{ symbol: string; name: string; decimals: number }> {
-    const source = process.env.OPS_ADDRESS || process.env.ORIGINATOR_ADDRESS || '';
+    const source = options.opsAddress || options.originatorAddress || '';
     const empty = { symbol: '', name: '', decimals: 7 };
     if (!source) return empty;
     async function call(method: string): Promise<unknown> {
@@ -132,7 +134,7 @@ export function createApi(db: Queryable, options: ApiOptions) {
     }
   }
 
-  return httpServer(async (req, res) => {
+  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const path = url.pathname;
@@ -545,5 +547,9 @@ export function createApi(db: Queryable, options: ApiOptions) {
     } catch (error) {
       json(res, 500, { error: String(error) });
     }
-  });
+  };
+}
+
+export function createApi(db: Queryable, options: ApiOptions) {
+  return httpServer(createApiHandler(db, options));
 }

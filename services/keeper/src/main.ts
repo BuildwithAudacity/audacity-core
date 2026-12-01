@@ -5,7 +5,7 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:3001';
 const keeperKey = process.env.KEEPER_ADDRESS ?? '';
 const consoleSink: AlertSink = { alert: (message) => console.warn('[keeper alert]', message) };
 
-async function tick(db: pg.Pool, sink: AlertSink): Promise<number> {
+async function tick(db: { query(text: string): Promise<{ rows: Record<string, unknown>[] }> }, sink: AlertSink): Promise<number> {
   const { rows } = await db.query(
     `SELECT i.id::text, i.pool, i.status, i.due_date::text, i.advance::text
        FROM invoices i WHERE i.status IN ('Funded', 'Late')`,

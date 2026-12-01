@@ -10,6 +10,8 @@ const server = createApi(db, {
   personaApiKey: process.env.PERSONA_API_KEY,
   personaWebhookSecret: process.env.PERSONA_WEBHOOK_SECRET,
   personaTemplateId: process.env.PERSONA_TEMPLATE_ID,
+  opsAddress: process.env.OPS_ADDRESS,
+  originatorAddress: process.env.ORIGINATOR_ADDRESS,
 });
 
 server.listen(port, () => console.log(`api listening on ${port}`));
