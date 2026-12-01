@@ -104,8 +104,9 @@ Watch the backlog drain:
 curl https://audacity-api.trucki.workers.dev/health
 ```
 
-Lag fell from ~1,100 to ~800 after the redeploy and keeps dropping. You want `lag` under 5
-before the demo. If it stops falling, check the indexer invocation logs for `exceededCpu`.
+Lag fell from ~1,100 to the low tens after the redeploy and stays there. Because the Cron
+runs once a minute while new ledgers keep closing, a lag of 10–30 is normal — hundreds means
+it is behind. If it keeps growing, check the indexer invocation logs for `exceededCpu`.
 Note that each Stellar ledger holds ~100 events, so catching up a large backlog takes a few
 tens of minutes even with the bigger CPU budget — it is network and database work, not just
 CPU.

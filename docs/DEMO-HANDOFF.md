@@ -61,7 +61,8 @@ Explorer for proof: `https://stellar.expert/explorer/testnet`
 ## 3. 60-second preflight (do this before the audience arrives)
 
 1. Open `https://audacity-api.trucki.workers.dev/health`. You want `"status":"ok"` and
-   **`lag` under 5**. A large lag means the indexer is behind; tell the repo owner, do not
+   **`lag` below about 30**. The indexer runs once a minute, so a small lag between runs is
+   normal; hundreds means it is behind. Tell the repo owner if it keeps growing, do not
    present it as normal. (The Workers plan upgrade is meant to keep this near zero.)
 2. Open the investor app. Confirm there is **no** red banner saying "Indexer API
    unavailable" or "Data unavailable".
@@ -227,7 +228,7 @@ request*, not as a new token balance, until the next epoch close.
 | What you see | What to do |
 | --- | --- |
 | An "Old" option in a pool selector | Ignore it. Choose the active pool (`CCZG4PSQ…`). It is kept for historical data only. |
-| Sidebar says "Indexer: N ledgers behind" | It was stuck on the Free Workers plan. After the Paid upgrade it should be under 5. If it is still large, tell the repo owner before going live. The simple explanation is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md). |
+| Sidebar says "Indexer: N ledgers behind" | It was stuck on the Free Workers plan. After the Paid upgrade it settles in the tens; hundreds means it is behind. If it keeps growing, tell the repo owner before going live. The simple explanation is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md). |
 | "Identity: Not approved yet" or zero shares | The connected wallet has no KYC pass and/or no indexed position in the selected pool. Use `investor-1` on the active `CCZG4PSQ…` pool. See §6a. |
 | "Verify identity" button on a new wallet | Persona credentials are still pending. Use `investor-1`, whose KYC is already `passed`. Do not click this button live. |
 | Varial says wrong account / wrong network | Use **Switch account** in the page's top-right menu or pick the account inside Varial. Confirm Testnet. |
@@ -271,6 +272,6 @@ into a field, or share screenshots that show a seed phrase.
 ## 9. What the repo owner still owes you
 
 - The `investor-1` secret key, shared securely (or a different pre-seeded investor wallet).
-- Confirmation that Workers is on the **Paid** plan and `/health` lag is under 5.
+- Confirmation that Workers is on the **Paid** plan and `/health` lag stays in the tens, not hundreds.
 - Persona sandbox credentials, if the demo needs to show a brand-new identity check.
 - A short walkthrough of this runbook the day before the pitch.

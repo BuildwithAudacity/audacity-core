@@ -12,7 +12,7 @@ For the **Stellar Buildathon** (Stellar Nigeria × Boundless, Nov 25 – Dec 1, 
 
 ## Before you start (checklist)
 
-- Live stack is up: `https://audacity-api.trucki.workers.dev/health` returns `ok` with lag under 5; all four apps return HTTP 200. See [DEPLOYMENT.md](./DEPLOYMENT.md).
+- Live stack is up: `https://audacity-api.trucki.workers.dev/health` returns `ok` with lag in the tens (not hundreds); all four apps return HTTP 200. See [DEPLOYMENT.md](./DEPLOYMENT.md).
 - Varial set to **Testnet**, with these test identities imported: `originator`, `ops`, `investor-1`, `admin-a`, `admin-b`. Import keys from the CLI keyring; never paste a secret into a doc or chat.
 - Pool selector shows `Old` on the deprecated pool; pick the active `CCZG4PSQ…` pool.
 - Run the pre-demo checks in [TEST-COVERAGE.md](./TEST-COVERAGE.md) and record that they passed.

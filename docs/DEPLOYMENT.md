@@ -77,7 +77,7 @@ Two settings matter after the plan upgrade:
 
 After each deployment:
 
-- `curl https://audacity-api.trucki.workers.dev/health` — expect `"status":"ok"` and lag under 5.
+- `curl https://audacity-api.trucki.workers.dev/health` — expect `"status":"ok"` and lag in the tens (a once-a-minute Cron means it will not be zero).
 - `curl https://audacity-api.trucki.workers.dev/config` — expect the active pools and network passphrase.
 - Open each app hostname and confirm no "Data unavailable" or "API unavailable" banner; confirm real data loads.
 - Run `pnpm smoke` locally against the deployed API by setting `API_URL` / `NEXT_PUBLIC_API_URL`.
