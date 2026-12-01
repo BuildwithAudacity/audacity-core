@@ -23,6 +23,17 @@
 
 Activation normally takes a few minutes, sometimes a few hours.
 
+**Email was preserved:** Cloudflare did not auto-import the Namecheap records, so I added the
+three Zoho MX records manually in the Cloudflare zone:
+
+- `mx.zoho.com` priority 10
+- `mx2.zoho.com` priority 20
+- `mx3.zoho.com` priority 10
+
+Before switching nameservers, click **SHOW MORE** in Namecheap's Host Records and check for
+TXT records (SPF, DKIM, DMARC). If there are any, send them to me so I can add them to
+Cloudflare too; without them, Zoho mail may fail or land in spam.
+
 ## Step 2 — I verify activation
 
 Once you confirm the change, I'll run:
