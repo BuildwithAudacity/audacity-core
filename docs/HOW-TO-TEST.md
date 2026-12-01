@@ -2,6 +2,10 @@
 
 *A plain-language walkthrough for anyone on the team. No blockchain knowledge needed.*
 
+> **Live demo?** The screens below are the local development versions. For the live
+> `*.trucki.workers.dev` stack and the investor presentation, use
+> [DEMO-HANDOFF.md](./DEMO-HANDOFF.md) instead.
+
 ## The big idea of testing
 
 You don't need to understand the code. You just watch a story play out:
