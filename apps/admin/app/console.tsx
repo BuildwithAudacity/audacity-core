@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   ActionResult, Amount, Card, EmptyState, errorMessage, Input, Label, NextStep, performAction,
-  PoolBadge, PoolSelect, Button, StatBand, StatusBadge, TableSection, Tabs,
+  PoolBadge, PoolSelect, Button, Select, SelectContent, SelectItem, SelectTrigger,
+  SelectValue, StatBand, StatusBadge, TableSection, Tabs,
   TabsContent, TabsList, TabsTrigger, useWallet, type PoolOption, type TxArg,
 } from '@audacity/ui';
 import { MultisigAdmin } from './multisig.tsx';
@@ -19,6 +20,7 @@ type Invoice = {
   face_value: string;
   face_value_local: string;
   doc_hash: string;
+  due_date: string;
 };
 
 type FxQuote = {
@@ -27,6 +29,14 @@ type FxQuote = {
   fetchedAt: string;
   note: string;
   stale?: boolean;
+};
+type PoolConfig = {
+  advance_rate_bps?: string; discount_rate_bps?: string;
+};
+type KycRow = { wallet: string; status: string; updated_at: string };
+type RequestRow = {
+  id: string; tranche: string; kind: string; amount: string;
+  filled: string; status: string; day: string;
 };
 
 function toUnits(value: string): string | null {
@@ -62,8 +72,13 @@ export function AdminConsole({
   const [rateStatus, setRateStatus] = useState('Loading live rate');
   const [showAll, setShowAll] = useState(false);
   const [selectedId, setSelectedId] = useState<string>('');
-  const [wallets, setWallets] = useState('');
-  const [repayment, setRepayment] = useState('');
+  const [nairaReceived, setNairaReceived] = useState('');
+  const [payInvoiceId, setPayInvoiceId] = useState('');
+  const [poolConfig, setPoolConfig] = useState<PoolConfig | null>(null);
+  const [kycRows, setKycRows] = useState<KycRow[]>([]);
+  const [whitelistMap, setWhitelistMap] = useState<Record<string, boolean>>({});
+  const [selectedWallets, setSelectedWallets] = useState<string[]>([]);
+  const [allRequests, setAllRequests] = useState<RequestRow[]>([]);
   const [message, setMessage] = useState('');
   const [resultHash, setResultHash] = useState('');
 
@@ -88,21 +103,43 @@ export function AdminConsole({
     return () => { cancelled = true; if (timer) clearInterval(timer); };
   }, [paused, customRate]);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!pool) return;
+    void Promise.all([
+      fetch(`${API_URL}/pool-config?pool=${encodeURIComponent(pool)}`, { cache: 'no-store' }),
+      fetch(`${API_URL}/requests?pool=${encodeURIComponent(pool)}`, { cache: 'no-store' }),
+    ]).then(async ([cfgRes, reqRes]) => {
+      if (cancelled) return;
+      if (cfgRes.ok) setPoolConfig(await cfgRes.json() as PoolConfig);
+      if (reqRes.ok) setAllRequests(await reqRes.json() as RequestRow[]);
+    }).catch(() => { if (!cancelled) { setPoolConfig(null); setAllRequests([]); } });
+    return () => { cancelled = true; };
+  }, [pool]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(`${API_URL}/kyc`, { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok || cancelled) return [];
+        return await response.json() as KycRow[];
+      })
+      .then(async (rows) => {
+        if (cancelled || !pool) return;
+        setKycRows(rows);
+        const entries = await Promise.all(rows.map(async (row) => {
+          const res = await fetch(`${API_URL}/whitelist?pool=${encodeURIComponent(pool)}&wallet=${encodeURIComponent(row.wallet)}`, { cache: 'no-store' });
+          const body = res.ok ? await res.json() as { allowed?: boolean } : {};
+          return [row.wallet, Boolean(body.allowed)] as const;
+        }));
+        if (!cancelled) setWhitelistMap(Object.fromEntries(entries));
+      })
+      .catch(() => { if (!cancelled) { setKycRows([]); setWhitelistMap({}); } });
+    return () => { cancelled = true; };
+  }, [pool]);
+
   const wrongWallet = Boolean(wallet.address && ops && wallet.address !== ops);
   const selected = invoices.find((i) => String(i.id) === selectedId);
-
-  // App-level gate: the ops console only renders for the configured ops wallet.
-  if (wrongWallet) {
-    return (
-      <div className="rounded-xl border bg-muted/40 p-6">
-        <p className="text-sm font-medium">This console is for the ops wallet.</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Connected: {wallet.address?.slice(0, 8)}… · Required: {ops.slice(0, 8)}…
-          Use Switch account in the top bar to continue.
-        </p>
-      </div>
-    );
-  }
 
   async function run(contract: string, method: string, args: TxArg[], label: string) {
     setResultHash('');
@@ -123,6 +160,29 @@ export function AdminConsole({
   const visible = showAll ? invoices : review;
   const poolByAddress = new Map(pools.map((p) => [p.address, p]));
   const nextVerify = review.find((i) => i.status === 'Registered');
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const dueDays = (invoice: Invoice) => Math.floor((Number(invoice.due_date ?? 0) - nowSeconds) / 86_400);
+  const dueLabel = (invoice: Invoice) => {
+    const days = dueDays(invoice);
+    return days < 0 ? `${Math.abs(days)} days past` : `in ${days} days`;
+  };
+  const passedAgo = (timestamp: string) => {
+    const days = Math.floor((Date.now() - Number(timestamp)) / 86_400_000);
+    return days <= 0 ? 'today' : days === 1 ? '1 day ago' : `${days} days ago`;
+  };
+  const paymentInvoice = invoices.find((i) => String(i.id) === payInvoiceId) ?? selected;
+  const face = paymentInvoice ? Number(paymentInvoice.face_value) / 10_000_000 : 0;
+  const advanceRate = poolConfig?.advance_rate_bps ? Number(poolConfig.advance_rate_bps) / 10_000 : 0.85;
+  const discountRate = poolConfig?.discount_rate_bps ? Number(poolConfig.discount_rate_bps) / 10_000 : 0.12;
+  const received = Number(nairaReceived) / Number(rate || 1) || 0;
+  const advance = face * advanceRate;
+  const incomeCap = advance * discountRate * 30 / 365;
+  const principalPaid = Math.min(received, advance);
+  const incomePaid = Math.min(Math.max(0, received - principalPaid), incomeCap);
+  const servicingPaid = Math.min(Math.max(0, received - principalPaid - incomePaid), face * 0.01);
+  const protocolPaid = Math.min(Math.max(0, received - principalPaid - incomePaid - servicingPaid), face * 0.005);
+  const holdbackPaid = Math.max(0, received - principalPaid - incomePaid - servicingPaid - protocolPaid);
+  const usdtAmount = toUnits((received).toFixed(7));
 
   return (
     <div style={{ display: 'grid', gap: 24 }}>
@@ -262,74 +322,215 @@ export function AdminConsole({
         </div>
       </Card>
 
-      <Card title="Whitelist wallets">
+      <section className="border-t pt-8">
+        <h2 className="text-[24px] font-bold tracking-tight">Collections and defaults</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          The shipper pays the bank account in naira. Convert it to USDT and post it. The waterfall pays the pool first.
+        </p>
+        <div className="mt-4">
+          <Card>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-[11px] tracking-wider text-muted-foreground uppercase">
+                    <th className="px-3 py-2 text-left font-medium">Invoice</th>
+                    <th className="px-3 py-2 text-left font-medium">Status</th>
+                    <th className="px-3 py-2 text-left font-medium">Due</th>
+                    <th className="px-3 py-2 text-right font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoices.filter((i) => i.status === 'Funded' || i.status === 'Late').map((i) => (
+                    <tr key={i.id} className="border-t">
+                      <td className="px-3 py-2">
+                        <span className="font-medium">{i.invoice_number}</span>
+                        <span className="block text-[11px] text-muted-foreground tabular-nums">
+                          ₦{Math.round(Number(i.face_value_local) / 10_000_000).toLocaleString()}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2"><StatusBadge status={i.status} /></td>
+                      <td className="px-3 py-2 text-muted-foreground">{dueLabel(i)}</td>
+                      <td className="px-3 py-2 text-right">
+                        {i.status === 'Funded' && dueDays(i) <= -30 && (
+                          <Button disabled={wrongWallet} onClick={() => void run(i.pool, 'mark_late', [{ type: 'u64', value: i.id }], `flag invoice ${i.id} late`)}>Mark late</Button>
+                        )}
+                        {i.status === 'Late' && dueDays(i) <= -90 && (
+                          <Button variant="danger" disabled={wrongWallet} onClick={() => void run(i.pool, 'mark_default', [{ type: 'u64', value: i.id }], `flag invoice ${i.id} defaulted`)}>Mark default</Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {!invoices.some((i) => i.status === 'Funded' || i.status === 'Late') && (
+                    <tr><td colSpan={4} className="px-3 py-4"><EmptyState title="Nothing to collect" hint="Funded and late invoices appear here." /></td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      </section>
+
+      <section className="border-t pt-8">
+        <h2 className="text-[24px] font-bold tracking-tight">Whitelist wallets that passed KYC</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Only whitelisted wallets can hold pool shares. Pick several and whitelist them in one batch.
+        </p>
+        <div className="mt-4">
+          <Card>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-[11px] tracking-wider text-muted-foreground uppercase">
+                    <th className="w-10 px-3 py-2" />
+                    <th className="px-3 py-2 text-left font-medium">Wallet</th>
+                    <th className="px-3 py-2 text-left font-medium">KYC passed</th>
+                    <th className="px-3 py-2 text-left font-medium">Onchain</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kycRows.map((row) => (
+                    <tr key={row.wallet} className="border-t">
+                      <td className="px-3 py-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${row.wallet.slice(0, 8)}`}
+                          checked={selectedWallets.includes(row.wallet)}
+                          onChange={(e) => setSelectedWallets((prev) => e.target.checked
+                            ? [...prev, row.wallet] : prev.filter((w) => w !== row.wallet))}
+                        />
+                      </td>
+                      <td className="px-3 py-2 font-medium tabular-nums">{row.wallet.slice(0, 8)}…{row.wallet.slice(-4)}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{passedAgo(row.updated_at)}</td>
+                      <td className="px-3 py-2">{whitelistMap[row.wallet] ? 'Whitelisted' : 'Not whitelisted'}</td>
+                    </tr>
+                  ))}
+                  {!kycRows.length && (
+                    <tr><td colSpan={4} className="px-3 py-4"><EmptyState title="No KYC-passed wallets" hint="Wallets appear here after identity approval." /></td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                disabled={wrongWallet || !selectedWallets.length}
+                onClick={() => void run(pool, 'whitelist', [{ type: 'address[]', value: selectedWallets.join(',') }], 'whitelist wallets')}
+              >Whitelist selected</Button>
+              <Button
+                variant="danger"
+                disabled={wrongWallet || !selectedWallets.length}
+                onClick={() => void run(pool, 'unwhitelist', [{ type: 'address[]', value: selectedWallets.join(',') }], 'remove wallets')}
+              >Remove selected</Button>
+            </div>
+          </Card>
+        </div>
+      </section>
+
+      <section className="border-t pt-8">
+        <h2 className="text-[24px] font-bold tracking-tight">Close the epoch</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Closing runs six steps in a fixed order, so income and losses reach both tranches before anyone deposits or withdraws.
+        </p>
+        <div className="mt-4 grid gap-5 lg:grid-cols-2">
+          <Card>
+            <ol className="space-y-3 text-sm">
+              {[
+                'Accrue discount income on performing invoices',
+                'Apply write-downs from defaults this epoch',
+                'Accrue senior yield and recompute tranche values',
+                'Price both share tokens',
+                'Settle deposit requests at the new price',
+                'Settle withdrawal requests from free cash, oldest first',
+              ].map((step, i) => (
+                <li key={step} className="flex gap-3 border-b pb-3 last:border-0 last:pb-0">
+                  <span className="text-xs font-semibold text-muted-foreground tabular-nums">0{i + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            <Button className="mt-5" variant="primary" disabled={wrongWallet} onClick={() => void run(pool, 'close_epoch', [], 'close epoch')}>Close epoch</Button>
+          </Card>
+          <Card>
+            <h3 className="text-sm font-semibold">Requests waiting</h3>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-[11px] tracking-wider text-muted-foreground uppercase">
+                    <th className="px-3 py-2 text-left font-medium">Type</th>
+                    <th className="px-3 py-2 text-right font-medium">Amount (USDT)</th>
+                    <th className="px-3 py-2 text-right font-medium">Queued</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allRequests.map((r) => (
+                    <tr key={r.id} className="border-t">
+                      <td className="px-3 py-2">{r.kind === 'deposit' ? 'Deposit' : 'Withdraw'}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{Math.round(Number(r.amount) / 10_000_000).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right text-muted-foreground tabular-nums">Ledger {r.day}</td>
+                    </tr>
+                  ))}
+                  {!allRequests.length && (
+                    <tr><td colSpan={3} className="px-3 py-4"><EmptyState title="No requests waiting" hint="Deposits and withdrawals appear here until epoch close." /></td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              Withdrawals settle from free cash, oldest first. Unfilled requests roll to the next epoch.
+            </p>
+          </Card>
+        </div>
+      </section>
+
+      <Card title="Post a payment">
         <div className="ui-form">
-        <Label htmlFor="wallets">Wallet addresses</Label>
-        <Input
-          id="wallets"
-          value={wallets}
-          onChange={(e) => setWallets(e.target.value)}
-          aria-describedby="wallets-help"
-        />
-        <p id="wallets-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '6px 0 12px' }}>
-          Separate addresses with commas. Only KYC-passed wallets should be added.
-        </p>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button onClick={() => void run(pool, 'whitelist', [{ type: 'address[]', value: wallets }], 'whitelist wallets')}>Whitelist wallets</Button>
-          <Button variant="danger" onClick={() => void run(pool, 'unwhitelist', [{ type: 'address[]', value: wallets }], 'remove wallets')}>Remove from whitelist</Button>
-        </div>
-        </div>
-      </Card>
-
-      <Card title="Close epoch">
-        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
-          Settle pending deposits and withdrawals and price both tranche shares for the selected pool.
-        </p>
-        <Button onClick={() => void run(pool, 'close_epoch', [], 'close epoch')}>Close epoch</Button>
-      </Card>
-
-      <Card title="Risk and repayments">
-        {selected ? (
-          <>
-            <p style={{ fontSize: 13, margin: '0 0 12px' }}>
-              Invoice <strong>{selected.invoice_number}</strong> (ID {selected.id}) in{' '}
-              {poolByAddress.get(selected.pool)?.label ?? selected.pool.slice(0, 8)} — {selected.status}.
-            </p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              <Button disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_late', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} late`)}>Mark late</Button>
-              <Button variant="danger" disabled={wrongWallet} onClick={() => void run(selected.pool, 'mark_default', [{ type: 'u64', value: selected.id }], `flag invoice ${selected.id} defaulted`)}>Mark default</Button>
+          <Label>Invoice</Label>
+          <Select value={payInvoiceId} onValueChange={(v) => { if (v) setPayInvoiceId(v); }}>
+            <SelectTrigger aria-label="Invoice to post payment for" className="w-full max-w-[420px]">
+              <SelectValue>
+                {paymentInvoice ? `${paymentInvoice.invoice_number} — ${paymentInvoice.status}` : 'Choose an invoice'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {invoices.filter((i) => i.status === 'Funded' || i.status === 'Late').map((i) => (
+                <SelectItem key={i.id} value={String(i.id)}>{i.invoice_number} — {i.status}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="naira-received">Naira received</Label>
+              <Input id="naira-received" value={nairaReceived} onChange={(e) => setNairaReceived(e.target.value)} inputMode="decimal" placeholder="12800000" />
             </div>
-            <div className="ui-form">
-            <Label htmlFor="repayment">USDT received from shipper</Label>
-            <Input
-              id="repayment"
-              value={repayment}
-              onChange={(e) => setRepayment(e.target.value)}
-              aria-describedby="repayment-help"
-              placeholder="1000.50"
-            />
-            <p id="repayment-help" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
-              Enter USDT as a human amount. The app converts it to the 7-decimal unit the contract expects.
-            </p>
-            <Button
-              disabled={wrongWallet || toUnits(repayment) === null}
-              onClick={() => {
-                const amount = toUnits(repayment);
-                if (amount === null) return;
-                void run(selected.pool, 'post_repayment', [
-                  { type: 'u64', value: selected.id },
-                  { type: 'i128', value: amount },
-                  { type: 'string', value: 'ops-posted' },
-                ], `post repayment for invoice ${selected.id}`);
-              }}
-            >Post repayment</Button>
+            <div>
+              <Label htmlFor="payment-rate">Rate at conversion (₦ per USDT)</Label>
+              <Input id="payment-rate" value={rate} onChange={(e) => { setRate(e.target.value); setCustomRate(true); }} inputMode="decimal" />
             </div>
-          </>
-        ) : (
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>
-            Select an invoice from the table above to flag it late/default or post a repayment.
-          </p>
-        )}
+          </div>
+          {paymentInvoice && received > 0 && (
+            <div className="rounded-lg border bg-muted/30 p-4 text-xs">
+              <p className="font-medium">Posts {received.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDT against a face value of {face.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDT.</p>
+              <ul className="mt-2 space-y-1 text-muted-foreground">
+                <li>Pool principal: {principalPaid.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDT</li>
+                <li>Pool income: {incomePaid.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDT</li>
+                <li>Servicing fee: {servicingPaid.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDT</li>
+                <li>Protocol fee: {protocolPaid.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDT</li>
+                <li>Holdback to seller: {holdbackPaid.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDT</li>
+              </ul>
+            </div>
+          )}
+          <Button
+            variant="primary"
+            disabled={wrongWallet || !paymentInvoice || !usdtAmount || Number(usdtAmount) <= 0}
+            onClick={() => {
+              if (!paymentInvoice || !usdtAmount || Number(usdtAmount) <= 0) return;
+              void run(paymentInvoice.pool, 'post_repayment', [
+                { type: 'u64', value: paymentInvoice.id },
+                { type: 'i128', value: usdtAmount },
+                { type: 'string', value: 'ops-posted' },
+              ], `post repayment for invoice ${paymentInvoice.invoice_number}`);
+            }}
+          >Post to the pool</Button>
+        </div>
       </Card>
 
       <Card title="Admin multisig (two signatures)">

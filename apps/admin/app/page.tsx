@@ -16,6 +16,7 @@ type Invoice = {
   face_value: string;
   face_value_local: string;
   doc_hash: string;
+  due_date: string;
 };
 
 async function load() {

@@ -360,6 +360,19 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         return;
       }
 
+      // List KYC-passed wallets for the ops whitelist queue. Test rows with
+      // placeholder addresses are filtered out.
+      if (req.method === 'GET' && path === '/kyc') {
+        const { rows } = await db.query(
+          `SELECT wallet, status, updated_at::text
+             FROM kyc_records
+            WHERE status = 'passed' AND wallet ~ '^G[A-Z2-7]{55}$'
+            ORDER BY updated_at DESC`,
+        );
+        json(res, 200, rows);
+        return;
+      }
+
       if (req.method === 'GET' && path.startsWith('/kyc/')) {
         const wallet = decodeURIComponent(path.slice('/kyc/'.length));
         const { rows } = await db.query('SELECT * FROM kyc_records WHERE wallet = $1', [wallet]);
@@ -397,12 +410,18 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       if (req.method === 'GET' && path === '/requests') {
         const pool = String(url.searchParams.get('pool') ?? '');
         const wallet = String(url.searchParams.get('wallet') ?? '');
-        if (!pool || !wallet) { json(res, 400, { error: 'pool and wallet are required' }); return; }
-        const { rows } = await db.query(
-          `SELECT id::text, tranche, kind, amount::text AS amount, filled::text AS filled, status, day
-           FROM requests WHERE pool = $1 AND wallet = $2 ORDER BY id DESC LIMIT 50`,
-          [pool, wallet],
-        );
+        if (!pool) { json(res, 400, { error: 'pool is required' }); return; }
+        const { rows } = wallet
+          ? await db.query(
+            `SELECT id::text, tranche, kind, amount::text AS amount, filled::text AS filled, status, day
+               FROM requests WHERE pool = $1 AND wallet = $2 ORDER BY id DESC LIMIT 50`,
+            [pool, wallet],
+          )
+          : await db.query(
+            `SELECT id::text, tranche, kind, amount::text AS amount, filled::text AS filled, status, day
+               FROM requests WHERE pool = $1 ORDER BY id DESC LIMIT 50`,
+            [pool],
+          );
         json(res, 200, rows);
         return;
       }
