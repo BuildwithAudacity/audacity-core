@@ -3,9 +3,23 @@
 import type { JsonEvent } from '@audacity/shared/src/phase2/events.ts';
 import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
 
+/** PostgreSQL text/jsonb cannot contain NUL characters. Soroban events can. */
+function clean(value: string): string {
+  return value.replace(/\u0000/g, '');
+}
+
 function str(value: unknown): string {
   if (value === null || value === undefined) return '';
-  return String(value);
+  return clean(String(value));
+}
+
+function jsonSafe(value: unknown): unknown {
+  if (typeof value === 'string') return clean(value);
+  if (Array.isArray(value)) return value.map(jsonSafe);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, jsonSafe(v)]));
+  }
+  return value;
 }
 
 function num(value: unknown): string {
@@ -26,7 +40,10 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
      VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (ledger, tx_hash, contract, name) DO NOTHING
      RETURNING ledger`,
-    [ev.ledger, ev.txHash, ev.contract, ev.name, JSON.stringify({ topics: ev.topics, value: ev.value })],
+    [
+      ev.ledger, clean(ev.txHash), clean(ev.contract), clean(ev.name),
+      JSON.stringify({ topics: jsonSafe(ev.topics), value: jsonSafe(ev.value) }),
+    ],
   );
   // Incremental updates (repaid, positions, filled) must not be applied twice
   // when a ledger is replayed or the indexer restarts.
