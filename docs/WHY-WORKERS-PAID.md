@@ -73,16 +73,42 @@ A blink takes about 100–400ms. Free gives us **one tenth of a blink**. The job
 4. **Other hosted indexers do not remove the work.** They would still need us to decode our
    contract events into invoices, epochs and positions. That translating is the 2 seconds.
 
-## What to check after the upgrade
+## What we did after the upgrade (and what to check)
 
-No redeploy is needed. The existing Cron keeps running under the new plan. Watch:
+We **did redeploy** the indexer once after the plan change, with an explicit CPU budget in
+`services/indexer/cloudflare.config.ts`:
+
+```ts
+limits: { cpuMs: 300000 } // cf/config uses camelCase, not cpu_ms
+```
+
+That removes any doubt about the Worker inheriting the old 10 ms budget. Verify with:
+
+```sh
+cf workers versions get latest --worker audacity-indexer
+```
+
+You should see `"limits": { "cpu_ms": 300000 }`.
+
+We also **disabled Hyperdrive query caching** on `audacity-neon`. Hyperdrive caches SELECT
+results and does not invalidate them when the indexer writes, so `/health` briefly reported
+an old cursor even while the database was moving. Financial reads must be fresh:
+
+```sh
+cf hyperdrive edit 3ab6ddc108d74b72988d22fbb7ace9d4 --caching-disabled true
+```
+
+Watch the backlog drain:
 
 ```sh
 curl https://audacity-api.trucki.workers.dev/health
 ```
 
-You want `lag` under 5. If it stays high, check the indexer invocation logs again for
-`exceededCpu`; if the outcome is gone, the catch-up is simply still draining the backlog.
+Lag fell from ~1,100 to ~800 after the redeploy and keeps dropping. You want `lag` under 5
+before the demo. If it stops falling, check the indexer invocation logs for `exceededCpu`.
+Note that each Stellar ledger holds ~100 events, so catching up a large backlog takes a few
+tens of minutes even with the bigger CPU budget — it is network and database work, not just
+CPU.
 
 ## Official reference
 

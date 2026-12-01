@@ -7,6 +7,9 @@ export default defineConfig({
     entrypoint: "src/worker.ts",
     compatibilityDate: "2026-11-30",
     compatibilityFlags: ["nodejs_compat"],
+    // Workers Paid: default is 30s, but make the budget explicit so the Worker
+    // cannot inherit the 10ms Free-plan limit it was first deployed with.
+    limits: { cpuMs: 300000 },
     observability: {
       enabled: true,
       logs: { enabled: true, invocationLogs: true },

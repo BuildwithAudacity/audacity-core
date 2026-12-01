@@ -67,6 +67,11 @@ The API, indexer and keeper are deployed as Workers + Cron. The API reuses the N
 
 Deploy them from their service directories with `cf deploy` (set the env from `infra/env/deploy.env`). The API needs `--secrets-file` for the four Persona/KYC secrets; see `infra/env/deploy.example.env`. Workers Paid is required: the indexer uses roughly 2 seconds of CPU per run, above the Free Cron limit of 10 ms. The plain-language reason is in [WHY-WORKERS-PAID.md](./WHY-WORKERS-PAID.md).
 
+Two settings matter after the plan upgrade:
+
+- `services/indexer/cloudflare.config.ts` sets `limits: { cpuMs: 300000 }` (the `cf/config` key is `cpuMs`, not `cpu_ms`). The Worker was redeployed after the upgrade so it picked up the new budget. Verify with `cf workers versions get latest --worker audacity-indexer`.
+- Hyperdrive query caching is **disabled** on `audacity-neon`: `cf hyperdrive edit <id> --caching-disabled true`. Hyperdrive caches SELECT results and does not invalidate them when the indexer writes, which made `/health` report a stale cursor. Financial reads must be fresh.
+
 ## Verification
 
 After each deployment:
