@@ -71,6 +71,7 @@ Two settings matter after the plan upgrade:
 
 - `services/indexer/cloudflare.config.ts` sets `limits: { cpuMs: 300000 }` (the `cf/config` key is `cpuMs`, not `cpu_ms`). The Worker was redeployed after the upgrade so it picked up the new budget. Verify with `cf workers versions get latest --worker audacity-indexer`.
 - Hyperdrive query caching is **disabled** on `audacity-neon`: `cf hyperdrive edit <id> --caching-disabled true`. Hyperdrive caches SELECT results and does not invalidate them when the indexer writes, which made `/health` report a stale cursor. Financial reads must be fresh.
+- Apply `infra/db/006_indexer_cursor_monotonic.sql`. Cron runs can overlap (a run may take several minutes while the schedule is one minute), and an older run finishing late could move `indexer_state.consumed_ledger` backwards. `setConsumedLedger()` uses `GREATEST()` and the trigger is the second line of defence so even an older Worker version cannot rewind the cursor. `resetConsumedLedger()` disables the trigger only for an intentional full rebuild.
 
 ## Verification
 

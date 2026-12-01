@@ -48,7 +48,26 @@ export async function consumedLedger(db: Queryable): Promise<number> {
 }
 
 export async function setConsumedLedger(db: Queryable, ledger: number): Promise<void> {
-  await db.query('UPDATE indexer_state SET consumed_ledger = $1, updated_at = $2 WHERE id = 1', [ledger, Date.now()]);
+  // Cron runs can overlap: each run reads its starting cursor before another
+  // run finishes. Never let a slower, older run move the cursor backwards.
+  await db.query(
+    `UPDATE indexer_state
+        SET consumed_ledger = GREATEST(consumed_ledger, $1),
+            updated_at = CASE WHEN $1 > consumed_ledger THEN $2 ELSE updated_at END
+      WHERE id = 1`,
+    [ledger, Date.now()],
+  );
+}
+
+/** Explicit rewind, used only by a full rebuild after projections are cleared. */
+export async function resetConsumedLedger(db: Queryable, ledger: number): Promise<void> {
+  // The monotonic guard trigger must not block an intentional full rebuild.
+  await db.query('ALTER TABLE indexer_state DISABLE TRIGGER indexer_cursor_monotonic');
+  try {
+    await db.query('UPDATE indexer_state SET consumed_ledger = $1, updated_at = $2 WHERE id = 1', [ledger, Date.now()]);
+  } finally {
+    await db.query('ALTER TABLE indexer_state ENABLE TRIGGER indexer_cursor_monotonic');
+  }
 }
 
 type PageParams = { startLedger?: number; cursor?: string; limit?: number };
@@ -194,6 +213,7 @@ export async function ingestRange(
 
 export async function rebuild(db: Queryable, rpcUrl: string): Promise<void> {
   await clearProjections(db);
+  await resetConsumedLedger(db, 0);
   let cursor: string | undefined;
   let pages = 0;
   const startLedger = Number(process.env.INDEXER_START_LEDGER ?? 1);

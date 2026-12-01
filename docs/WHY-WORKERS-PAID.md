@@ -110,6 +110,13 @@ Note that each Stellar ledger holds ~100 events, so catching up a large backlog 
 tens of minutes even with the bigger CPU budget — it is network and database work, not just
 CPU.
 
+One more fix was needed. A Cron run can take several minutes while the schedule is one
+minute, so runs overlap. An older run finishing late could write an **older** cursor over a
+newer one, making the lag bounce instead of drain. We made cursor writes monotonic in
+`setConsumedLedger()` (`GREATEST`) and added a database trigger
+(`infra/db/006_indexer_cursor_monotonic.sql`) so even an old Worker version cannot rewind it.
+After that, the cursor moved steadily forward and lag dropped from ~900 to ~570.
+
 ## Official reference
 
 Cloudflare Workers limits: <https://developers.cloudflare.com/workers/platform/limits/>
