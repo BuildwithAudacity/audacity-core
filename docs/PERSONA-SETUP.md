@@ -33,6 +33,12 @@ webhook takes precedence.
 1. In the Sandbox dashboard, add the **KYC** solution/template if it is not already there.
 2. Go to **Inquiries → Templates** and open the KYC template.
 3. Copy its **ID** — it starts with `itmpl_…`.
+4. **Publish and deploy a version to Sandbox.** Publishing alone is not enough. If the template
+   has only a draft, click **Publish**. Then open the template's **···** menu →
+   **Deployment Manager**, select a published version, select the **Sandbox** environment and
+   click **Deploy**. (You can also choose Sandbox in the *Deploy this version (optional)*
+   field when publishing, to do both in one step.) Without this, `/kyc/start` fails with
+   "Inquiry template is not deployed to this environment".
 
 Our API calls `POST https://api.withpersona.com/api/v1/inquiries` with:
 
@@ -128,7 +134,8 @@ node --env-file="$ENV_FILE" -e \
 | Symptom | Cause / fix |
 | --- | --- |
 | `/kyc/start` returns `503 KYC provider is not configured` | `PERSONA_API_KEY` or `PERSONA_TEMPLATE_ID` missing from the Worker; redeploy with the secrets file. |
-| `/kyc/start` returns `502` with a Persona error | Wrong key, wrong template ID, or template not published in Sandbox. Test the same call in Persona's API reference "Try it". |
+| `/kyc/start` returns `502` with `Inquiry template is not deployed to this environment` | Template is published but no version is deployed to Sandbox. Use the template's **Deployment Manager** and deploy a version to Sandbox. No API redeploy is needed. |
+| `/kyc/start` returns `502` with another Persona error | Wrong key, wrong template ID, or template not published. Test the same call in Persona's API reference "Try it". |
 | Webhook returns `401 invalid Persona signature` | Wrong `PERSONA_WEBHOOK_SECRET`, or the endpoint URL is not the one whose secret you copied. |
 | Inquiry completed but our KYC status stays `pending` | Webhook not enabled for `inquiry.completed`/`inquiry.approved`, or the inquiry lacked a `reference-id` equal to the wallet address. |
 | Status is `failed` | The sandbox "Pass verifications" toggle was off, or you enabled `inquiry.declined`/`inquiry.failed`. |
