@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audacity homepage, how it works</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#EEF2FD;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#0C0D0F}
+a{color:#0C0D0F}a:hover{color:#0C0D0F}
+h2,h3,p,ol{margin:0}
+.data{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+ol.steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:22px}
+.step{display:flex;gap:16px;align-items:flex-start;animation-duration:16s;animation-iteration-count:infinite;animation-timing-function:linear}
+.step h3{font-size:18px;font-weight:500;letter-spacing:-.01em;margin-bottom:4px}
+.step p{font-family:Inter,system-ui,sans-serif;font-size:14.5px;line-height:1.55;color:#4B5563;max-width:380px}
+.n{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(12,13,15,.2);display:inline-flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;color:#374151;animation-duration:16s;animation-iteration-count:infinite;animation-timing-function:linear}
+@keyframes on1{0%,62.0%{opacity:1}62.5%,99.4%{opacity:.38}100%{opacity:1}}
+@keyframes n1{0%,62.0%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}62.5%,99.4%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}100%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}}
+@keyframes on2{0%,62.0%{opacity:.38}62.5%,71.5%{opacity:1}72%,100%{opacity:.38}}
+@keyframes n2{0%,62.0%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}62.5%,71.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}72%,100%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}}
+@keyframes on3{0%,71.5%{opacity:.38}72%,80.5%{opacity:1}81%,100%{opacity:.38}}
+@keyframes n3{0%,71.5%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}72%,80.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}81%,100%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}}
+@keyframes on4{0%,80.5%{opacity:.38}81%,96.5%{opacity:1}97%,100%{opacity:.38}}
+@keyframes n4{0%,80.5%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}81%,96.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}97%,100%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}}
+.s1{animation-name:on1}.s2{animation-name:on2}.s3{animation-name:on3}.s4{animation-name:on4}
+.n1{animation-name:n1}.n2{animation-name:n2}.n3{animation-name:n3}.n4{animation-name:n4}
+@media (prefers-reduced-motion: reduce){.step,.n{animation:none}}
+.pill-dark{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 6px 0 20px;border-radius:999px;background:#0C0D0F;color:#FFFFFF;font-size:14px;font-weight:500;text-decoration:none;align-self:flex-start}
+.pill-dark:hover{background:#1F2937;color:#FFFFFF}
+.pill-dark .dot{width:34px;height:34px;border-radius:50%;background:#FFFFFF;color:#0C0D0F;display:inline-flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<section style="position: relative; width: 100%; background: #EEF2FD; padding: 120px 0 100px; overflow: hidden;" aria-labelledby="how-title">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 48px 64px; align-items: center;">
+<div style="display: flex; flex-direction: column; gap: 32px;">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<span style="align-self: flex-start; border: 1px solid rgba(12,13,15,.16); border-radius: 999px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #374151;">How it works</span>
+<h2 id="how-title" style="font-size: clamp(36px, 4.6vw, 64px); line-height: 1.06; letter-spacing: -.03em; font-weight: 300;">From highway to payout.</h2>
+<p style="font-size: 17px; line-height: 1.65; color: #4B5563; max-width: 460px;">Every pool earns the same way: real goods delivered for real shippers, with each step recorded as it happens.</p>
+</div>
+<ol class="steps"><li class="step s1"><span class="n n1">1</span><div><h3>The truck delivers</h3><p>A vetted operator moves the goods, and every trip is tracked.</p></div></li><li class="step s2"><span class="n n2">2</span><div><h3>The shipper confirms</h3><p>Proof of delivery is signed and the invoice is confirmed.</p></div></li><li class="step s3"><span class="n n3">3</span><div><h3>The shipper pays</h3><p>Payment lands in an account the pool controls, not the operator.</p></div></li><li class="step s4"><span class="n n4">4</span><div><h3>You get paid, onchain</h3><p>Your share is paid out and recorded where anyone can check it.</p></div></li></ol>
+<a class="pill-dark" href="#">Read how pools work <span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span></a>
+</div>
+<div style="position: relative; width: 100%; max-width: 800px; justify-self: end; aspect-ratio: 800 / 760;">
+<img src="./assets/682fa01637190599309b4beb0ea0b822.png" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block;">
+<svg viewBox="0 0 800 760" width="100%" height="100%" role="img" aria-label="Illustrative trip on a globe: a truck travels from Lagos to Kano while a ledger records departure, delivery, invoice confirmation and payout" style="position: absolute; inset: 0; overflow: visible;">
+<defs><filter id="hglow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4"></feGaussianBlur></filter></defs>
+<path d="M344 404.4 C347 400, 349 398, 350.9 395.7 C354 391, 356 388, 358.2 384.5 C359.5 382, 360.5 380, 361.7 378.3 C372 372, 384 369, 393 364.7 C399 361, 404 355, 407.1 350.8" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-dasharray="2 3" opacity=".9"></path>
+<path d="M344 404.4 C347 400, 349 398, 350.9 395.7 C354 391, 356 388, 358.2 384.5 C359.5 382, 360.5 380, 361.7 378.3 C372 372, 384 369, 393 364.7 C399 361, 404 355, 407.1 350.8" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" dur="16s" repeatCount="indefinite" values="1;0;0;1" keyTimes="0;0.625;0.97;1"></animate></path>
+<g class="data" font-size="13" font-weight="600" fill="#FFFFFF">
+<circle cx="344" cy="404.4" r="3.5" fill="#FFFFFF"></circle><text x="334" y="424" text-anchor="end">Lagos</text>
+<circle cx="407.1" cy="350.8" r="4" fill="#FFFFFF"></circle><text x="398" y="340" text-anchor="end">Kano</text>
+</g>
+<circle cx="407.1" cy="350.8" r="4" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity="0"><animate attributeName="r" dur="16s" repeatCount="indefinite" values="4;4;30;30" keyTimes="0;0.625;0.74;1"></animate><animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;.95;0;0" keyTimes="0;0.624;0.626;0.74;1"></animate></circle>
+<g><animateMotion dur="16s" repeatCount="indefinite" path="M344 404.4 C347 400, 349 398, 350.9 395.7 C354 391, 356 388, 358.2 384.5 C359.5 382, 360.5 380, 361.7 378.3 C372 372, 384 369, 393 364.7 C399 361, 404 355, 407.1 350.8" keyPoints="0;1;1" keyTimes="0;0.625;1" calcMode="linear"></animateMotion>
+<animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.95;0.985;1"></animate>
+<circle r="10" fill="#FFFFFF" opacity=".8" filter="url(#hglow)"></circle><circle r="4" fill="#FFFFFF"></circle><circle r="2" fill="#0C52FF"></circle>
+<g fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"><path d="M-12 -6 V-12 H-6"></path><path d="M6 -12 H12 V-6"></path><path d="M12 6 V12 H6"></path><path d="M-6 12 H-12 V6"></path></g>
+</g>
+<path d="M412 345 L440 318" stroke="#FFFFFF" stroke-width="1" opacity=".8"></path>
+<g class="data" transform="translate(440 246)">
+<rect width="230" height="76" rx="14" fill="rgba(255,255,255,.92)" stroke="rgba(12,13,15,.08)"></rect>
+<text x="14" y="24" font-size="12" fill="#6B7280">Truck 014 · Lagos → Kano</text>
+<g font-size="15" font-weight="600" fill="#0C0D0F"><text x="14" y="44" opacity="1"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;0.081"></animate>6.524° N, 3.379° E</text><text x="14" y="44" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.081;0.179"></animate>7.378° N, 3.947° E</text><text x="14" y="44" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.179;0.231"></animate>8.497° N, 4.542° E</text><text x="14" y="44" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.231;0.48"></animate>9.132° N, 4.823° E</text><text x="14" y="44" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.48;0.625"></animate>10.511° N, 7.417° E</text><text x="14" y="44" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1" keyTimes="0;0.625"></animate>12.002° N, 8.592° E</text></g>
+<g font-size="12.5" font-weight="500"><text x="14" y="63" fill="#4B5563" opacity="1"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;0.625"></animate>In transit · 30t cement</text><text x="14" y="63" fill="#0C52FF" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.625;0.72"></animate>Delivered · proof signed</text><text x="14" y="63" fill="#0C52FF" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.72;0.81"></animate>Invoice confirmed · ₦10.4M</text><text x="14" y="63" fill="#0C52FF" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1" keyTimes="0;0.81"></animate>Payout recorded onchain</text></g>
+</g>
+<g class="data" transform="translate(452 470)" font-size="13">
+<rect width="330" height="216" rx="18" fill="rgba(255,255,255,.92)" stroke="rgba(12,13,15,.08)"></rect>
+<circle cx="22" cy="30" r="3.5" fill="#0C52FF"><animate attributeName="opacity" dur="1.6s" repeatCount="indefinite" values="1;.25;1"></animate></circle>
+<text x="34" y="35" font-size="14" font-weight="600" fill="#0C0D0F">Ledger</text>
+<text x="310" y="35" font-size="12" fill="#6B7280" text-anchor="end">Recorded onchain</text>
+<line x1="20" y1="50" x2="310" y2="50" stroke="rgba(12,13,15,.08)"></line>
+<g opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.02;0.045;0.95;0.98;1"></animate><text x="20" y="78" fill="#6B7280">06:12</text><text x="92" y="78" fill="#374151">Departed Lagos · 30t cement</text></g><g opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.48;0.505;0.95;0.98;1"></animate><text x="20" y="104" fill="#6B7280">17:05</text><text x="92" y="104" fill="#374151">Passed Kaduna · on time</text></g><g opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.625;0.650;0.95;0.98;1"></animate><text x="20" y="130" fill="#6B7280">19:48</text><text x="92" y="130" fill="#0C0D0F">Delivered in Kano · signed</text></g><g opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.72;0.745;0.95;0.98;1"></animate><text x="20" y="156" fill="#6B7280">+1 day</text><text x="92" y="156" fill="#0C0D0F">Invoice confirmed · ₦10.4M</text></g><g opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.81;0.835;0.95;0.98;1"></animate><text x="20" y="182" fill="#6B7280">+30 days</text><text x="92" y="182" fill="#0C52FF">Payout recorded · 0x7a3…f21</text></g>
+</g>
+</svg>
+</div>
+</div>
+<p class="data" style="text-align: center; margin-top: 40px; font-size: 12.5px; color: #6B7280;">Illustrative trip. Live data once pools are funded.</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audacity homepage</title>
+<script src="/site/_runtime/react.js"></script>
+<script src="/site/_runtime/react-dom.js"></script>
+<script src="/site/_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#0C0D0F;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#FFFFFF}
+a{color:#E5E7EB}a:hover{color:#FFFFFF}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+.data{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.navlink{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:400;color:rgba(255,255,255,.86);text-decoration:none}
+.navlink:hover{color:#FFFFFF}
+.pill{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0 6px 0 18px;border-radius:999px;background:#FFFFFF;color:#0C0D0F;font-size:14px;font-weight:500;text-decoration:none;font-family:inherit}
+.pill:hover{background:#E8EEF5;color:#0C0D0F}
+.pill .dot{width:32px;height:32px;border-radius:50%;background:#0C0D0F;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center}
+.ghost{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:500;color:#FFFFFF;text-decoration:none}
+.ghost:hover{color:#C7D2FE}
+
+.wrap{max-width:1360px;margin:0 auto;padding:0 40px;box-sizing:border-box}
+.row{overflow:hidden;width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track{display:flex;gap:16px;width:max-content;padding:0 8px}
+@keyframes goL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes goR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.left{animation:goL 70s linear infinite}
+.right{animation:goR 80s linear infinite}
+.row:hover .track{animation-play-state:paused}
+@media (prefers-reduced-motion: reduce){.left,.right{animation:none}}
+.card{flex:none;width:280px;display:flex;flex-direction:column;gap:14px}
+.art{display:block;width:280px;height:280px;border-radius:16px;object-fit:cover}
+figcaption{display:flex;flex-direction:column;gap:3px;padding:0 4px;font-family:Inter,system-ui,sans-serif}
+.ct{font-size:15px;font-weight:600;color:#0C0D0F}
+.cs{font-size:13.5px;color:#4B5563}
+.rowwrap{display:flex;flex-direction:column;gap:16px}
+.rowlab{max-width:1360px;width:100%;margin:0 auto;padding:0 40px;box-sizing:border-box;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;color:#374151;display:flex;align-items:center;gap:10px}
+.num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid rgba(12,13,15,.22);font-size:11px;color:#374151}
+.pill-dark{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 6px 0 20px;border-radius:999px;background:#0C0D0F;color:#FFFFFF;font-size:14px;font-weight:500;text-decoration:none;font-family:inherit}
+.pill-dark:hover{background:#1F2937;color:#FFFFFF}
+.pill-dark .dot{width:34px;height:34px;border-radius:50%;background:#FFFFFF;color:#0C0D0F;display:inline-flex;align-items:center;justify-content:center}
+
+.s-problem a{color:#0C0D0F}
+.spin{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.spin i{position:absolute;inset:0;border-radius:50%;display:block}
+.edge{background:linear-gradient(100deg,#061A5C 0%,#2F5FE8 30%,#B9CBFF 48%,#2F5FE8 62%,#061A5C 100%)}
+.face{background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.9),rgba(255,255,255,0) 28%),radial-gradient(circle at 70% 80%,rgba(160,190,255,.55),rgba(160,190,255,0) 40%),conic-gradient(from 210deg,#0C52FF,#7FA3FF,#EEF3FF,#4A78FF,#0A2B8C,#2457F5,#0C52FF);box-shadow:inset 0 0 0 7px rgba(255,255,255,.22),inset 0 -18px 40px rgba(4,14,60,.55),inset 0 14px 30px rgba(255,255,255,.35)}
+.face::before{content:"";position:absolute;inset:6%;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+.back{filter:brightness(.85)}
+@keyframes drift1{from{transform:rotateX(64deg) rotateY(0deg) rotateZ(-16deg)}to{transform:rotateX(64deg) rotateY(360deg) rotateZ(-16deg)}}
+@keyframes drift2{from{transform:rotateX(20deg) rotateY(360deg) rotateZ(18deg)}to{transform:rotateX(20deg) rotateY(0deg) rotateZ(18deg)}}
+.blur{position:absolute;perspective:1400px;pointer-events:none;width:380px;height:380px}
+.d1{animation:drift1 26s linear infinite}
+.d2{animation:drift2 32s linear infinite}
+@media (prefers-reduced-motion: reduce){.d1,.d2{animation:none}}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));aspect-ratio:10/5;border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;background:rgba(255,255,255,.08);gap:1px}
+.cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.tcell{background:#17181C;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:clamp(14px,2vw,28px);box-sizing:border-box;gap:14px}
+.tcell h3{font-size:clamp(16px,1.5vw,21px);font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
+.tcell p{font-family:Inter,system-ui,sans-serif;font-size:clamp(12px,1.05vw,15px);line-height:1.5;color:rgba(255,255,255,.66)}
+.cta{background:#0C52FF;flex-direction:column;gap:12px;text-decoration:none;font-size:clamp(15px,1.4vw,19px);font-weight:500;transition:background .2s}
+@media (max-width: 760px){.board{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;aspect-ratio:auto}.cell:not(.tcell):not(.cta){display:none}.tcell,.cta{grid-column:auto !important;grid-row:auto !important;min-height:200px}}
+.cta:hover{background:#2E6BFF;color:#FFFFFF}
+
+ol.steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:22px}
+.step{display:flex;gap:16px;align-items:flex-start;animation-duration:16s;animation-iteration-count:infinite;animation-timing-function:linear}
+.step h3{font-size:18px;font-weight:500;letter-spacing:-.01em;margin-bottom:4px}
+.step p{font-family:Inter,system-ui,sans-serif;font-size:14.5px;line-height:1.55;color:#4B5563;max-width:380px}
+.n{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(12,13,15,.2);display:inline-flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;color:#374151;animation-duration:16s;animation-iteration-count:infinite;animation-timing-function:linear}
+@keyframes on1{0%,62.0%{opacity:1}62.5%,99.4%{opacity:.38}100%{opacity:1}}
+@keyframes n1{0%,62.0%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}62.5%,99.4%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}100%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}}
+@keyframes on2{0%,62.0%{opacity:.38}62.5%,71.5%{opacity:1}72%,100%{opacity:.38}}
+@keyframes n2{0%,62.0%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}62.5%,71.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}72%,100%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}}
+@keyframes on3{0%,71.5%{opacity:.38}72%,80.5%{opacity:1}81%,100%{opacity:.38}}
+@keyframes n3{0%,71.5%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}72%,80.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}81%,100%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}}
+@keyframes on4{0%,80.5%{opacity:.38}81%,96.5%{opacity:1}97%,100%{opacity:.38}}
+@keyframes n4{0%,80.5%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}81%,96.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}97%,100%{background:transparent;color:#374151;border-color:rgba(12,13,15,.2)}}
+.s1{animation-name:on1}.s2{animation-name:on2}.s3{animation-name:on3}.s4{animation-name:on4}
+.n1{animation-name:n1}.n2{animation-name:n2}.n3{animation-name:n3}.n4{animation-name:n4}
+@media (prefers-reduced-motion: reduce){.step,.n{animation:none}}
+
+.s-how a{color:#0C0D0F}
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.globe2{animation:breathe 14s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.marq,.globe2{animation:none}}
+
+@keyframes don1{0%,62.0%{opacity:1}62.5%,99.4%{opacity:.4}100%{opacity:1}}
+@keyframes dn1{0%,62.0%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}62.5%,99.4%{background:transparent;color:#D1D5DB;border-color:rgba(255,255,255,.25)}100%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}}
+@keyframes don2{0%,62.0%{opacity:.4}62.5%,71.5%{opacity:1}72%,100%{opacity:.4}}
+@keyframes dn2{0%,62.0%{background:transparent;color:#D1D5DB;border-color:rgba(255,255,255,.25)}62.5%,71.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}72%,100%{background:transparent;color:#D1D5DB;border-color:rgba(255,255,255,.25)}}
+@keyframes don3{0%,71.5%{opacity:.4}72%,80.5%{opacity:1}81%,100%{opacity:.4}}
+@keyframes dn3{0%,71.5%{background:transparent;color:#D1D5DB;border-color:rgba(255,255,255,.25)}72%,80.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}81%,100%{background:transparent;color:#D1D5DB;border-color:rgba(255,255,255,.25)}}
+@keyframes don4{0%,80.5%{opacity:.4}81%,96.5%{opacity:1}97%,100%{opacity:.4}}
+@keyframes dn4{0%,80.5%{background:transparent;color:#D1D5DB;border-color:rgba(255,255,255,.25)}81%,96.5%{background:#0C52FF;color:#FFFFFF;border-color:#0C52FF}97%,100%{background:transparent;color:#D1D5DB;border-color:rgba(255,255,255,.25)}}
+ol.steps.dsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px 32px;padding:28px 0 0;border-top:1px solid rgba(255,255,255,.12)}
+.dsteps .step h3{color:#FFFFFF;font-size:17px}
+.dsteps .step p{color:rgba(255,255,255,.7);font-size:14px}
+.dsteps .n{border-color:rgba(255,255,255,.25);color:#D1D5DB;width:30px;height:30px}
+.d-s1{animation-name:don1}.d-s2{animation-name:don2}.d-s3{animation-name:don3}.d-s4{animation-name:don4}
+.d-n1{animation-name:dn1}.d-n2{animation-name:dn2}.d-n3{animation-name:dn3}.d-n4{animation-name:dn4}
+.shell{background:#E8ECF6;border-radius:32px;padding:16px;display:flex;flex-direction:column;gap:16px}
+.panel{position:sticky;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;background:#E8ECF6;border-radius:24px}
+.info{background:#FFFFFF;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:14px;min-height:460px;box-sizing:border-box}
+.grow{flex:1}
+.ico{width:48px;height:48px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.status{font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:600;border-radius:999px;padding:6px 12px}
+.info h3{font-size:clamp(26px,2.4vw,34px);font-weight:400;letter-spacing:-.02em}
+.desc{font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.55;color:#374151;max-width:440px}
+.pts{display:flex;gap:8px;flex-wrap:wrap}
+.pt{font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:500;color:#374151;background:#EEF1F6;border-radius:6px;padding:4px 8px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chipx{font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:500;color:#0C0D0F;border:1px solid rgba(12,13,15,.14);border-radius:999px;padding:6px 10px}
+.dbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:#0C0D0F;color:#FFFFFF;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:500;text-decoration:none}
+.dbtn:hover{background:#1F2937;color:#FFFFFF}
+.tiles{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:16px}
+.tile{background:#FFFFFF;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:4px;position:relative;font-family:Inter,system-ui,sans-serif;min-width:0}
+.tile.wide{grid-column:1 / span 2;display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);align-items:end;gap:16px}
+.lab{font-size:12.5px;font-weight:500;color:#374151}
+.big{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:clamp(26px,2.4vw,34px);font-weight:400;letter-spacing:-.02em;color:#0C0D0F;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:#6B7280}
+.chart{width:100%;height:auto;display:block;margin-top:10px;font-family:Inter,system-ui,sans-serif}
+.tag{position:absolute;top:16px;right:16px;font-size:11px;font-weight:600;border:1px solid rgba(12,13,15,.18);border-radius:6px;padding:3px 7px;color:#374151}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:#374151;margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+@media (max-width: 900px){.panel{grid-template-columns:1fr;position:relative;top:auto !important}.info{min-height:0}.tile.wide{grid-template-columns:1fr}}
+
+.seg{display:inline-flex;background:#E2E7F0;border-radius:12px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:500;color:#4B5563;cursor:pointer}
+.seg button.on{background:#FFFFFF;color:#0C0D0F;box-shadow:0 1px 2px rgba(12,13,15,.08)}
+.seg button:hover{color:#0C0D0F}
+.toggle{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(12,13,15,.14);background:transparent;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:500;color:#4B5563;cursor:pointer}
+.toggle.on{color:#0C0D0F;border-color:rgba(12,13,15,.35)}
+.toggle i{width:18px;border-top:2px dashed #9CA3AF;display:inline-block}
+.chartwrap{position:relative;width:100%;aspect-ratio:760/320}
+.chartwrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.zone{position:absolute;top:0;bottom:0}
+.tip{position:absolute;transform:translate(-50%,calc(-100% - 14px));background:#0C0D0F;color:#FFFFFF;border-radius:10px;padding:8px 10px;font-family:Inter,system-ui,sans-serif;font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none}
+.pulse{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;pointer-events:none}
+.pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:ping 2s ease-out infinite}
+@keyframes ping{from{transform:scale(1);opacity:.6}to{transform:scale(3.2);opacity:0}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ease-out forwards}
+@media (prefers-reduced-motion: reduce){.draw{animation:none;stroke-dashoffset:0}.pulse::after{animation:none}}
+.box{background:#FFFFFF;border-radius:20px;padding:20px 22px}
+.amt{width:100%;border:0;outline:none;background:transparent;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:40px;font-weight:400;letter-spacing:-.02em;color:#0C0D0F;padding:0;min-width:0}
+.amt:focus-visible{outline:2px solid #0C52FF;outline-offset:4px;border-radius:6px}
+.cur{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#EEF1F6;padding:8px 12px;font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;white-space:nowrap}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(12,13,15,.14);background:#FFFFFF;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;color:#374151;cursor:pointer}
+.quick button:hover{border-color:rgba(12,13,15,.4);color:#0C0D0F}
+.crow{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(12,13,15,.07);font-family:Inter,system-ui,sans-serif;font-size:14px}
+.crow span:first-child{color:#4B5563}
+.crow span:last-child{font-weight:600;color:#0C0D0F;text-align:right}
+.ccta{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:#0C0D0F;color:#FFFFFF;font-size:16px;font-weight:500;text-decoration:none}
+.ccta:hover{background:#1F2937;color:#FFFFFF}
+
+.panel[aria-labelledby="pool-0"]::after,.panel[aria-labelledby="pool-2"]::after{content:"COMING SOON";position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(12,13,15,.34);backdrop-filter:blur(3px);border-radius:24px;color:#fff;font:800 22px/1 Inter,system-ui,sans-serif;letter-spacing:.14em}
+.panel[aria-labelledby="pool-0"]::before,.panel[aria-labelledby="pool-2"]::before{content:"Truck pools are planned. Nothing to invest in yet.";position:absolute;left:0;right:0;top:calc(50% + 26px);z-index:9;text-align:center;color:#fff;font:500 13px/1.4 Inter,system-ui,sans-serif}
+</style>
+</helmet>
+<main style="width: 100%; background: #0C0D0F;">
+<div style="position: relative; width: 100%; height: 900px; overflow: hidden; background: #1A2026;">
+
+<img src="/site/assets/a778845dc9db1c23985f8993d531e300.jpg" alt="A truck carrying red and blue containers across open ground at dusk" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,13,15,.35) 0%, rgba(12,13,15,0) 22%, rgba(12,13,15,0) 70%, rgba(12,13,15,.45) 100%);"></div>
+
+<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" role="img" aria-label="Illustrative trip: a route from Lagos to Kano traces across the sky while a card pinned to the truck updates from in transit to delivered, invoice confirmed and payout recorded" style="position: absolute; inset: 0;">
+<defs>
+<filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="5"></feGaussianBlur></filter>
+<linearGradient id="route" gradientUnits="userSpaceOnUse" x1="880" y1="0" x2="1360" y2="0"><stop offset="0" stop-color="#7DD3FC"></stop><stop offset="1" stop-color="{{accent}}"></stop></linearGradient>
+</defs>
+
+<g class="data">
+<path d="M880 250 C950 244, 980 196, 1040 196 C1100 196, 1120 238, 1180 214 C1240 190, 1280 130, 1360 116" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-dasharray="3 4"></path>
+<path d="M880 250 C950 244, 980 196, 1040 196 C1100 196, 1120 238, 1180 214 C1240 190, 1280 130, 1360 116" fill="none" stroke="url(#route)" stroke-width="6" stroke-linecap="round" opacity=".45" filter="url(#glow)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" dur="16s" repeatCount="indefinite" values="1;0;0;1" keyTimes="0;0.625;0.97;1"></animate></path>
+<path d="M880 250 C950 244, 980 196, 1040 196 C1100 196, 1120 238, 1180 214 C1240 190, 1280 130, 1360 116" fill="none" stroke="url(#route)" stroke-width="1.8" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" dur="16s" repeatCount="indefinite" values="1;0;0;1" keyTimes="0;0.625;0.97;1"></animate></path>
+<circle cx="880" cy="250" r="3.5" fill="#FFFFFF"></circle>
+<text x="880" y="274" text-anchor="middle" font-size="12" font-weight="500" fill="rgba(255,255,255,.8)">Lagos</text>
+<circle cx="1040" cy="196" r="2.5" fill="rgba(255,255,255,.6)"></circle>
+<text x="1040" y="182" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.55)">Ilorin</text>
+<circle cx="1180" cy="214" r="2.5" fill="rgba(255,255,255,.6)"></circle>
+<text x="1180" y="238" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.55)">Kaduna</text>
+<circle cx="1360" cy="116" r="4" fill="#FFFFFF"></circle>
+<text x="1360" y="98" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">Kano</text>
+<circle cx="1360" cy="116" r="4" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0">
+<animate attributeName="r" dur="16s" repeatCount="indefinite" values="4;4;34;34" keyTimes="0;0.625;0.74;1"></animate>
+<animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;.9;0;0" keyTimes="0;0.624;0.626;0.74;1"></animate>
+</circle>
+<g>
+<animateMotion dur="16s" repeatCount="indefinite" path="M880 250 C950 244, 980 196, 1040 196 C1100 196, 1120 238, 1180 214 C1240 190, 1280 130, 1360 116" keyPoints="0;1;1" keyTimes="0;0.625;1" calcMode="linear"></animateMotion>
+<animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.95;0.985;1"></animate>
+<circle r="11" fill="{{accent}}" opacity=".8" filter="url(#glow)"></circle>
+<circle r="3.5" fill="#FFFFFF"></circle>
+</g>
+</g>
+
+<g fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.2" stroke-linecap="round">
+<animate attributeName="opacity" dur="2.4s" repeatCount="indefinite" values=".95;.45;.95"></animate>
+<path d="M808 394 V378 H824"></path><path d="M1024 378 H1040 V394"></path><path d="M1040 610 V626 H1024"></path><path d="M824 626 H808 V610"></path>
+</g>
+<path d="M1040 378 L1060 358" stroke="rgba(255,255,255,.5)" stroke-width="1"></path>
+
+<g class="data" opacity="0">
+<animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.02;0.07;0.95;0.985;1"></animate>
+<animateTransform attributeName="transform" type="translate" dur="16s" repeatCount="indefinite" values="0 10;0 10;0 0;0 0" keyTimes="0;0.02;0.07;1"></animateTransform>
+<rect x="1060" y="280" width="226" height="78" rx="14" fill="rgba(12,13,15,.62)" stroke="rgba(255,255,255,.16)"></rect>
+<text x="1076" y="304" font-size="11.5" fill="rgba(255,255,255,.65)">TRK-001 · Trucki</text>
+<g font-size="14" font-weight="500" fill="#FFFFFF">
+<text x="1076" y="326" opacity="1"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;0.13"></animate>—</text>
+<text x="1076" y="326" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.13;0.26"></animate>—</text>
+<text x="1076" y="326" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.26;0.38"></animate>—</text>
+<text x="1076" y="326" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.38;0.52"></animate>—</text>
+<text x="1076" y="326" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.52;0.625"></animate>—</text>
+<text x="1076" y="326" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1" keyTimes="0;0.625"></animate>—</text>
+</g>
+<g font-size="12" font-weight="500">
+<text x="1076" y="346" fill="rgba(255,255,255,.7)" opacity="1"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;0.625"></animate>Funded · shipper confirmed</text>
+<text x="1076" y="346" fill="#7DD3FC" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.625;0.72"></animate>Face value ₦150,000,000</text>
+<text x="1076" y="346" fill="#7DD3FC" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.72;0.81"></animate>Due date from invoice record</text>
+<text x="1076" y="346" fill="#7DD3FC" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1" keyTimes="0;0.81"></animate>Recorded onchain</text>
+</g>
+</g>
+</svg>
+
+<header style="position: relative;">
+<div style="max-width: 1360px; margin: 0 auto; padding: 18px 40px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+<div style="display: flex; align-items: center; gap: 48px; flex-wrap: wrap;">
+<a href="/" aria-label="Audacity home" style="display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; color: #FFFFFF; text-decoration: none; letter-spacing: -.02em;"><img src="/site/assets/d95eb33f58735951c2559b83ce28345d.png" alt="" width="13" height="24" style="display: block; width: 13px; height: 24px;">Audacity</a>
+<nav aria-label="Main" style="display: flex; gap: 28px; flex-wrap: wrap;">
+<a class="navlink" href="/investor">Invest</a><a class="navlink" href="/originator">For businesses</a><a class="navlink" href="#problem-title">Learn</a><a class="navlink" href="#">Company</a>
+</nav>
+</div>
+<a class="pill" href="/investor">Launch app <span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span></a>
+</div>
+</header>
+
+<div style="position: relative; max-width: 1360px; margin: 0 auto; padding: 104px 40px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px;">
+<h1 style="font-size: clamp(40px, 5vw, 68px); line-height: 1.06; letter-spacing: -.03em; font-weight: 300; color: #FFFFFF; max-width: 760px;">Earn from the goods<br>moving across <span style="font-weight: 600;">Africa</span>.</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px;">
+<a class="pill" href="/public" style="min-height: 48px;">Explore pools <span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span></a>
+<a class="ghost" href="#calculator">Estimate returns <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"></path></svg></a>
+</div>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 44px;">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px;">
+<p style="font-size: 16px; line-height: 1.6; color: rgba(255,255,255,.86); max-width: 470px;">Audacity pools USDT into freight invoices that shippers have confirmed. Every advance, repayment and loss is recorded onchain.</p>
+<p class="data" style="font-size: 12px; font-weight: 500; color: rgba(255,255,255,.85); background: rgba(12,13,15,.55); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 7px 14px;">Illustrative trip, built from a real invoice.</p>
+</div>
+</div>
+
+</div>
+<div class="s-problem" style="color: #0C0D0F;">
+<section style="width: 100%; background: #F5F7FD; padding: 128px 0 120px;" aria-labelledby="problem-title">
+<div class="wrap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 32px 64px; align-items: end; margin-bottom: 72px;">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<span style="align-self: flex-start; display: inline-flex; align-items: center; border: 1px solid rgba(12,13,15,.16); border-radius: 999px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #374151;">The problem</span>
+<h2 id="problem-title" style="font-size: clamp(36px, 4.6vw, 64px); line-height: 1.06; letter-spacing: -.03em; font-weight: 300; max-width: 720px;">Africa’s freight runs on capital it <span style="font-weight: 600;">can’t get</span>.</h2>
+</div>
+<p style="font-size: 17px; line-height: 1.65; color: #4B5563; max-width: 470px;">Haulage operators have the contracts and the demand, but not the cash. Investors have the cash, but no way into the assets. The two rarely meet.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 48px;">
+<div class="rowwrap"><div class="rowlab"><span class="num">1</span>For operators</div><div class="row"><div class="track left"><figure class="card"><img class="art" src="/site/assets/b33570581cfc4e7a18a52dead4e1e9c7.png" alt="A container truck on open ground" width="280" height="280"><figcaption><span class="ct">Trucks are expensive</span><span class="cs">Bank loans are slow and costly</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/35147ec1fc278020b01a42bc34568262.png" alt="A giant invoice standing in a landscape" width="280" height="280"><figcaption><span class="ct">Shippers pay in 60 to 90 days</span><span class="cs">Long after the delivery is done</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/638c2c1d0a53c8e8df88e3a35671f7eb.png" alt="A towering fuel pump with a small figure walking past" width="280" height="280"><figcaption><span class="ct">Fuel and drivers are due today</span><span class="cs">Costs can’t wait for the invoice</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/ce430ca9ebef2028129fe0e0552ce343.png" alt="A tall stack of papers in a field" width="280" height="280"><figcaption><span class="ct">Proof sits on paper</span><span class="cs">Stacks of waybills lenders can’t check</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/47f157c167b6e36bb3b0512c1d7a3957.png" alt="A parked truck with two people waiting" width="280" height="280"><figcaption><span class="ct">Growth stalls</span><span class="cs">Trucks sit idle while cash is locked up</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/b33570581cfc4e7a18a52dead4e1e9c7.png" alt="" width="280" height="280"><figcaption><span class="ct">Trucks are expensive</span><span class="cs">Bank loans are slow and costly</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/35147ec1fc278020b01a42bc34568262.png" alt="" width="280" height="280"><figcaption><span class="ct">Shippers pay in 60 to 90 days</span><span class="cs">Long after the delivery is done</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/638c2c1d0a53c8e8df88e3a35671f7eb.png" alt="" width="280" height="280"><figcaption><span class="ct">Fuel and drivers are due today</span><span class="cs">Costs can’t wait for the invoice</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/ce430ca9ebef2028129fe0e0552ce343.png" alt="" width="280" height="280"><figcaption><span class="ct">Proof sits on paper</span><span class="cs">Stacks of waybills lenders can’t check</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/47f157c167b6e36bb3b0512c1d7a3957.png" alt="" width="280" height="280"><figcaption><span class="ct">Growth stalls</span><span class="cs">Trucks sit idle while cash is locked up</span></figcaption></figure></div></div></div>
+<div class="rowwrap"><div class="rowlab"><span class="num">2</span>For investors</div><div class="row"><div class="track right"><figure class="card"><img class="art" src="/site/assets/3722f0165b2860529959b63d9775f662.png" alt="A giant open ledger in a landscape" width="280" height="280"><figcaption><span class="ct">Capital wants real yield</span><span class="cs">Most onchain yield comes from crypto itself</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/4305c9ebbeb0833ba867db783ea8a58f.png" alt="A pyramid of shipping containers" width="280" height="280"><figcaption><span class="ct">Real assets are hard to reach</span><span class="cs">Fleet finance is a closed network</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/b8540f23691c29342e9898912da7fde6.png" alt="A pyramid of cement and grain sacks" width="280" height="280"><figcaption><span class="ct">The goods never stop moving</span><span class="cs">Demand is steady in any market</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/900303c2b9242f915268bdd1b7fe5e87.png" alt="A lone figure watching a distant truck" width="280" height="280"><figcaption><span class="ct">No one on the ground</span><span class="cs">Few investors can vet operators from afar</span></figcaption></figure><figure class="card"><img class="art" src="/site/assets/692a3d7faba7f92d50c8ef694799b9e4.png" alt="A road sign over a long empty road" width="280" height="280"><figcaption><span class="ct">No clear way out</span><span class="cs">Private deals are slow to exit</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/3722f0165b2860529959b63d9775f662.png" alt="" width="280" height="280"><figcaption><span class="ct">Capital wants real yield</span><span class="cs">Most onchain yield comes from crypto itself</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/4305c9ebbeb0833ba867db783ea8a58f.png" alt="" width="280" height="280"><figcaption><span class="ct">Real assets are hard to reach</span><span class="cs">Fleet finance is a closed network</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/b8540f23691c29342e9898912da7fde6.png" alt="" width="280" height="280"><figcaption><span class="ct">The goods never stop moving</span><span class="cs">Demand is steady in any market</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/900303c2b9242f915268bdd1b7fe5e87.png" alt="" width="280" height="280"><figcaption><span class="ct">No one on the ground</span><span class="cs">Few investors can vet operators from afar</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="/site/assets/692a3d7faba7f92d50c8ef694799b9e4.png" alt="" width="280" height="280"><figcaption><span class="ct">No clear way out</span><span class="cs">Private deals are slow to exit</span></figcaption></figure></div></div></div>
+</div>
+<div class="wrap" style="margin-top: 80px;">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid rgba(12,13,15,.1); padding-top: 36px;">
+<p style="font-size: clamp(22px, 2.4vw, 30px); font-weight: 300; letter-spacing: -.02em;">Audacity <span style="font-weight: 600;">connects the two</span>.</p>
+<a class="pill-dark" href="#problem-title">See how it works <span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span></a>
+</div>
+</div>
+</section>
+</div>
+<section style="position: relative; width: 100%; background: #0C0D0F; padding: 120px 0 140px; overflow: hidden;" aria-labelledby="ways-grid-title">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(50% 45% at 50% 55%, rgba(12,82,255,.14), rgba(12,82,255,0) 70%);"></div>
+<div class="blur" aria-hidden="true" style="left: -150px; top: 300px; filter: blur(7px); opacity: .85;"><div class="spin d1"><i class="edge" style="transform: translateZ(-13.5px);"></i><i class="edge" style="transform: translateZ(-11.7px);"></i><i class="edge" style="transform: translateZ(-9.9px);"></i><i class="edge" style="transform: translateZ(-8.1px);"></i><i class="edge" style="transform: translateZ(-6.3px);"></i><i class="edge" style="transform: translateZ(-4.5px);"></i><i class="edge" style="transform: translateZ(-2.7px);"></i><i class="edge" style="transform: translateZ(-0.9px);"></i><i class="edge" style="transform: translateZ(0.9px);"></i><i class="edge" style="transform: translateZ(2.7px);"></i><i class="edge" style="transform: translateZ(4.5px);"></i><i class="edge" style="transform: translateZ(6.3px);"></i><i class="edge" style="transform: translateZ(8.1px);"></i><i class="edge" style="transform: translateZ(9.9px);"></i><i class="edge" style="transform: translateZ(11.7px);"></i><i class="edge" style="transform: translateZ(13.5px);"></i><i class="face" style="transform: translateZ(14.0px);"></i><i class="face back" style="transform: rotateY(180deg) translateZ(14.0px);"></i></div></div>
+<div class="blur" aria-hidden="true" style="right: -120px; top: 120px; width: 300px; height: 300px; filter: blur(5px); opacity: .8;"><div class="spin d2"><i class="edge" style="transform: translateZ(-10.5px);"></i><i class="edge" style="transform: translateZ(-9.1px);"></i><i class="edge" style="transform: translateZ(-7.7px);"></i><i class="edge" style="transform: translateZ(-6.3px);"></i><i class="edge" style="transform: translateZ(-4.9px);"></i><i class="edge" style="transform: translateZ(-3.5px);"></i><i class="edge" style="transform: translateZ(-2.1px);"></i><i class="edge" style="transform: translateZ(-0.7px);"></i><i class="edge" style="transform: translateZ(0.7px);"></i><i class="edge" style="transform: translateZ(2.1px);"></i><i class="edge" style="transform: translateZ(3.5px);"></i><i class="edge" style="transform: translateZ(4.9px);"></i><i class="edge" style="transform: translateZ(6.3px);"></i><i class="edge" style="transform: translateZ(7.7px);"></i><i class="edge" style="transform: translateZ(9.1px);"></i><i class="edge" style="transform: translateZ(10.5px);"></i><i class="face" style="transform: translateZ(11.0px);"></i><i class="face back" style="transform: rotateY(180deg) translateZ(11.0px);"></i></div></div>
+<div class="blur" aria-hidden="true" style="right: 60px; top: 720px; width: 200px; height: 200px; filter: blur(10px); opacity: .6;"><div class="spin d1"><i class="edge" style="transform: translateZ(-7.0px);"></i><i class="edge" style="transform: translateZ(-6.1px);"></i><i class="edge" style="transform: translateZ(-5.1px);"></i><i class="edge" style="transform: translateZ(-4.2px);"></i><i class="edge" style="transform: translateZ(-3.3px);"></i><i class="edge" style="transform: translateZ(-2.3px);"></i><i class="edge" style="transform: translateZ(-1.4px);"></i><i class="edge" style="transform: translateZ(-0.5px);"></i><i class="edge" style="transform: translateZ(0.5px);"></i><i class="edge" style="transform: translateZ(1.4px);"></i><i class="edge" style="transform: translateZ(2.3px);"></i><i class="edge" style="transform: translateZ(3.3px);"></i><i class="edge" style="transform: translateZ(4.2px);"></i><i class="edge" style="transform: translateZ(5.1px);"></i><i class="edge" style="transform: translateZ(6.1px);"></i><i class="edge" style="transform: translateZ(7.0px);"></i><i class="face" style="transform: translateZ(7.5px);"></i><i class="face back" style="transform: rotateY(180deg) translateZ(7.5px);"></i></div></div>
+<div style="position: relative; max-width: 1180px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 56px;">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;">
+<p style="font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; color: rgba(255,255,255,.75);">Two ways to invest</p>
+<h2 id="ways-grid-title" style="font-size: clamp(36px, 5vw, 68px); line-height: 1.04; letter-spacing: -.035em; font-weight: 300; max-width: 820px;">Two ways to earn from Africa’s freight.</h2>
+</div>
+<div class="board" style="width: 100%;">
+<div class="cell" style="grid-column: 1; grid-row: 1; background: #141519;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v3h3M9 10h6M9 13.5h6M9 17h3"></path></svg></div><div class="cell" style="grid-column: 2; grid-row: 1; background: #111215;"></div><div class="cell" style="grid-column: 5; grid-row: 1; background: #141519;"></div><div class="cell" style="grid-column: 6; grid-row: 1; background: #111215;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16V8h11v8M14 11h4l3 3v2H14M3 16h18"></path><circle cx="7" cy="17.5" r="1.6"></circle><circle cx="17" cy="17.5" r="1.6"></circle></svg></div><div class="cell" style="grid-column: 7; grid-row: 1; background: #141519;"></div><div class="cell" style="grid-column: 10; grid-row: 1; background: #111215;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h5v9c3 .5 6 1.5 7 3.5V19H5l1-6z"></path><path d="M4 19h15"></path></svg></div><div class="cell" style="grid-column: 1; grid-row: 2; background: #111215;"></div><div class="cell" style="grid-column: 2; grid-row: 2; background: #141519;"></div><div class="cell" style="grid-column: 5; grid-row: 2; background: #111215;"></div><div class="cell" style="grid-column: 6; grid-row: 2; background: #141519;"></div><div class="cell" style="grid-column: 7; grid-row: 2; background: #111215;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.5"></ellipse><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"></path></svg></div><div class="cell" style="grid-column: 10; grid-row: 2; background: #141519;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4 9 4v9l-9 4-9-4z"></path><path d="M3 8l9 4 9-4M12 12v9M7 10.2v8M16.5 10.2v8"></path></svg></div><div class="cell" style="grid-column: 1; grid-row: 3; background: #141519;"></div><div class="cell" style="grid-column: 2; grid-row: 3; background: #111215;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h12M7 7h6v4H7z"></path><path d="M15 9h2l2 2v6a1.5 1.5 0 0 0 3 0V9l-2-2"></path></svg></div><div class="cell" style="grid-column: 3; grid-row: 3; background: #141519;"></div><div class="cell" style="grid-column: 4; grid-row: 3; background: #111215;"></div><div class="cell" style="grid-column: 7; grid-row: 3; background: #141519;"></div><div class="cell" style="grid-column: 8; grid-row: 3; background: #111215;"></div><div class="cell" style="grid-column: 9; grid-row: 3; background: #141519;"></div><div class="cell" style="grid-column: 10; grid-row: 3; background: #111215;"></div><div class="cell" style="grid-column: 1; grid-row: 4; background: #111215;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"></path></svg></div><div class="cell" style="grid-column: 4; grid-row: 4; background: #141519;"></div><div class="cell" style="grid-column: 7; grid-row: 4; background: #111215;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v7H4zM8 11v10M16 11v10"></path><path d="M7 7.5h5M15 7.5h2"></path></svg></div><div class="cell" style="grid-column: 10; grid-row: 4; background: #141519;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13c0-2 2-3 8-3s8 1 8 3-2 3-8 3-8-1-8-3zM6 9c0-1.6 2-2.5 6-2.5s6 .9 6 2.5"></path><path d="M4 13v4c0 2 2 3 8 3s8-1 8-3v-4"></path></svg></div><div class="cell" style="grid-column: 1; grid-row: 5; background: #141519;"></div><div class="cell" style="grid-column: 4; grid-row: 5; background: #111215;"></div><div class="cell" style="grid-column: 5; grid-row: 5; background: #141519;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></div><div class="cell" style="grid-column: 6; grid-row: 5; background: #111215;"></div><div class="cell" style="grid-column: 7; grid-row: 5; background: #141519;"></div><div class="cell" style="grid-column: 10; grid-row: 5; background: #111215;"></div><div class="cell tcell" style="grid-column: 3 / span 2; grid-row: 1 / span 2;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D7BFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"></path></svg><div><h3>Truck pools</h3><p>Planned in a separate truck system. Not open for investment.</p></div></div><div class="cell tcell" style="grid-column: 8 / span 2; grid-row: 1 / span 2;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D7BFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"></path></svg><div><h3>Freight pools</h3><p>Fund confirmed freight invoices. 30-day cycles, in USDT.</p></div></div><div class="cell tcell" style="grid-column: 5 / span 2; grid-row: 3 / span 2;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D7BFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"></path></svg><div><h3>One originator per pool</h3><p>Each pool belongs to one originator, so risk stays separate.</p></div></div><div class="cell tcell" style="grid-column: 2 / span 2; grid-row: 4 / span 2;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D7BFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"></path></svg><div><h3>Recorded onchain</h3><p>Every deposit, advance and repayment is onchain.</p></div></div><a class="cell cta" href="/investor" style="grid-column: 8 / span 2; grid-row: 4 / span 2;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg><span>Explore pools</span></a>
+</div>
+</div>
+</section>
+<div style="position: relative; width: 100%; min-height: 1080px; overflow: hidden; background: #0C0D0F; display: flex; flex-direction: column;">
+
+<div class="globe2" aria-hidden="true" style="position: absolute; top: 72px; left: 50%; width: 1440px; height: 960px; margin-left: -720px;">
+<div style="position: absolute; inset: 0; background: radial-gradient(52% 46% at 50% 92%, rgba(12,82,255,.30), rgba(12,82,255,0) 70%);"></div>
+<img src="/site/assets/4d106c3d67b44a6bc7aca8d45fa5b1c2.webp" alt="" width="1440" height="960" style="position: absolute; inset: 0; width: 1440px; height: 960px; display: block;">
+<div style="position: absolute; inset: 0; background: radial-gradient(40% 30% at 50% 26%, rgba(12,13,15,.82), rgba(12,13,15,0) 75%);"></div>
+</div>
+
+<svg viewBox="0 0 1440 960" width="1440" height="960" role="img" aria-label="How it works: a truck travels across Nigeria from Lagos to Kano on a globe; its tag updates from in transit to delivered, invoice confirmed and payout recorded" style="position: absolute; top: 72px; left: 50%; margin-left: -720px; overflow: visible;">
+<defs>
+<filter id="hglow2" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="5"></feGaussianBlur></filter>
+<linearGradient id="hroute2" gradientUnits="userSpaceOnUse" x1="675" y1="588" x2="740" y2="524"><stop offset="0" stop-color="#7DD3FC"></stop><stop offset="1" stop-color="{{accent}}"></stop></linearGradient>
+</defs>
+
+<path d="M674.6 588.8 C690 604, 706 600, 717.3 592" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1" stroke-dasharray="2 3"></path>
+<path d="M674.8 587.9 C690 580, 708 566, 725 557.8" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1" stroke-dasharray="2 3"></path>
+
+<path d="M674.8 587.9 C684 566, 702 552, 739.6 524.4" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.2"></path>
+<path d="M674.8 587.9 C684 566, 702 552, 739.6 524.4" fill="none" stroke="url(#hroute2)" stroke-width="7" stroke-linecap="round" opacity=".45" filter="url(#hglow2)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" dur="16s" repeatCount="indefinite" values="1;0;0;1" keyTimes="0;0.625;0.97;1"></animate></path>
+<path d="M674.8 587.9 C684 566, 702 552, 739.6 524.4" fill="none" stroke="url(#hroute2)" stroke-width="2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" dur="16s" repeatCount="indefinite" values="1;0;0;1" keyTimes="0;0.625;0.97;1"></animate></path>
+
+<g class="data" font-size="12" font-weight="500" fill="#D1D5DB">
+<circle cx="674.8" cy="587.9" r="3" fill="#FFFFFF"></circle>
+<text x="664" y="604" text-anchor="end">Lagos</text>
+<circle cx="739.6" cy="524.4" r="3.5" fill="#FFFFFF"></circle>
+<text x="748" y="512" fill="#FFFFFF">Kano</text>
+<circle cx="717.3" cy="592" r="2" fill="rgba(255,255,255,.5)"></circle>
+<circle cx="725" cy="557.8" r="2" fill="rgba(255,255,255,.5)"></circle>
+</g>
+
+<circle cx="739.6" cy="524.4" r="4" fill="none" stroke="{{accent}}" stroke-width="1.5" opacity="0">
+<animate attributeName="r" dur="16s" repeatCount="indefinite" values="4;4;44;44" keyTimes="0;0.625;0.74;1"></animate>
+<animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.624;0.626;0.74;1"></animate>
+</circle>
+
+<g>
+<animateMotion dur="16s" repeatCount="indefinite" path="M674.8 587.9 C684 566, 702 552, 739.6 524.4" keyPoints="0;1;1" keyTimes="0;0.625;1" calcMode="linear"></animateMotion>
+<animate attributeName="opacity" dur="16s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.95;0.985;1"></animate>
+<circle r="12" fill="{{accent}}" opacity=".7" filter="url(#hglow2)"></circle>
+<circle r="3.5" fill="#FFFFFF"></circle>
+<circle r="3.5" fill="none" stroke="#FFFFFF" stroke-width="1" opacity=".8">
+<animate attributeName="r" dur="2s" repeatCount="indefinite" values="3.5;16"></animate>
+<animate attributeName="opacity" dur="2s" repeatCount="indefinite" values=".7;0"></animate>
+</circle>
+<g fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1" stroke-linecap="round">
+<path d="M-13 -7 V-13 H-7"></path><path d="M7 -13 H13 V-7"></path><path d="M13 7 V13 H7"></path><path d="M-7 13 H-13 V7"></path>
+</g>
+<line x1="13" y1="13" x2="30" y2="30" stroke="rgba(255,255,255,.35)" stroke-width="1"></line>
+<g transform="translate(30 22)" class="data">
+<rect width="204" height="70" rx="12" fill="rgba(12,13,15,.78)" stroke="rgba(255,255,255,.1)"></rect>
+<text x="14" y="22" font-size="11.5" fill="#9CA3AF">TRK-001 · Trucki</text>
+<g font-size="13.5" font-weight="500" fill="#FFFFFF">
+<text x="14" y="42" opacity="1"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;0.13"></animate>—</text>
+<text x="14" y="42" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.13;0.25"></animate>—</text>
+<text x="14" y="42" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.25;0.38"></animate>—</text>
+<text x="14" y="42" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.38;0.52"></animate>—</text>
+<text x="14" y="42" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.52;0.625"></animate>—</text>
+<text x="14" y="42" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1" keyTimes="0;0.625"></animate>—</text>
+</g>
+<g font-size="11.5" font-weight="500">
+<text x="14" y="59" fill="#9CA3AF" opacity="1"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;0.625"></animate>Funded · shipper confirmed</text>
+<text x="14" y="59" fill="#7DD3FC" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.625;0.72"></animate>Face value ₦150,000,000</text>
+<text x="14" y="59" fill="#7DD3FC" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.72;0.81"></animate>Due date from invoice record</text>
+<text x="14" y="59" fill="#7DD3FC" opacity="0"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="discrete" values="0;1" keyTimes="0;0.81"></animate>Recorded onchain</text>
+</g>
+</g>
+</g>
+
+<rect x="556" y="694" width="328" height="28" rx="14" fill="#0C0D0F" fill-opacity=".9" stroke="rgba(255,255,255,.12)"></rect>
+<text x="720" y="712.5" class="data" font-size="12" font-weight="500" fill="#D1D5DB" text-anchor="middle">Illustrative trip, built from a real invoice.</text>
+</svg>
+
+
+<section style="position: relative; padding: 112px 24px 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px;" aria-labelledby="how2-title">
+<span style="display: inline-flex; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #D1D5DB;">How it works</span>
+<h2 id="how2-title" style="margin: 0; font-size: clamp(36px, 5vw, 68px); line-height: 1.06; letter-spacing: -.03em; font-weight: 300; color: #FFFFFF; max-width: 900px;">From highway to payout.</h2>
+<p style="font-size: 18px; line-height: 1.6; color: #C4C9D2; max-width: 560px;">Every pool earns the same way: real goods delivered for real shippers, with each step recorded as it happens.</p>
+</section>
+
+<div style="position: relative; margin-top: auto; width: 100%; max-width: 1280px; align-self: center; padding: 0 32px 64px; box-sizing: border-box;">
+<ol class="steps dsteps"><li class="step d-s1"><span class="n d-n1">1</span><div><h3>The invoice is registered</h3><p>A trucker delivers the goods. The shipper confirms the invoice, and ops records it onchain.</p></div></li><li class="step d-s2"><span class="n d-n2">2</span><div><h3>Ops checks the documents</h3><p>Ops checks the documents and the shipper’s confirmation before the pool advances cash.</p></div></li><li class="step d-s3"><span class="n d-n3">3</span><div><h3>The shipper pays</h3><p>The shipper pays the collection account. Ops converts and posts the repayment onchain.</p></div></li><li class="step d-s4"><span class="n d-n4">4</span><div><h3>Your position updates</h3><p>Share values change at each 30-day close. Withdrawals settle then.</p></div></li></ol>
+</div>
+
+</div>
+<div style="color: #0C0D0F;">
+<section style="width: 100%; background: #F5F7FD; padding: 120px 0 120px;" id="pools" aria-labelledby="pools-title">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px;">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px;">
+<span style="border: 1px solid rgba(12,13,15,.16); border-radius: 999px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #374151;">Open pools</span>
+<h2 id="pools-title" style="font-size: clamp(36px, 4.8vw, 64px); line-height: 1.06; letter-spacing: -.03em; font-weight: 300; max-width: 820px;">A freight pool you can explore in the demo.</h2>
+<p style="font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.6; color: #4B5563; max-width: 520px;">Funded with USDT. Its cash, invoices and track record are onchain, where anyone can check them.</p>
+</div>
+<div class="shell">
+<article class="panel" style="top: 32px; z-index: 1;" aria-labelledby="pool-0">
+<div class="info">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;"><span class="ico" style="background: #0C52FF;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16V8h11v8M14 11h4l3 3v2H14M3 16h18"></path><circle cx="7" cy="17.5" r="1.6"></circle><circle cx="17" cy="17.5" r="1.6"></circle></svg></span><span class="status" style="background:#0C52FF;color:#FFFFFF">Open</span></div>
+<div class="grow"></div>
+<h3 id="pool-0">Truck Pool I</h3>
+<p class="desc">Planned in a separate truck system. Not open for investment.</p>
+<div class="pts"><span class="pt">KYC required</span><span class="pt">Coming soon</span></div>
+<div class="foot"><div class="chips"><span class="chipx">Planned</span><span class="chipx">Demo</span><span class="chipx">Trucki</span></div><a class="dbtn" href="/public">Coming soon</a></div>
+</div>
+<div class="tiles">
+<div class="tile wide"><div class="tl"><p class="lab">Raised</p><p class="big">—</p><p class="sub">of $500K target</p></div>
+<svg viewBox="0 0 400 150" class="chart" aria-hidden="true"><line x1="0" y1="30.0" x2="400" y2="30.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="60.0" x2="400" y2="60.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="90.0" x2="400" y2="90.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="120.0" x2="400" y2="120.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="150.0" x2="400" y2="150.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><rect x="9.4" y="126.8" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="22.4" y="126.8" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="35.3" y="126.8" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="48.3" y="122.5" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="61.3" y="122.5" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="74.2" y="122.5" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="87.2" y="118.3" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="100.2" y="118.3" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="113.1" y="114.0" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="126.1" y="114.0" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="139.1" y="109.7" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="152.0" y="109.7" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="165.0" y="105.4" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="178.0" y="101.1" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="190.9" y="96.8" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="203.9" y="96.8" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="216.8" y="92.5" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="229.8" y="88.3" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="242.8" y="84.0" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="255.7" y="79.7" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="268.7" y="75.4" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="281.7" y="71.1" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="294.6" y="66.8" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="307.6" y="62.5" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="320.6" y="58.3" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="333.5" y="54.0" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="346.5" y="49.7" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="359.5" y="41.1" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="372.4" y="36.8" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect><rect x="385.4" y="32.5" width="5.2" height="5.2" rx="1" fill="#0C52FF"></rect></svg><span class="tag">$500K</span></div>
+<div class="tile"><p class="lab">Target return</p><p class="big">—</p><p class="sub">*Projected, not guaranteed</p>
+<svg viewBox="0 0 300 170" class="chart" aria-hidden="true"><line x1="0" y1="34.0" x2="300" y2="34.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="68.0" x2="300" y2="68.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="102.0" x2="300" y2="102.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="136.0" x2="300" y2="136.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="170.0" x2="300" y2="170.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><path d="M10.0 156.0 L21.7 155.3 L33.3 154.6 L45.0 153.8 L56.7 153.0 L68.3 152.1 L80.0 151.1 L91.7 150.1 L103.3 149.0 L115.0 147.9 L126.7 146.6 L138.3 145.3 L150.0 143.9 L161.7 142.4 L173.3 140.8 L185.0 139.1 L196.7 137.2 L208.3 135.3 L220.0 133.2 L231.7 131.0 L243.3 128.6 L255.0 126.0 L266.7 123.3 L278.3 120.4 L290.0 117.3" fill="none" stroke="#B8CBFF" stroke-width="1.8" stroke-linecap="round"></path><path d="M10.0 156.0 L21.7 154.8 L33.3 153.5 L45.0 152.1 L56.7 150.4 L68.3 148.6 L80.0 146.6 L91.7 144.3 L103.3 141.8 L115.0 139.0 L126.7 135.9 L138.3 132.4 L150.0 128.5 L161.7 124.1 L173.3 119.3 L185.0 113.8 L196.7 107.8 L208.3 101.0 L220.0 93.5 L231.7 85.1 L243.3 75.7 L255.0 65.2 L266.7 53.6 L278.3 40.5 L290.0 26.0" fill="none" stroke="#0C52FF" stroke-width="1.8" stroke-linecap="round"></path><circle cx="290.0" cy="26.0" r="3.2" fill="#0C52FF"></circle><circle cx="290.0" cy="117.3" r="3.2" fill="#B8CBFF"></circle></svg>
+<div class="legend"><span><i style="background:#0C52FF"></i>Pool return</span><span><i style="background:#B8CBFF"></i>Not available</span></div></div>
+<div class="tile"><p class="lab">Payouts to date</p><p class="big">—</p><p class="sub">Planned · not available</p><svg viewBox="0 0 290 170" class="chart" aria-hidden="true"><rect x="6.0" y="154.0" width="8" height="14.0" rx="2.5" fill="#0C52FF" opacity="0.35"></rect><rect x="20.2" y="150.5" width="8" height="17.5" rx="2.5" fill="#0C52FF" opacity="0.38"></rect><rect x="34.4" y="145.6" width="8" height="22.4" rx="2.5" fill="#0C52FF" opacity="0.42"></rect><rect x="48.6" y="140.1" width="8" height="27.9" rx="2.5" fill="#0C52FF" opacity="0.45"></rect><rect x="62.8" y="134.0" width="8" height="34.0" rx="2.5" fill="#0C52FF" opacity="0.49"></rect><rect x="77.0" y="127.6" width="8" height="40.4" rx="2.5" fill="#0C52FF" opacity="0.52"></rect><rect x="91.2" y="120.9" width="8" height="47.1" rx="2.5" fill="#0C52FF" opacity="0.56"></rect><rect x="105.4" y="113.8" width="8" height="54.2" rx="2.5" fill="#0C52FF" opacity="0.59"></rect><rect x="119.6" y="106.5" width="8" height="61.5" rx="2.5" fill="#0C52FF" opacity="0.62"></rect><rect x="133.8" y="99.0" width="8" height="69.0" rx="2.5" fill="#0C52FF" opacity="0.66"></rect><rect x="148.0" y="91.2" width="8" height="76.8" rx="2.5" fill="#0C52FF" opacity="0.69"></rect><rect x="162.2" y="83.3" width="8" height="84.7" rx="2.5" fill="#0C52FF" opacity="0.73"></rect><rect x="176.4" y="75.2" width="8" height="92.8" rx="2.5" fill="#0C52FF" opacity="0.76"></rect><rect x="190.6" y="66.9" width="8" height="101.1" rx="2.5" fill="#0C52FF" opacity="0.79"></rect><rect x="204.8" y="58.4" width="8" height="109.6" rx="2.5" fill="#0C52FF" opacity="0.83"></rect><rect x="219.0" y="49.8" width="8" height="118.2" rx="2.5" fill="#0C52FF" opacity="0.86"></rect><rect x="233.2" y="41.1" width="8" height="126.9" rx="2.5" fill="#0C52FF" opacity="0.90"></rect><rect x="247.4" y="32.2" width="8" height="135.8" rx="2.5" fill="#0C52FF" opacity="0.93"></rect><rect x="261.6" y="23.1" width="8" height="144.9" rx="2.5" fill="#0C52FF" opacity="0.97"></rect><rect x="275.8" y="14.0" width="8" height="154.0" rx="2.5" fill="#0C52FF" opacity="1.00"></rect></svg></div>
+</div>
+</article>
+<article class="panel" style="top: 104px; z-index: 2;" aria-labelledby="pool-1">
+<div class="info">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;"><span class="ico" style="background: #C8612F;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v3h3M9 10h6M9 13.5h6M9 17h3"></path></svg></span><span class="status" style="background:#0C0D0F;color:#FFFFFF">Live demo</span></div>
+<div class="grow"></div>
+<h3 id="pool-1">Freight Pool I</h3>
+<p class="desc">Short-term financing for freight invoices that large shippers have confirmed. Repaid when the shipper pays.</p>
+<div class="pts"><span class="pt">Qualified investors</span><span class="pt">Register interest</span></div>
+<div class="foot"><div class="chips"><span class="chipx">USDT</span><span class="chipx">30-day cycles</span><span class="chipx">Senior tranche</span></div><a class="dbtn" href="/investor">Register interest</a></div>
+</div>
+<div class="tiles">
+<div class="tile wide"><div class="tl"><p class="lab">Pool size</p><p class="big">USDT</p><p class="sub">pool asset</p></div>
+<svg viewBox="0 0 400 150" class="chart" aria-hidden="true"><line x1="0" y1="30.0" x2="400" y2="30.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="60.0" x2="400" y2="60.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="90.0" x2="400" y2="90.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="120.0" x2="400" y2="120.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="150.0" x2="400" y2="150.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><rect x="9.4" y="123.4" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="22.4" y="121.1" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="35.3" y="118.8" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="48.3" y="116.6" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="61.3" y="114.3" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="74.2" y="112.0" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="87.2" y="109.7" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="100.2" y="107.5" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="113.1" y="105.2" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="126.1" y="102.9" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="139.1" y="100.6" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="152.0" y="98.4" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="165.0" y="96.1" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="178.0" y="93.8" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="190.9" y="91.5" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="203.9" y="89.3" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="216.8" y="87.0" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="229.8" y="84.7" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="242.8" y="82.4" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="255.7" y="80.2" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="268.7" y="77.9" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="281.7" y="74.0" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="294.6" y="69.5" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="307.6" y="64.9" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="320.6" y="60.4" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="333.5" y="55.8" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="346.5" y="51.3" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="359.5" y="46.7" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="372.4" y="42.2" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect><rect x="385.4" y="37.6" width="5.2" height="5.2" rx="1" fill="#C8612F"></rect></svg><span class="tag">Pilot</span></div>
+<div class="tile"><p class="lab">Senior target</p><p class="big">10.0%</p><p class="sub">*Annual target, not guaranteed</p>
+<svg viewBox="0 0 300 170" class="chart" aria-hidden="true"><line x1="0" y1="34.0" x2="300" y2="34.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="68.0" x2="300" y2="68.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="102.0" x2="300" y2="102.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="136.0" x2="300" y2="136.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="170.0" x2="300" y2="170.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><path d="M10.0 156.0 L21.7 155.3 L33.3 154.6 L45.0 153.8 L56.7 153.0 L68.3 152.1 L80.0 151.1 L91.7 150.1 L103.3 149.0 L115.0 147.9 L126.7 146.6 L138.3 145.3 L150.0 143.9 L161.7 142.4 L173.3 140.8 L185.0 139.1 L196.7 137.2 L208.3 135.3 L220.0 133.2 L231.7 131.0 L243.3 128.6 L255.0 126.0 L266.7 123.3 L278.3 120.4 L290.0 117.3" fill="none" stroke="#F2C4A8" stroke-width="1.8" stroke-linecap="round"></path><path d="M10.0 156.0 L21.7 154.8 L33.3 153.5 L45.0 152.1 L56.7 150.4 L68.3 148.6 L80.0 146.6 L91.7 144.3 L103.3 141.8 L115.0 139.0 L126.7 135.9 L138.3 132.4 L150.0 128.5 L161.7 124.1 L173.3 119.3 L185.0 113.8 L196.7 107.8 L208.3 101.0 L220.0 93.5 L231.7 85.1 L243.3 75.7 L255.0 65.2 L266.7 53.6 L278.3 40.5 L290.0 26.0" fill="none" stroke="#C8612F" stroke-width="1.8" stroke-linecap="round"></path><circle cx="290.0" cy="26.0" r="3.2" fill="#C8612F"></circle><circle cx="290.0" cy="117.3" r="3.2" fill="#F2C4A8"></circle></svg>
+<div class="legend"><span><i style="background:#C8612F"></i>Senior tranche</span><span><i style="background:#F2C4A8"></i>Illustrative only</span></div></div>
+<div class="tile"><p class="lab">Cycle</p><p class="big">30 days</p><p class="sub">Deposits and withdrawals at cycle end</p><svg viewBox="0 0 290 170" class="chart" aria-hidden="true"><rect x="6.0" y="146.0" width="8" height="22.0" rx="2.5" fill="#C8612F" opacity="0.45"></rect><rect x="20.2" y="123.3" width="8" height="44.7" rx="2.5" fill="#C8612F" opacity="0.59"></rect><rect x="34.4" y="93.8" width="8" height="74.2" rx="2.5" fill="#C8612F" opacity="0.73"></rect><rect x="48.6" y="61.0" width="8" height="107.0" rx="2.5" fill="#C8612F" opacity="0.86"></rect><rect x="62.8" y="26.0" width="8" height="142.0" rx="2.5" fill="#C8612F" opacity="1.00"></rect><rect x="77.0" y="146.0" width="8" height="22.0" rx="2.5" fill="#C8612F" opacity="0.45"></rect><rect x="91.2" y="123.3" width="8" height="44.7" rx="2.5" fill="#C8612F" opacity="0.59"></rect><rect x="105.4" y="93.8" width="8" height="74.2" rx="2.5" fill="#C8612F" opacity="0.73"></rect><rect x="119.6" y="61.0" width="8" height="107.0" rx="2.5" fill="#C8612F" opacity="0.86"></rect><rect x="133.8" y="26.0" width="8" height="142.0" rx="2.5" fill="#C8612F" opacity="1.00"></rect><rect x="148.0" y="146.0" width="8" height="22.0" rx="2.5" fill="#C8612F" opacity="0.45"></rect><rect x="162.2" y="123.3" width="8" height="44.7" rx="2.5" fill="#C8612F" opacity="0.59"></rect><rect x="176.4" y="93.8" width="8" height="74.2" rx="2.5" fill="#C8612F" opacity="0.73"></rect><rect x="190.6" y="61.0" width="8" height="107.0" rx="2.5" fill="#C8612F" opacity="0.86"></rect><rect x="204.8" y="26.0" width="8" height="142.0" rx="2.5" fill="#C8612F" opacity="1.00"></rect><rect x="219.0" y="146.0" width="8" height="22.0" rx="2.5" fill="#C8612F" opacity="0.45"></rect><rect x="233.2" y="123.3" width="8" height="44.7" rx="2.5" fill="#C8612F" opacity="0.59"></rect><rect x="247.4" y="93.8" width="8" height="74.2" rx="2.5" fill="#C8612F" opacity="0.73"></rect><rect x="261.6" y="61.0" width="8" height="107.0" rx="2.5" fill="#C8612F" opacity="0.86"></rect><rect x="275.8" y="26.0" width="8" height="142.0" rx="2.5" fill="#C8612F" opacity="1.00"></rect></svg></div>
+</div>
+</article>
+<article class="panel" style="top: 176px; z-index: 3;" aria-labelledby="pool-2">
+<div class="info">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;"><span class="ico" style="background: #3A4A6B;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16V8h11v8M14 11h4l3 3v2H14M3 16h18"></path><circle cx="7" cy="17.5" r="1.6"></circle><circle cx="17" cy="17.5" r="1.6"></circle></svg></span><span class="status" style="background:#0C0D0F;color:#FFFFFF">Coming soon</span></div>
+<div class="grow"></div>
+<h3 id="pool-2">Truck Pool II</h3>
+<p class="desc">Planned in a separate truck system. Not open for investment.</p>
+<div class="pts"><span class="pt">KYC required</span><span class="pt">Coming soon</span></div>
+<div class="foot"><div class="chips"><span class="chipx">Planned</span><span class="chipx">Demo</span><span class="chipx">Partner operator</span></div><a class="dbtn" href="/investor">Coming soon</a></div>
+</div>
+<div class="tiles">
+<div class="tile wide"><div class="tl"><p class="lab">Target</p><p class="big">—</p><p class="sub">Planned fleet</p></div>
+<svg viewBox="0 0 400 150" class="chart" aria-hidden="true"><line x1="0" y1="30.0" x2="400" y2="30.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="60.0" x2="400" y2="60.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="90.0" x2="400" y2="90.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="120.0" x2="400" y2="120.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="150.0" x2="400" y2="150.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><rect x="9.4" y="128.2" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="22.4" y="127.4" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="35.3" y="126.5" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="48.3" y="125.7" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="61.3" y="124.9" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="74.2" y="124.1" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="87.2" y="123.2" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="100.2" y="122.4" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="113.1" y="121.6" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="126.1" y="120.8" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="139.1" y="119.9" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="152.0" y="119.1" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="165.0" y="118.3" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="178.0" y="117.4" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="190.9" y="116.6" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="203.9" y="115.8" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="216.8" y="115.0" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="229.8" y="114.1" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="242.8" y="113.3" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="255.7" y="112.5" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="268.7" y="111.6" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="281.7" y="110.8" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="294.6" y="110.0" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="307.6" y="109.2" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="320.6" y="108.3" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="333.5" y="107.5" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="346.5" y="106.7" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="359.5" y="105.9" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="372.4" y="105.0" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect><rect x="385.4" y="104.2" width="5.2" height="5.2" rx="1" fill="#3A4A6B"></rect></svg><span class="tag">Target</span></div>
+<div class="tile"><p class="lab">Target return</p><p class="big">—</p><p class="sub">*Projected, not guaranteed</p>
+<svg viewBox="0 0 300 170" class="chart" aria-hidden="true"><line x1="0" y1="34.0" x2="300" y2="34.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="68.0" x2="300" y2="68.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="102.0" x2="300" y2="102.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="136.0" x2="300" y2="136.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><line x1="0" y1="170.0" x2="300" y2="170.0" stroke="rgba(12,13,15,.08)" stroke-dasharray="2 4"></line><path d="M10.0 156.0 L21.7 155.3 L33.3 154.6 L45.0 153.8 L56.7 153.0 L68.3 152.1 L80.0 151.1 L91.7 150.1 L103.3 149.0 L115.0 147.9 L126.7 146.6 L138.3 145.3 L150.0 143.9 L161.7 142.4 L173.3 140.8 L185.0 139.1 L196.7 137.2 L208.3 135.3 L220.0 133.2 L231.7 131.0 L243.3 128.6 L255.0 126.0 L266.7 123.3 L278.3 120.4 L290.0 117.3" fill="none" stroke="#C3CBDB" stroke-width="1.8" stroke-linecap="round"></path><path d="M10.0 156.0 L21.7 154.8 L33.3 153.5 L45.0 152.1 L56.7 150.4 L68.3 148.6 L80.0 146.6 L91.7 144.3 L103.3 141.8 L115.0 139.0 L126.7 135.9 L138.3 132.4 L150.0 128.5 L161.7 124.1 L173.3 119.3 L185.0 113.8 L196.7 107.8 L208.3 101.0 L220.0 93.5 L231.7 85.1 L243.3 75.7 L255.0 65.2 L266.7 53.6 L278.3 40.5 L290.0 26.0" fill="none" stroke="#3A4A6B" stroke-width="1.8" stroke-linecap="round"></path><circle cx="290.0" cy="26.0" r="3.2" fill="#3A4A6B"></circle><circle cx="290.0" cy="117.3" r="3.2" fill="#C3CBDB"></circle></svg>
+<div class="legend"><span><i style="background:#3A4A6B"></i>Pool return</span><span><i style="background:#C3CBDB"></i>Not available</span></div></div>
+<div class="tile"><p class="lab">Term</p><p class="big">—</p><p class="sub">Planned · not available</p><svg viewBox="0 0 290 170" class="chart" aria-hidden="true"><rect x="6.0" y="154.0" width="8" height="14.0" rx="2.5" fill="#3A4A6B" opacity="0.35"></rect><rect x="20.2" y="150.5" width="8" height="17.5" rx="2.5" fill="#3A4A6B" opacity="0.38"></rect><rect x="34.4" y="145.6" width="8" height="22.4" rx="2.5" fill="#3A4A6B" opacity="0.42"></rect><rect x="48.6" y="140.1" width="8" height="27.9" rx="2.5" fill="#3A4A6B" opacity="0.45"></rect><rect x="62.8" y="134.0" width="8" height="34.0" rx="2.5" fill="#3A4A6B" opacity="0.49"></rect><rect x="77.0" y="127.6" width="8" height="40.4" rx="2.5" fill="#3A4A6B" opacity="0.52"></rect><rect x="91.2" y="120.9" width="8" height="47.1" rx="2.5" fill="#3A4A6B" opacity="0.56"></rect><rect x="105.4" y="113.8" width="8" height="54.2" rx="2.5" fill="#3A4A6B" opacity="0.59"></rect><rect x="119.6" y="106.5" width="8" height="61.5" rx="2.5" fill="#3A4A6B" opacity="0.62"></rect><rect x="133.8" y="99.0" width="8" height="69.0" rx="2.5" fill="#3A4A6B" opacity="0.66"></rect><rect x="148.0" y="91.2" width="8" height="76.8" rx="2.5" fill="#3A4A6B" opacity="0.69"></rect><rect x="162.2" y="83.3" width="8" height="84.7" rx="2.5" fill="#3A4A6B" opacity="0.73"></rect><rect x="176.4" y="75.2" width="8" height="92.8" rx="2.5" fill="#3A4A6B" opacity="0.76"></rect><rect x="190.6" y="66.9" width="8" height="101.1" rx="2.5" fill="#3A4A6B" opacity="0.79"></rect><rect x="204.8" y="58.4" width="8" height="109.6" rx="2.5" fill="#3A4A6B" opacity="0.83"></rect><rect x="219.0" y="49.8" width="8" height="118.2" rx="2.5" fill="#3A4A6B" opacity="0.86"></rect><rect x="233.2" y="41.1" width="8" height="126.9" rx="2.5" fill="#3A4A6B" opacity="0.90"></rect><rect x="247.4" y="32.2" width="8" height="135.8" rx="2.5" fill="#3A4A6B" opacity="0.93"></rect><rect x="261.6" y="23.1" width="8" height="144.9" rx="2.5" fill="#3A4A6B" opacity="0.97"></rect><rect x="275.8" y="14.0" width="8" height="154.0" rx="2.5" fill="#3A4A6B" opacity="1.00"></rect></svg></div>
+</div>
+</article>
+</div>
+<p style="text-align: center; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #6B7280;">Figures come from the live demo. Targets are settings, not guaranteed returns.</p>
+</div>
+</section>
+<section style="width: 100%; background: #F5F7FD; padding: 120px 0 120px;" id="calculator" aria-labelledby="calc-title">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px;">
+
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px;">
+<span style="border: 1px solid rgba(12,13,15,.16); border-radius: 999px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #374151;">Returns calculator</span>
+<h2 id="calc-title" style="font-size: clamp(36px, 4.8vw, 64px); line-height: 1.06; letter-spacing: -.03em; font-weight: 300; max-width: 820px;">See what your money moves.</h2>
+<p style="font-size: 17px; line-height: 1.6; color: #4B5563; max-width: 540px;">Pick an amount. See how the senior target accrues over 30-day cycles, and where the risk sits.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch;">
+
+<div style="flex: 999 1 640px; min-width: 0; background: #EAEFF6; border-radius: 28px; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px;">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-start;">
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<p class="data" style="font-size: 13px; font-weight: 500; color: #4B5563;">Projected value after {{termLabel}}</p>
+<p style="font-size: clamp(44px, 5vw, 68px); font-weight: 400; letter-spacing: -.035em; line-height: 1;">{{endValue}}</p>
+<p class="data" style="font-size: 15px; font-weight: 500; color: {{color}};">▲ {{gain}} ({{gainPct}}) over {{termLabel}}</p>
+</div>
+<div class="seg" role="tablist" aria-label="Pool">
+<sc-for list="{{poolTabs}}" as="t" hint-placeholder-count="2"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+<div class="seg" aria-label="Scenario">
+<sc-for list="{{scenTabs}}" as="t" hint-placeholder-count="3"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for>
+</div>
+<button type="button" class="{{benchCls}}" onClick="{{toggleBench}}"><i></i>No benchmark</button>
+</div>
+
+<div class="chartwrap" onMouseLeave="{{clearHover}}">
+<svg viewBox="0 0 760 320" preserveAspectRatio="none" role="img" aria-label="{{chartLabel}}">
+<line x1="8" y1="{{g1}}" x2="696" y2="{{g1}}" stroke="rgba(12,13,15,.09)" stroke-dasharray="2 4"></line>
+<line x1="8" y1="{{g2}}" x2="696" y2="{{g2}}" stroke="rgba(12,13,15,.09)" stroke-dasharray="2 4"></line>
+<line x1="8" y1="{{g3}}" x2="696" y2="{{g3}}" stroke="rgba(12,13,15,.09)" stroke-dasharray="2 4"></line>
+<line x1="8" y1="{{g4}}" x2="696" y2="{{g4}}" stroke="rgba(12,13,15,.09)" stroke-dasharray="2 4"></line>
+<path d="{{band}}" fill="{{bandFill}}"></path>
+<path d="{{benchPath}}" fill="none" stroke="{{benchStroke}}" stroke-width="1.6" stroke-dasharray="5 5"></path>
+<path d="{{stairs}}" fill="none" stroke="{{color}}" stroke-width="2.4" stroke-linejoin="round" pathLength="1" class="draw"></path>
+<path d="{{marks}}" fill="{{color}}"></path>
+<text x="704" y="{{g1t}}" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#6B7280">{{l1}}</text>
+<text x="704" y="{{g2t}}" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#6B7280">{{l2}}</text>
+<text x="704" y="{{g3t}}" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#6B7280">{{l3}}</text>
+<text x="704" y="{{g4t}}" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#6B7280">{{l4}}</text>
+</svg>
+<span class="pulse" style="left: {{endLeft}}%; top: {{endTop}}%; background: {{color}};"></span>
+<sc-for list="{{zones}}" as="z" hint-placeholder-count="12"><span class="zone" style="left: {{z.left}}%; width: {{z.width}}%;" onMouseEnter="{{z.hover}}"></span></sc-for>
+<sc-if value="{{hasTip}}" hint-placeholder-val="{{ false }}"><span class="tip" style="left: {{tipLeft}}%; top: {{tipTop}}%;">{{tipLine1}}<br>{{tipLine2}}</span></sc-if>
+</div>
+<div class="data" style="display: flex; justify-content: space-between; font-size: 12px; color: #6B7280; padding-right: 9%;"><span>Today</span><span>{{midLabel}}</span><span>{{endLabel}}</span></div>
+<div class="data" style="display: flex; flex-wrap: wrap; gap: 18px; font-size: 12.5px; color: #374151;">
+<span style="display: inline-flex; align-items: center; gap: 8px;"><i style="width: 14px; height: 3px; border-radius: 2px; background: {{color}}; display: inline-block;"></i>{{seriesName}}</span>
+<span style="display: inline-flex; align-items: center; gap: 8px;"><i style="width: 14px; height: 10px; border-radius: 3px; background: {{bandFill}}; display: inline-block;"></i>Range: downside to expected</span>
+<sc-if value="{{bench}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 8px;"><i style="width: 14px; border-top: 2px dashed #9CA3AF; display: inline-block;"></i>{{benchName}} ({{benchRate}})</span></sc-if>
+</div>
+</div>
+
+<div style="flex: 1 1 360px; min-width: 0; background: #E9ECF2; border-radius: 28px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px;">
+<div class="box" style="display: flex; flex-direction: column; gap: 14px;">
+<label for="calc-amount" class="data" style="font-size: 13px; font-weight: 500; color: #4B5563;">You invest</label>
+<div style="display: flex; align-items: center; gap: 12px;">
+<input id="calc-amount" class="amt" type="text" inputMode="numeric" autoComplete="off" value="{{amountStr}}" onChange="{{onAmount}}">
+<span class="cur"><span style="width: 20px; height: 20px; border-radius: 50%; background: {{color}}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 11px;">{{curSym}}</span>{{curCode}}</span>
+</div>
+<div class="quick"><sc-for list="{{quick}}" as="q" hint-placeholder-count="4"><button type="button" onClick="{{q.pick}}">{{q.label}}</button></sc-for></div>
+</div>
+<div class="box" style="display: flex; flex-direction: column; gap: 6px;">
+<p class="data" style="font-size: 13px; font-weight: 500; color: #4B5563;">{{payLabel}}</p>
+<p style="font-size: 40px; font-weight: 400; letter-spacing: -.02em;">{{payout}}</p>
+<div style="margin-top: 8px;">
+<div class="crow"><span>Total payouts over {{termLabel}}</span><span>{{totalPay}}</span></div>
+<div class="crow"><span>Your share of {{poolName}}</span><span>{{share}}</span></div>
+<div class="crow"><span>What your money moves</span><span>{{moves}}</span></div>
+<div class="crow"><span>Paid in</span><span>{{paidIn}}</span></div>
+</div>
+</div>
+<a class="ccta" href="/investor">{{cta}}</a>
+<p class="data" style="font-size: 12px; line-height: 1.5; color: #6B7280; padding: 0 6px;">Expected uses the pool’s live 10% annual senior target, accrued per 30-day cycle. Targets are not guarantees.</p>
+</div>
+
+</div>
+</div>
+</section>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0C52FF"},"$preview":{"width":1440,"height":7600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pool: 'freight', amount: 10000, scen: 'expected', bench: false, hover: -1 };
+  }
+  renderVals() {
+    const P = {
+      truck: { name: 'Truck pools (soon)', sym: '$', code: 'PLANNED', term: 1, unit: 'Cycle', rates: { expected: 0, conservative: 0, downside: 0 },
+        bench: 0, benchName: 'Not available', size: 1, perYear: 0, moveUnit: 'not available', compound: false,
+        cta: 'Truck pools are planned', payLabel: 'Nothing to pay out yet', paidIn: 'Planned · not available', color: '#94A3B8', fill: 'rgba(148,163,184,.12)',
+        quick: [1000, 10000, 100000, 250000], dflt: 10000 },
+      freight: { name: 'Freight Pool I', sym: '$', code: 'USDT', term: 12, unit: 'Cycle', rates: { expected: 0.10, conservative: 0.06, downside: 0 },
+        bench: 0, benchName: 'No benchmark', size: 250000, perYear: 49, moveUnit: 'invoices funded a year', compound: true,
+        cta: 'Invest in this pool', payLabel: 'Value added per 30-day cycle', paidIn: 'USDT, accrued each 30-day cycle', color: '#C8612F', fill: 'rgba(200,97,47,.14)',
+        quick: [10000, 50000, 100000, 250000], dflt: 10000 }
+    };
+    const s = this.state, p = P[s.pool];
+    const A = Math.max(1, Number(s.amount) || 0);
+    const r = p.rates[s.scen];
+    const val = (rate, m) => p.compound ? A * Math.pow(1 + rate / 12, m) : A + A * rate / 12 * m;
+    const T = p.term, W = 760, H = 320, L = 8, R = 696, TOP = 18, BOT = 300;
+    const hi = Math.max(val(p.rates.expected, T), val(p.bench, T)) * 1.02;
+    const lo = A * 0.985;
+    const x = m => L + (m / T) * (R - L);
+    const y = v => TOP + (1 - (v - lo) / (hi - lo)) * (BOT - TOP);
+    const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+    const cf = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+    const money = v => p.sym + nf.format(Math.round(v));
+    let stairs = 'M' + x(0).toFixed(1) + ' ' + y(val(r, 0)).toFixed(1);
+    let marks = '';
+    for (let m = 1; m <= T; m++) {
+      stairs += ' H' + x(m).toFixed(1) + ' V' + y(val(r, m)).toFixed(1);
+      marks += 'M' + (x(m) - 2.6).toFixed(1) + ' ' + (y(val(r, m)) - 2.6).toFixed(1) + 'h5.2v5.2h-5.2z';
+    }
+    let up = '', dn = '';
+    for (let m = 0; m <= T; m++) up += (m ? ' L' : 'M') + x(m).toFixed(1) + ' ' + y(val(p.rates.expected, m)).toFixed(1);
+    for (let m = T; m >= 0; m--) dn += ' L' + x(m).toFixed(1) + ' ' + y(val(p.rates.downside, m)).toFixed(1);
+    let bp = '';
+    for (let m = 0; m <= T; m++) bp += (m ? ' L' : 'M') + x(m).toFixed(1) + ' ' + y(val(p.bench, m)).toFixed(1);
+    const ticks = [0.15, 0.4, 0.65, 0.9].map(t => lo + (hi - lo) * (1 - t));
+    const end = val(r, T);
+    const perPeriod = p.compound ? A * r / 12 : A * r / 12;
+    const share = Math.min(100, A / p.size * 100);
+    const moved = share / 100 * p.perYear;
+    const pick = (k) => () => this.setState({ pool: k, amount: P[k].dflt, hover: -1 });
+    const scen = (k) => () => this.setState({ scen: k, hover: -1 });
+    const zones = [];
+    for (let m = 1; m <= T; m++) zones.push({ left: ((x(m) - (R - L) / T / 2) / W * 100).toFixed(2), width: ((R - L) / T / W * 100).toFixed(2), hover: () => this.setState({ hover: m }) });
+    const h = s.hover;
+    const hv = h > 0 ? val(r, h) : 0;
+    const earnedAt = h > 0 ? (p.compound ? val(r, h) - val(r, h - 1) : A * r / 12) : 0;
+    return {
+      accent: this.props.accent ?? '#0C52FF',
+      color: p.color, bandFill: p.fill, poolName: p.name, seriesName: p.name + ' · ' + s.scen,
+      termLabel: T + (p.compound ? ' cycles' : ' months'),
+      endValue: money(end), gain: money(end - A), gainPct: ((end / A - 1) * 100).toFixed(1) + '%',
+      poolTabs: [['truck', 'Truck pools (soon)'], ['freight', 'Freight Pool I']].map(([k, l]) => ({ label: l, cls: s.pool === k ? 'on' : '', pick: pick(k) })),
+      scenTabs: [['expected', 'Expected'], ['conservative', 'Conservative'], ['downside', 'Downside']].map(([k, l]) => ({ label: l, cls: s.scen === k ? 'on' : '', pick: scen(k) })),
+      bench: !!s.bench, benchStroke: s.bench ? '#9CA3AF' : 'transparent', benchCls: s.bench ? 'toggle on' : 'toggle', toggleBench: () => this.setState({ bench: !s.bench }),
+      benchName: p.benchName, benchRate: '',
+      stairs, marks, band: up + dn + ' Z', benchPath: bp,
+      g1: y(ticks[0]).toFixed(1), g2: y(ticks[1]).toFixed(1), g3: y(ticks[2]).toFixed(1), g4: y(ticks[3]).toFixed(1),
+      g1t: (y(ticks[0]) + 4).toFixed(1), g2t: (y(ticks[1]) + 4).toFixed(1), g3t: (y(ticks[2]) + 4).toFixed(1), g4t: (y(ticks[3]) + 4).toFixed(1),
+      l1: p.sym + cf.format(ticks[0]), l2: p.sym + cf.format(ticks[1]), l3: p.sym + cf.format(ticks[2]), l4: p.sym + cf.format(ticks[3]),
+      endLeft: (x(T) / W * 100).toFixed(2), endTop: (y(end) / H * 100).toFixed(2),
+      midLabel: p.unit + ' ' + Math.round(T / 2), endLabel: p.unit + ' ' + T,
+      chartLabel: 'Projected value of ' + money(A) + ' in ' + p.name + ' over ' + T + (p.compound ? ' cycles' : ' months'),
+      zones, clearHover: () => this.setState({ hover: -1 }),
+      hasTip: h > 0, tipLeft: h > 0 ? (x(h) / W * 100).toFixed(2) : 0, tipTop: h > 0 ? (y(hv) / H * 100).toFixed(2) : 0,
+      tipLine1: h > 0 ? p.unit + ' ' + h + ' · ' + money(earnedAt) + (p.compound ? ' earned' : ' paid') : '',
+      tipLine2: h > 0 ? (p.compound ? 'Pool value ' + money(hv) : 'from about ' + nf.format(Math.max(1, Math.round(moved / 12))) + ' invoices') : '',
+      amountStr: nf.format(A), curSym: p.sym, curCode: p.code,
+      onAmount: (e) => { const v = Number(String(e.target.value).replace(/[^0-9.]/g, '')); this.setState({ amount: isNaN(v) ? 0 : v, hover: -1 }); },
+      quick: p.quick.map(q => ({ label: p.sym + cf.format(q), pick: () => this.setState({ amount: q, hover: -1 }) })),
+      payLabel: p.payLabel, payout: money(perPeriod),
+      totalPay: money(end - A),
+      share: (share < 0.01 ? '<0.01' : share.toFixed(2)) + '%',
+      moves: '≈ ' + nf.format(Math.max(moved, 0)) + ' ' + p.moveUnit,
+      paidIn: p.paidIn, cta: p.cta
+    };
+  }
+}
+</script>
+</body>
+</html>

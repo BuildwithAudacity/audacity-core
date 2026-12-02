@@ -1,0 +1,137 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 549,
+      "y": 1553,
+      "w": 1440,
+      "h": 1460,
+      "title": "02 · The problem — sketch carousels",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "HeroPhoto-r2fe.dc.html",
+      "x": -1827,
+      "y": -315,
+      "w": 1440,
+      "h": 900,
+      "title": "01e · Homepage hero, photo (hi-fi, animated)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "ProblemDark.dc.html",
+      "x": 2138,
+      "y": 1553,
+      "w": 1440,
+      "h": 1500,
+      "title": "02b · The problem — dark, matches hero",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "ProblemGrain.dc.html",
+      "x": -1827,
+      "y": 753,
+      "w": 1440,
+      "h": 1520,
+      "title": "02c · The problem — light, blue grain illustrations",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "TwoWays.dc.html",
+      "x": 892,
+      "y": 3634,
+      "w": 1440,
+      "h": 900,
+      "title": "03 · Two ways to invest — scroll inside to turn the coins",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "TwoWaysGrid.dc.html",
+      "x": -1827,
+      "y": 2572,
+      "w": 1440,
+      "h": 1080,
+      "title": "03b · Two ways to invest — grid board",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Homepage.dc.html",
+      "x": -3427,
+      "y": -315,
+      "w": 1440,
+      "h": 7600,
+      "title": "Homepage v1 · 01e + 02c + 03b + 04b + 05 + 06",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "HowItWorks.dc.html",
+      "x": -1827,
+      "y": 3772,
+      "w": 1440,
+      "h": 1040,
+      "title": "04 · How it works — light grain globe + trip",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "HeroHiFi-5sta.dc.html",
+      "x": -5646,
+      "y": 4362,
+      "w": 1440,
+      "h": 1032,
+      "title": "01a · Homepage hero (hi-fi, animated)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "HowItWorksGlobe.dc.html",
+      "x": -1827,
+      "y": 4932,
+      "w": 1440,
+      "h": 1080,
+      "title": "04b · How it works — dark globe (01a layout)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "OpenPools.dc.html",
+      "x": -1416,
+      "y": 6574,
+      "w": 1440,
+      "h": 900,
+      "title": "05 · Open pools — stacked pool cards (scroll inside)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Calculator.dc.html",
+      "x": -1416,
+      "y": 7594,
+      "w": 1440,
+      "h": 1180,
+      "title": "06 · Returns calculator — working",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Products.dc.html",
+      "x": -5027,
+      "y": -315,
+      "w": 1440,
+      "h": 3800,
+      "title": "Products page · Receivables (live) + Truck Pool Funding (coming soon)",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

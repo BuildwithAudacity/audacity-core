@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audacity homepage, problem section (grain)</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#F5F7FD;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#0C0D0F}
+a{color:#0C0D0F}a:hover{color:#0C0D0F}
+h2,p,figure{margin:0}
+.wrap{max-width:1360px;margin:0 auto;padding:0 40px;box-sizing:border-box}
+.row{overflow:hidden;width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track{display:flex;gap:16px;width:max-content;padding:0 8px}
+@keyframes goL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes goR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.left{animation:goL 70s linear infinite}
+.right{animation:goR 80s linear infinite}
+.row:hover .track{animation-play-state:paused}
+@media (prefers-reduced-motion: reduce){.left,.right{animation:none}}
+.card{flex:none;width:280px;display:flex;flex-direction:column;gap:14px}
+.art{display:block;width:280px;height:280px;border-radius:16px;object-fit:cover}
+figcaption{display:flex;flex-direction:column;gap:3px;padding:0 4px;font-family:Inter,system-ui,sans-serif}
+.ct{font-size:15px;font-weight:600;color:#0C0D0F}
+.cs{font-size:13.5px;color:#4B5563}
+.rowwrap{display:flex;flex-direction:column;gap:16px}
+.rowlab{max-width:1360px;width:100%;margin:0 auto;padding:0 40px;box-sizing:border-box;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;color:#374151;display:flex;align-items:center;gap:10px}
+.num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid rgba(12,13,15,.22);font-size:11px;color:#374151}
+.pill{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 6px 0 20px;border-radius:999px;background:#0C0D0F;color:#FFFFFF;font-size:14px;font-weight:500;text-decoration:none;font-family:inherit}
+.pill:hover{background:#1F2937;color:#FFFFFF}
+.pill .dot{width:34px;height:34px;border-radius:50%;background:#FFFFFF;color:#0C0D0F;display:inline-flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<section style="width: 100%; background: #F5F7FD; padding: 128px 0 120px;" aria-labelledby="problem-title">
+<div class="wrap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 32px 64px; align-items: end; margin-bottom: 72px;">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<span style="align-self: flex-start; display: inline-flex; align-items: center; border: 1px solid rgba(12,13,15,.16); border-radius: 999px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #374151;">The problem</span>
+<h2 id="problem-title" style="font-size: clamp(36px, 4.6vw, 64px); line-height: 1.06; letter-spacing: -.03em; font-weight: 300; max-width: 720px;">Africa&#8217;s freight runs on capital it can&#8217;t get.</h2>
+</div>
+<p style="font-size: 17px; line-height: 1.65; color: #4B5563; max-width: 470px;">Haulage operators have the contracts and the demand, but not the cash. Investors have the cash, but no way into the assets. The two rarely meet.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 48px;">
+<div class="rowwrap"><div class="rowlab"><span class="num">1</span>For operators</div><div class="row"><div class="track left"><figure class="card"><img class="art" src="./assets/b33570581cfc4e7a18a52dead4e1e9c7.png" alt="A container truck on open ground" width="280" height="280"><figcaption><span class="ct">Trucks are expensive</span><span class="cs">Bank loans are slow and costly</span></figcaption></figure><figure class="card"><img class="art" src="./assets/35147ec1fc278020b01a42bc34568262.png" alt="A giant invoice standing in a landscape" width="280" height="280"><figcaption><span class="ct">Shippers pay in 60 to 90 days</span><span class="cs">Long after the delivery is done</span></figcaption></figure><figure class="card"><img class="art" src="./assets/638c2c1d0a53c8e8df88e3a35671f7eb.png" alt="A towering fuel pump with a small figure walking past" width="280" height="280"><figcaption><span class="ct">Fuel and drivers are due today</span><span class="cs">Costs can’t wait for the invoice</span></figcaption></figure><figure class="card"><img class="art" src="./assets/ce430ca9ebef2028129fe0e0552ce343.png" alt="A tall stack of papers in a field" width="280" height="280"><figcaption><span class="ct">Proof sits on paper</span><span class="cs">Stacks of waybills lenders can’t check</span></figcaption></figure><figure class="card"><img class="art" src="./assets/47f157c167b6e36bb3b0512c1d7a3957.png" alt="A parked truck with two people waiting" width="280" height="280"><figcaption><span class="ct">Growth stalls</span><span class="cs">Trucks sit idle while cash is locked up</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/b33570581cfc4e7a18a52dead4e1e9c7.png" alt="" width="280" height="280"><figcaption><span class="ct">Trucks are expensive</span><span class="cs">Bank loans are slow and costly</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/35147ec1fc278020b01a42bc34568262.png" alt="" width="280" height="280"><figcaption><span class="ct">Shippers pay in 60 to 90 days</span><span class="cs">Long after the delivery is done</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/638c2c1d0a53c8e8df88e3a35671f7eb.png" alt="" width="280" height="280"><figcaption><span class="ct">Fuel and drivers are due today</span><span class="cs">Costs can’t wait for the invoice</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/ce430ca9ebef2028129fe0e0552ce343.png" alt="" width="280" height="280"><figcaption><span class="ct">Proof sits on paper</span><span class="cs">Stacks of waybills lenders can’t check</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/47f157c167b6e36bb3b0512c1d7a3957.png" alt="" width="280" height="280"><figcaption><span class="ct">Growth stalls</span><span class="cs">Trucks sit idle while cash is locked up</span></figcaption></figure></div></div></div>
+<div class="rowwrap"><div class="rowlab"><span class="num">2</span>For investors</div><div class="row"><div class="track right"><figure class="card"><img class="art" src="./assets/3722f0165b2860529959b63d9775f662.png" alt="A giant open ledger in a landscape" width="280" height="280"><figcaption><span class="ct">Capital wants real yield</span><span class="cs">Most onchain yield comes from crypto itself</span></figcaption></figure><figure class="card"><img class="art" src="./assets/4305c9ebbeb0833ba867db783ea8a58f.png" alt="A pyramid of shipping containers" width="280" height="280"><figcaption><span class="ct">Real assets are hard to reach</span><span class="cs">Fleet finance is a closed network</span></figcaption></figure><figure class="card"><img class="art" src="./assets/b8540f23691c29342e9898912da7fde6.png" alt="A pyramid of cement and grain sacks" width="280" height="280"><figcaption><span class="ct">The goods never stop moving</span><span class="cs">Demand is steady in any market</span></figcaption></figure><figure class="card"><img class="art" src="./assets/900303c2b9242f915268bdd1b7fe5e87.png" alt="A lone figure watching a distant truck" width="280" height="280"><figcaption><span class="ct">No one on the ground</span><span class="cs">Few investors can vet operators from afar</span></figcaption></figure><figure class="card"><img class="art" src="./assets/692a3d7faba7f92d50c8ef694799b9e4.png" alt="A road sign over a long empty road" width="280" height="280"><figcaption><span class="ct">No clear way out</span><span class="cs">Private deals are slow to exit</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/3722f0165b2860529959b63d9775f662.png" alt="" width="280" height="280"><figcaption><span class="ct">Capital wants real yield</span><span class="cs">Most onchain yield comes from crypto itself</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/4305c9ebbeb0833ba867db783ea8a58f.png" alt="" width="280" height="280"><figcaption><span class="ct">Real assets are hard to reach</span><span class="cs">Fleet finance is a closed network</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/b8540f23691c29342e9898912da7fde6.png" alt="" width="280" height="280"><figcaption><span class="ct">The goods never stop moving</span><span class="cs">Demand is steady in any market</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/900303c2b9242f915268bdd1b7fe5e87.png" alt="" width="280" height="280"><figcaption><span class="ct">No one on the ground</span><span class="cs">Few investors can vet operators from afar</span></figcaption></figure><figure class="card" aria-hidden="true"><img class="art" src="./assets/692a3d7faba7f92d50c8ef694799b9e4.png" alt="" width="280" height="280"><figcaption><span class="ct">No clear way out</span><span class="cs">Private deals are slow to exit</span></figcaption></figure></div></div></div>
+</div>
+<div class="wrap" style="margin-top: 80px;">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid rgba(12,13,15,.1); padding-top: 36px;">
+<p style="font-size: clamp(22px, 2.4vw, 30px); font-weight: 300; letter-spacing: -.02em;">Audacity <span style="font-weight: 600;">connects the two</span>.</p>
+<a class="pill" href="#">See how it works <span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span></a>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1520}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
