@@ -27,13 +27,16 @@ type TxArg = { type: string; value: string | number | boolean | Record<string, u
 
 /** Struct/map argument: each field is sent as a typed descriptor from the UI. */
 function toStructScVal(value: Record<string, unknown>): unknown {
-  const entries = Object.entries(value).map(([key, descriptor]) => {
-    const d = descriptor as { type: string; value: string | number | boolean };
-    return new xdr.ScMapEntry({
-      key: nativeToScVal(key, { type: 'symbol' }),
-      val: toScVal(d) as any,
+  // Soroban requires ScMap keys to be sorted lexicographically by symbol.
+  const entries = Object.entries(value)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, descriptor]) => {
+      const d = descriptor as { type: string; value: string | number | boolean };
+      return new xdr.ScMapEntry({
+        key: nativeToScVal(key, { type: 'symbol' }),
+        val: toScVal(d) as any,
+      });
     });
-  });
   return xdr.ScVal.scvMap(entries);
 }
 
@@ -44,6 +47,7 @@ export function toScVal(arg: TxArg): unknown {
     case 'u64': return nativeToScVal(BigInt(String(arg.value)), { type: 'u64' });
     case 'u32': return nativeToScVal(Number(arg.value), { type: 'u32' });
     case 'symbol': return nativeToScVal(String(arg.value), { type: 'symbol' });
+    case 'string': return nativeToScVal(String(arg.value), { type: 'string' });
     // Soroban contracttype enums are encoded as a one-element vector of symbols.
     case 'enum': return xdr.ScVal.scvVec([nativeToScVal(String(arg.value), { type: 'symbol' }) as any]);
     case 'bool': return nativeToScVal(arg.value === true || arg.value === 'true');
@@ -256,6 +260,7 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
           defaultPool: process.env.POOL_1_ADDRESS ?? '',
           admin: process.env.ADMIN_MULTISIG_ADDRESS ?? '',
           ops: process.env.OPS_ADDRESS ?? '',
+          keeper: process.env.KEEPER_ADDRESS ?? '',
           poolRules: {
             minTenorDays: Number(process.env.MIN_TENOR_DAYS ?? 30),
             maxTenorDays: Number(process.env.MAX_TENOR_DAYS ?? 90),

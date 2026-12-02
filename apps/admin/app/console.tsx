@@ -50,6 +50,7 @@ export function AdminConsole({
   pools,
   invoices,
   registry,
+  factory,
   ops,
   admin,
   network,
@@ -58,6 +59,7 @@ export function AdminConsole({
   pools: PoolOption[];
   invoices: Invoice[];
   registry: string;
+  factory: string;
   ops: string;
   admin: string;
   network: string;
@@ -614,7 +616,7 @@ export function AdminConsole({
       </Card>
 
       <Card title="Admin multisig (two signatures)">
-        <MultisigAdmin pool={pool} registry={registry} admin={admin} />
+        <MultisigAdmin pool={pool} registry={registry} factory={factory} admin={admin} />
       </Card>
     </div>
   );

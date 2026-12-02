@@ -60,5 +60,11 @@ Built and tested locally, intentionally **not pushed or deployed before the demo
 - `GET /invoices?limit=&offset=` — pagination (default 1000, max 5000).
 - Originator app resolves pools from the connected wallet after reading `/config`.
 - Admin console has an *Originator pool assignments* card to assign/remove pools.
+- Multisig panel has **Create pool for originator**: builds `factory.create_pool(config, salt)`
+  with the originator address in the contract config, using defaults from the current pool and
+  a random 32-byte salt. It uses the same two-admin-signature flow as pause/upgrade.
+- Fixed the shared transaction encoder: struct maps are now sorted by key (Soroban requirement)
+  and `string` arguments are encoded as ScVal strings rather than symbols. Both were needed for
+  `create_pool` to simulate successfully.
 
 The deployed live stack is unchanged; these changes will be pushed and deployed after the demo.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActionResult, Advanced, Button, buildUnsignedXdr, combineAndSubmit, Dialog, DialogClose,
   DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, errorMessage,
@@ -9,8 +9,8 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-type ActionKey = 'pause' | 'unpause' | 'upgrade' | 'migrate' | 'set_params';
-type Target = 'pool' | 'registry';
+type ActionKey = 'pause' | 'unpause' | 'upgrade' | 'migrate' | 'set_params' | 'create_pool';
+type Target = 'pool' | 'registry' | 'factory';
 
 const ADDRESS_FIELDS = new Set([
   'asset', 'originator', 'admin', 'ops', 'keeper', 'payout_address',
@@ -46,10 +46,12 @@ function describeConfig(config: Record<string, unknown>): Record<string, unknown
 export function MultisigAdmin({
   pool,
   registry,
+  factory,
   admin,
 }: {
   pool: string;
   registry: string;
+  factory: string;
   admin: string;
 }) {
   const wallet = useWallet();
@@ -58,6 +60,11 @@ export function MultisigAdmin({
   const [wasmHash, setWasmHash] = useState('');
   const [version, setVersion] = useState('2');
   const [configJson, setConfigJson] = useState('{}');
+  const [poolId, setPoolId] = useState('');
+  const [poolOriginator, setPoolOriginator] = useState('');
+  const [poolAsset, setPoolAsset] = useState('');
+  const [poolSalt, setPoolSalt] = useState('');
+  const [assetOptions, setAssetOptions] = useState<Array<{ address: string; label: string }>>([]);
   const [unsigned, setUnsigned] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [sig1, setSig1] = useState('');
@@ -65,7 +72,22 @@ export function MultisigAdmin({
   const [message, setMessage] = useState('');
   const [resultHash, setResultHash] = useState('');
 
-  const contract = target === 'registry' ? registry : pool;
+  useEffect(() => {
+    void fetch(`${API_URL}/config`, { cache: 'no-store' })
+      .then((r) => r.ok ? r.json() as Promise<Record<string, any>> : null)
+      .then((cfg) => {
+        if (!cfg) return;
+        const assets = [
+          cfg.poolAsset ? { address: String(cfg.poolAsset), label: 'Mock USDT' } : null,
+          cfg.secondTestAsset ? { address: String(cfg.secondTestAsset), label: 'TESTUSD' } : null,
+        ].filter(Boolean) as Array<{ address: string; label: string }>;
+        setAssetOptions(assets);
+        if (assets.length && !poolAsset) setPoolAsset(assets[0].address);
+      })
+      .catch(() => {});
+  }, [poolAsset]);
+
+  const contract = target === 'registry' ? registry : target === 'factory' ? factory : pool;
 
   function argsFor(): TxArg[] {
     switch (action) {
@@ -74,20 +96,74 @@ export function MultisigAdmin({
       case 'upgrade': return [{ type: 'bytes32', value: wasmHash }];
       case 'migrate': return [{ type: 'u32', value: version }];
       case 'set_params': return [{ type: 'struct', value: JSON.parse(configJson) }];
+      case 'create_pool': return [];
     }
   }
 
+  async function createPoolArgs(): Promise<TxArg[]> {
+    if (!poolId.trim() || !/^G[A-Z2-7]{55}$/.test(poolOriginator.trim())) {
+      throw new Error('Enter a pool id and a valid originator wallet address.');
+    }
+    const [cfgRes, liveRes] = await Promise.all([
+      fetch(`${API_URL}/config`, { cache: 'no-store' }),
+      fetch(`${API_URL}/pool-config?pool=${encodeURIComponent(pool)}`, { cache: 'no-store' }),
+    ]);
+    if (!cfgRes.ok || !liveRes.ok) throw new Error('Unable to load pool settings from the API.');
+    const cfg = await cfgRes.json() as Record<string, any>;
+    const live = await liveRes.json() as Record<string, any>;
+    const num = (value: unknown, fallback: string) => String(value ?? fallback);
+    const config: Record<string, unknown> = {
+      id: poolId.trim(),
+      asset: poolAsset || cfg.poolAsset || '',
+      originator: poolOriginator.trim(),
+      admin: cfg.admin || '',
+      ops: cfg.ops || '',
+      keeper: cfg.keeper || '',
+      advance_rate_bps: num(live.advance_rate_bps, '8500'),
+      discount_rate_bps: num(live.discount_rate_bps, '1200'),
+      senior_target_rate_bps: num(live.senior_target_rate_bps, '1000'),
+      servicing_fee_bps: num(live.servicing_fee_bps, '100'),
+      protocol_fee_bps: num(live.protocol_fee_bps, '50'),
+      cycle_days: num(live.cycle_days, '30'),
+      min_tenor_days: num(live.min_tenor_days, '30'),
+      max_tenor_days: num(live.max_tenor_days, '90'),
+      min_junior_ratio_bps: num(live.min_junior_ratio_bps, '1500'),
+      late_after_days: num(live.late_after_days, '30'),
+      default_after_days: num(live.default_after_days, '90'),
+      late_threshold_count: num(live.late_threshold_count, '2'),
+      concentration_cap_bps: num(live.concentration_cap_bps, '3500'),
+      deposit_cap_per_wallet: num(live.deposit_cap_per_wallet, '20000000000000'),
+      approved_shippers: ['SHIP-A', 'SHIP-B', 'SHIP-C'],
+      payout_address: live.payout_address || poolOriginator.trim(),
+      servicer_address: live.servicer_address || cfg.ops || '',
+      protocol_address: live.protocol_address || cfg.admin || '',
+    };
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+      .map((b) => b.toString(16).padStart(2, '0')).join('');
+    setPoolSalt(salt);
+    return [
+      { type: 'struct', value: describeConfig(config) },
+      { type: 'bytes32', value: salt },
+    ];
+  }
+
   async function build() {
-    if (!contract || !admin) { setMessage('Unable to build the transaction. No admin address or contract is configured.'); return; }
+    if (action === 'create_pool') setTarget('factory');
+    const destination = action === 'create_pool' ? factory : contract;
+    if (!destination || !admin) { setMessage('Unable to build the transaction. No admin address or contract is configured.'); return; }
     try {
       setMessage('Building transaction…');
+      const args = action === 'create_pool' ? await createPoolArgs() : argsFor();
       const built = await buildUnsignedXdr({
-        apiUrl: API_URL, source: admin, contract, method: action === 'set_params' ? 'set_params' : action, args: argsFor(),
+        apiUrl: API_URL, source: admin, contract: destination,
+        method: action === 'set_params' ? 'set_params' : action, args,
       });
       setUnsigned(built.xdr);
       setPassphrase(built.networkPassphrase);
       setSig1(''); setSig2('');
-      setMessage('Transaction ready. Sign it with the first admin key.');
+      setMessage(action === 'create_pool'
+        ? 'Pool creation ready. After it confirms, assign the new pool in the card above.'
+        : 'Transaction ready. Sign it with the first admin key.');
     } catch (error) { setMessage(errorMessage(error)); }
   }
 
@@ -156,11 +232,12 @@ export function MultisigAdmin({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <div className="grid gap-1.5">
           <Label>Contract</Label>
-          <Select value={target} onValueChange={(v) => { if (v === 'pool' || v === 'registry') setTarget(v); }}>
-            <SelectTrigger><SelectValue>{target === 'pool' ? 'Pool' : 'Registry'}</SelectValue></SelectTrigger>
+          <Select value={target} onValueChange={(v) => { if (v === 'pool' || v === 'registry' || v === 'factory') setTarget(v); }}>
+            <SelectTrigger><SelectValue>{target === 'pool' ? 'Pool' : target === 'registry' ? 'Registry' : 'Factory'}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="pool">Pool</SelectItem>
               <SelectItem value="registry">Registry</SelectItem>
+              <SelectItem value="factory">Factory</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -172,17 +249,44 @@ export function MultisigAdmin({
         <div className="grid gap-1.5">
           <Label>Action</Label>
           <Select value={action} onValueChange={(v) => { if (v) setAction(v as ActionKey); }}>
-            <SelectTrigger><SelectValue>{action === 'pause' ? 'Pause pool' : action === 'unpause' ? 'Unpause pool' : action === 'upgrade' ? 'Upgrade contract' : action === 'migrate' ? 'Migrate storage' : 'Edit pool parameters'}</SelectValue></SelectTrigger>
+            <SelectTrigger><SelectValue>{action === 'pause' ? 'Pause pool' : action === 'unpause' ? 'Unpause pool' : action === 'upgrade' ? 'Upgrade contract' : action === 'migrate' ? 'Migrate storage' : action === 'create_pool' ? 'Create pool for originator' : 'Edit pool parameters'}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="pause">Pause pool</SelectItem>
               <SelectItem value="unpause">Unpause pool</SelectItem>
               <SelectItem value="upgrade">Upgrade contract</SelectItem>
               <SelectItem value="migrate">Migrate storage</SelectItem>
               <SelectItem value="set_params">Edit pool parameters</SelectItem>
+              <SelectItem value="create_pool">Create pool for originator</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
+      {action === 'create_pool' && (
+        <div className="grid gap-3 rounded-lg border bg-muted/30 p-3">
+          <p className="m-0 text-xs text-muted-foreground">
+            Creates a new pool through the factory with this originator in its contract config.
+            Requires two admin signatures. Defaults come from the current pool.
+          </p>
+          <div className="grid gap-1.5">
+            <Label>Pool id</Label>
+            <Input value={poolId} onChange={(e) => setPoolId(e.target.value)} placeholder="vendorcredit-pool" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label>Originator wallet</Label>
+            <Input value={poolOriginator} onChange={(e) => setPoolOriginator(e.target.value)} placeholder="G…" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label>Asset</Label>
+            <Select value={poolAsset} onValueChange={(v) => { if (v) setPoolAsset(v); }}>
+              <SelectTrigger aria-label="Pool asset"><SelectValue>{assetOptions.find((a) => a.address === poolAsset)?.label ?? 'Choose asset'}</SelectValue></SelectTrigger>
+              <SelectContent>
+                {assetOptions.map((a) => <SelectItem key={a.address} value={a.address}>{a.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          {poolSalt && <p className="m-0 text-[11px] text-muted-foreground">Salt: <code>{poolSalt.slice(0, 16)}…</code></p>}
+        </div>
+      )}
       {action === 'upgrade' && (
         <div className="grid gap-1.5">
           <Label>New wasm hash</Label>

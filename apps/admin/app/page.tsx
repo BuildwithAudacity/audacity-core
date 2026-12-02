@@ -32,6 +32,7 @@ async function load() {
     const config = await configRes.json() as {
       networkPassphrase?: string;
       registry?: string;
+      factory?: string;
       ops?: string;
       admin?: string;
       pools?: string[];
@@ -41,6 +42,7 @@ async function load() {
       pools: buildPoolOptions(rows, config) as PoolOption[],
       invoices: await invoicesRes.json() as Invoice[],
       registry: config.registry ?? '',
+      factory: config.factory ?? '',
       ops: config.ops ?? '',
       admin: config.admin ?? '',
       network: config.networkPassphrase ?? '',
@@ -49,14 +51,14 @@ async function load() {
     };
   } catch (error) {
     return {
-      pools: [] as PoolOption[], invoices: [] as Invoice[], registry: '', ops: '', admin: '',
+      pools: [] as PoolOption[], invoices: [] as Invoice[], registry: '', factory: '', ops: '', admin: '',
       network: '', indexerLag: 0, error: String(error),
     };
   }
 }
 
 export default async function Page() {
-  const { pools, invoices, registry, ops, admin, network, indexerLag, error } = await load();
+  const { pools, invoices, registry, factory, ops, admin, network, indexerLag, error } = await load();
 
   return (
     <AppShell
@@ -72,6 +74,7 @@ export default async function Page() {
         pools={pools}
         invoices={invoices}
         registry={registry}
+        factory={factory}
         ops={ops}
         admin={admin}
         network={network}
