@@ -37,11 +37,11 @@ Allow **20 minutes of setup** and **4 minutes on stage**.
 | Varial network | **Testnet** | Passphrase `Test SDF Network ; September 2015`. Wrong network = no signing. |
 | Backup | Screenshots + recorded run | See §7. Use it if the network or wallet fails live. |
 
-**Do not create a fresh wallet for the demo.** A new wallet needs KYC **and** pool whitelisting
-**and** mock USDT. Persona sandbox credentials are configured and the KYC template is deployed;
-`/kyc/start` was verified live. If asked how a new investor onboards, say the Verify identity
-button opens Persona's hosted flow and the result comes back by signed webhook. For the live
-demo, still use `investor-1` so nothing depends on the webhook arriving on time.
+**Do not create a fresh wallet for the stage demo.** A new wallet needs XLM, a mock-USDT
+trustline, mock USDT, KYC **and** pool whitelisting. Persona sandbox credentials are configured
+and the KYC template is deployed; `/kyc/start` was verified live. For the live demo, still use
+`investor-1` so nothing depends on the webhook arriving on time. Live testers can onboard
+themselves with the **Get test USDT** button — see §5a.
 
 ### Test identities (for recognition only — never type these into the UI)
 
@@ -178,6 +178,30 @@ Keep the focus on the investor app. The investor flow is the story.
 
 ---
 
+## 5a. Onboarding a live tester (after the demo, once the faucet is deployed)
+
+A tester uses their **own** wallet in desktop Varial on **Testnet**. Mobile wallets cannot sign,
+so desktop is required. The investor app's **Get test USDT** button does three things in order:
+
+1. **Funds XLM** with friendbot if the account does not exist yet (funding only — no keys held).
+2. **Builds a mock-USDT trustline** and asks the tester to approve it in Varial. This step cannot
+   be automated: only the wallet owner can sign. Without the trustline the token mint fails.
+3. **Mints 5,000 mock USDT** once per wallet. A second click is capped and says the wallet
+   already received its test USDT. The balance refreshes on screen.
+
+Then the real gates still apply:
+
+- Click **Verify identity** to open the Persona sandbox KYC flow and wait for the signed webhook.
+- Ask ops/admin to whitelist the wallet for the chosen pool in **Admin → KYC / whitelist**.
+- Only then can the tester invest. The mint gave them test tokens, not permission.
+
+The faucet holds only a dedicated **testnet mock-USDT issuer key** and only mints that one test
+asset. It never holds a user, ops or admin key. Do not present the faucet as a production feature.
+
+**Status right now:** the faucet is local-only and has **not** been deployed. The live investor app
+does not show the button yet. Deploy `audacity-faucet` and the API with the faucet secrets first
+(see [DEPLOYMENT.md](./DEPLOYMENT.md)).
+
 ## 6. Why a wallet can show zero position or one token
 
 - Tokens are **minted at epoch close**, not when you press Invest. A fresh deposit appears as a
@@ -240,3 +264,5 @@ field, or share a screenshot showing a seed phrase.
 - Confirmation that Workers is on the **Paid** plan and lag stays in the tens.
 - Completion of the Persona template deployment to Sandbox (a Persona Admin is handling it).
 - A short walkthrough of this runbook the day before the pitch.
+- **After** the pitch: deploy the faucet and updated API so live testers see **Get test USDT**,
+  then whitelist each tester in Admin once their KYC webhook returns `passed`.

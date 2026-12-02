@@ -28,6 +28,7 @@ export default async function Page() {
   let fx: Fx | null = null;
   let stats: Stats | null = null;
   let sampleInvoice: InvoiceRow | null = null;
+  let poolAsset = '';
   let error: string | null = null;
   try {
     const [poolRes, configRes, healthRes, fxRes] = await Promise.all([
@@ -41,9 +42,10 @@ export default async function Page() {
     const rows = await poolRes.json() as PoolRow[];
     const config = await configRes.json() as {
       assetLabels?: Record<string, string>; pools?: string[];
-      networkPassphrase?: string; originator?: string; defaultPool?: string;
+      networkPassphrase?: string; originator?: string; defaultPool?: string; poolAsset?: string;
     };
     network = config.networkPassphrase ?? '';
+    poolAsset = config.poolAsset ?? '';
     if (fxRes.ok) fx = await fxRes.json() as Fx;
     poolOptions = buildPoolOptions(rows, config);
     const firstActive = poolOptions.find((p) => !p.deprecated) ?? poolOptions[0];
@@ -72,7 +74,7 @@ export default async function Page() {
     <AppShell role="Investor" indexerLag={lag} wallet={<WalletButton />}>
       <UiStyles />
       {error && <Notice>Indexer API unavailable: {error}</Notice>}
-      <InvestorConsole pools={poolOptions} epochs={epochs} network={network} fx={fx} stats={stats} sampleInvoice={sampleInvoice} />
+      <InvestorConsole pools={poolOptions} epochs={epochs} network={network} fx={fx} stats={stats} sampleInvoice={sampleInvoice} poolAsset={poolAsset} />
     </AppShell>
   );
 }

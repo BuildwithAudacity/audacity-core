@@ -20,6 +20,9 @@ export interface ApiOptions {
   originatorAddress?: string;
   indexerIngestUrl?: string;
   indexerIngestSecret?: string;
+  faucetUrl?: string;
+  faucetSecret?: string;
+  poolAssetAddress?: string;
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
@@ -527,6 +530,51 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
             [pool],
           );
         json(res, 200, rows);
+        return;
+      }
+
+      if (req.method === 'GET' && path === '/balance') {
+        const wallet = String(url.searchParams.get('wallet') ?? '');
+        const asset = String(url.searchParams.get('asset') ?? options.poolAssetAddress ?? '');
+        if (!wallet || !asset) { json(res, 400, { error: 'wallet and asset are required' }); return; }
+        try {
+          const source = options.opsAddress || options.originatorAddress || asset;
+          const account = await stellar.getAccount(source);
+          const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+            fee: '100', networkPassphrase: passphrase,
+          })
+            .addOperation(new Contract(asset).call('balance', nativeToScVal(wallet, { type: 'address' })))
+            .setTimeout(30)
+            .build();
+          const simulation = await stellar.simulateTransaction(tx) as any;
+          if (rpc.Api.isSimulationError(simulation)) throw new Error(String(simulation.error));
+          json(res, 200, { wallet, asset, balance: scValToNative(simulation.result.retval).toString() });
+        } catch (error) {
+          json(res, 502, { error: String(error) });
+        }
+        return;
+      }
+
+      if ((path === '/faucet/fund' || path === '/faucet/mint') && req.method === 'POST') {
+        if (!options.faucetUrl || !options.faucetSecret) {
+          json(res, 503, { error: 'faucet is not configured' }); return;
+        }
+        try {
+          const b = await body(req) as Record<string, unknown>;
+          const faucetPath = path.startsWith('/faucet/') ? path.slice('/faucet'.length) : path;
+          const response = await fetch(`${options.faucetUrl}${faucetPath}`, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-faucet-secret': options.faucetSecret,
+            },
+            body: JSON.stringify({ wallet: String(b.wallet ?? '') }),
+          });
+          const payload = await response.json();
+          json(res, response.status, payload);
+        } catch (error) {
+          json(res, 502, { error: String(error) });
+        }
         return;
       }
 

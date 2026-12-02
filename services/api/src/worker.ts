@@ -62,6 +62,9 @@ export default {
       originatorAddress: envValue(env, 'ORIGINATOR_ADDRESS'),
       indexerIngestUrl: envValue(env, 'INDEXER_INGEST_URL'),
       indexerIngestSecret: envValue(env, 'INDEXER_INGEST_SECRET'),
+      faucetUrl: envValue(env, 'FAUCET_URL'),
+      faucetSecret: envValue(env, 'FAUCET_SECRET'),
+      poolAssetAddress: envValue(env, 'POOL_ASSET_ADDRESS'),
       waitUntil: ctx.waitUntil.bind(ctx),
     });
     const { res, done } = toResponse();

@@ -33,6 +33,8 @@ export default defineConfig({
       PERSONA_TEMPLATE_ID: bindings.secret(),
       INDEXER_INGEST_URL: text("INDEXER_INGEST_URL"),
       INDEXER_INGEST_SECRET: bindings.secret(),
+      FAUCET_URL: text("FAUCET_URL"),
+      FAUCET_SECRET: bindings.secret(),
     },
   }),
 });

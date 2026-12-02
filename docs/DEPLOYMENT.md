@@ -20,6 +20,11 @@ Backend Workers (deployed):
 - `audacity-indexer` (Cron `*/1 * * * *`) — ingests Soroban events
 - `audacity-keeper` (Cron `*/5 * * * *`) — late/default and TTL actions
 
+Backend Worker (built locally, **not deployed until after the demo**):
+
+- `audacity-faucet` — testnet-only XLM funding and capped mock-USDT minting for live testers,
+  exposed through the API as `POST /faucet/fund` and `POST /faucet/mint`
+
 Live demo URLs are in [DEMO-HANDOFF.md](./DEMO-HANDOFF.md).
 
 Each app has `cloudflare.config.ts` with `accountId` set and `deploy:vinext` script. The existing Next.js commands remain available for local development.
@@ -72,6 +77,28 @@ Two settings matter after the plan upgrade:
 - `services/indexer/cloudflare.config.ts` sets `limits: { cpuMs: 300000 }` (the `cf/config` key is `cpuMs`, not `cpu_ms`). The Worker was redeployed after the upgrade so it picked up the new budget. Verify with `cf workers versions get latest --worker audacity-indexer`.
 - Hyperdrive query caching is **disabled** on `audacity-neon`: `cf hyperdrive edit <id> --caching-disabled true`. Hyperdrive caches SELECT results and does not invalidate them when the indexer writes, which made `/health` report a stale cursor. Financial reads must be fresh.
 - Apply `infra/db/006_indexer_cursor_monotonic.sql`. Cron runs can overlap (a run may take several minutes while the schedule is one minute), and an older run finishing late could move `indexer_state.consumed_ledger` backwards. `setConsumedLedger()` uses `GREATEST()` and the trigger is the second line of defence so even an older Worker version cannot rewind the cursor. `resetConsumedLedger()` disables the trigger only for an intentional full rebuild.
+- Apply `infra/db/008_faucet_grants.sql` before enabling the faucet. It creates `faucet_grants`, the one-grant-per-wallet cap table.
+
+## Testnet faucet (local-only until after the demo)
+
+`services/faucet` funds XLM through friendbot and mints **5,000 mock USDT** per wallet once. It
+uses the API proxy routes, so the investor app never calls the faucet directly. The API needs
+`FAUCET_URL` and `FAUCET_SECRET`; the faucet needs `HYPERDRIVE`, `ISSUER_SECRET`, `FAUCET_SECRET`,
+`POOL_ASSET_ADDRESS`, `TEST_MINT_AMOUNT` and the Stellar testnet RPC/passphrase values.
+
+Deploy order:
+
+1. Apply `infra/db/008_faucet_grants.sql` to Neon.
+2. Deploy `audacity-faucet` from `services/faucet` with `cf deploy` and `--secrets-file` for
+   `ISSUER_SECRET` and `FAUCET_SECRET`.
+3. Redeploy `audacity-api` with `FAUCET_URL`, `FAUCET_SECRET` and `POOL_ASSET_ADDRESS` available
+   to the Worker; otherwise `/config` will not expose `poolAsset` and the button will not work.
+4. Redeploy the investor app so its bundle includes the button.
+
+`ISSUER_SECRET` is a deliberate, scoped exception: it is the key for the **testnet mock-USDT
+issuer only** and is used solely by the faucet to mint that one test asset. No user, ops or admin
+signing key ever goes into the backend. The tester still signs their own trustline in Varial,
+completes Persona KYC and is whitelisted by ops/admin before investing.
 
 ## Verification
 
@@ -82,6 +109,10 @@ After each deployment:
 - Open each app hostname and confirm no "Data unavailable" or "API unavailable" banner; confirm real data loads.
 - Run `pnpm smoke` locally against the deployed API by setting `API_URL` / `NEXT_PUBLIC_API_URL`.
 - Check indexer lag stays below 5 ledgers. If it grows, inspect the indexer Cron logs for `exceededCpu`.
+- After the faucet is deployed: `curl -X POST https://api.audacitydao.com/faucet/fund` and
+  `/faucet/mint` with `{"wallet":"G..."}`; the first mint returns `minted: true` and the second
+  returns `minted: false`. A wallet without a mock-USDT trustline fails at mint with a contract
+  error — that is expected; the UI creates the trustline first, signed by the tester.
 
 ## Secrets
 
@@ -92,4 +123,6 @@ Never commit:
 - `KYC_WEBHOOK_SECRET`
 - Persona credentials: `PERSONA_API_KEY`, `PERSONA_WEBHOOK_SECRET`, `PERSONA_TEMPLATE_ID`
 - `INDEXER_INGEST_SECRET` and `INGEST_SECRET` (shared on-demand ingest secret)
-- Any signer keys (the backend must never hold signing keys)
+- `FAUCET_SECRET` (shared secret between the API and faucet Workers)
+- `ISSUER_SECRET` (testnet mock-USDT issuer key — faucet only, never a user/ops/admin key)
+- Any signer keys (the backend must never hold signing keys; `ISSUER_SECRET` is the one scoped exception above)

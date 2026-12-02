@@ -48,6 +48,7 @@ export function InvestorConsole({
   fx,
   stats,
   sampleInvoice,
+  poolAsset,
 }: {
   pools: PoolOption[];
   epochs: Epoch[];
@@ -55,6 +56,7 @@ export function InvestorConsole({
   fx: Fx | null;
   stats: Stats | null;
   sampleInvoice: SampleInvoice | null;
+  poolAsset: string;
 }) {
   const wallet = useWallet();
   const [pool, setPool] = useState(pools.find((p) => !p.deprecated)?.address ?? pools[0]?.address ?? '');
@@ -71,6 +73,7 @@ export function InvestorConsole({
   const [poolConfig, setPoolConfig] = useState<PoolConfig | null>(null);
   const [epochStatus, setEpochStatus] = useState<EpochStatus | null>(null);
   const [whitelisted, setWhitelisted] = useState<boolean | null>(null);
+  const [mockBalance, setMockBalance] = useState<bigint>(0n);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,6 +139,13 @@ export function InvestorConsole({
     try {
       setMessage(`Building ${label} transaction…`);
       const source = wallet.address ?? await wallet.connect();
+      if (method === 'request_deposit') {
+        const amount = BigInt(toSmallestUnits(investAmount) ?? '0');
+        if (amount > mockBalance) {
+          setMessage(`You have ${fromSmallestUnits(mockBalance, 2)} test USDT. Get test USDT first.`);
+          return;
+        }
+      }
       const result = await performAction({ apiUrl: API_URL, source, contract: pool, method, args, sign: wallet.sign });
       setResultHash(result.hash ?? '');
       setMessage(`${label} submitted${result.hash ? '' : ` — ${result.status ?? 'accepted'}`}`);
@@ -169,6 +179,69 @@ export function InvestorConsole({
       setMessage(`Unable to ${label}. ${errorMessage(error)}`);
     }
   }
+
+  async function getTestUsdt() {
+    setResultHash('');
+    try {
+      const source = wallet.address ?? await wallet.connect();
+      setMessage('Preparing your test wallet…');
+      const funded = await fetch(`${API_URL}/faucet/fund`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ wallet: source }),
+      });
+      if (!funded.ok) throw new Error((await funded.json() as { error?: string }).error ?? 'funding failed');
+
+      setMessage('Approve the trustline in Varial to receive mock USDT.');
+      const built = await fetch(`${API_URL}/tx/build`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          source, contract: poolAsset, method: 'trust',
+          args: [{ type: 'address', value: source }],
+        }),
+      });
+      const xdr = await built.json() as { xdr?: string; networkPassphrase?: string; error?: string };
+      if (!xdr.xdr || !xdr.networkPassphrase) throw new Error(xdr.error ?? 'could not build trustline');
+      const signed = await wallet.sign(xdr.xdr, xdr.networkPassphrase);
+      const submitted = await fetch(`${API_URL}/tx/submit`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-source': source },
+        body: JSON.stringify({ signedXdr: signed }),
+      });
+      const submitResult = await submitted.json() as { status?: string; hash?: string; error?: string };
+      if (!submitted.ok) throw new Error(submitResult.error ?? 'trustline transaction failed');
+
+      setMessage('Minting 5,000 test USDT…');
+      const mint = await fetch(`${API_URL}/faucet/mint`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ wallet: source }),
+      });
+      const mintResult = await mint.json() as { minted?: boolean; error?: string; hash?: string };
+      if (!mint.ok) throw new Error(mintResult.error ?? 'mint failed');
+      setResultHash(mintResult.hash ?? submitResult.hash ?? '');
+      setMessage(mintResult.minted
+        ? '5,000 test USDT added to your wallet. KYC and whitelisting are still required to invest.'
+        : 'This wallet already received its test USDT.');
+      const bal = await fetch(
+        `${API_URL}/balance?wallet=${encodeURIComponent(source)}&asset=${encodeURIComponent(poolAsset)}`,
+        { cache: 'no-store' },
+      );
+      if (bal.ok) setMockBalance(BigInt((await bal.json() as { balance?: string }).balance ?? '0'));
+    } catch (error) {
+      setMessage(`Unable to get test USDT. ${errorMessage(error)}`);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!wallet.address || !poolAsset) { setMockBalance(0n); return; }
+    void fetch(
+      `${API_URL}/balance?wallet=${encodeURIComponent(wallet.address)}&asset=${encodeURIComponent(poolAsset)}`,
+      { cache: 'no-store' },
+    )
+      .then((r) => r.ok ? r.json() as Promise<{ balance?: string }> : null)
+      .then((data) => { if (!cancelled) setMockBalance(BigInt(data?.balance ?? '0')); })
+      .catch(() => { if (!cancelled) setMockBalance(0n); });
+    return () => { cancelled = true; };
+  }, [wallet.address, poolAsset]);
 
   const kycApproved = kycStatus !== 'Not approved yet' && kycStatus !== 'Not checked';
   const hasShares = positions.length > 0;
@@ -283,6 +356,16 @@ export function InvestorConsole({
           </div>
         </Card>
       </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-3">
+        <div>
+          <div className="text-[11px] tracking-wider text-muted-foreground uppercase">Test USDT in your wallet</div>
+          <div className="text-lg font-semibold tabular-nums">{fromSmallestUnits(mockBalance, 2)}</div>
+        </div>
+        {mockBalance < 100_000_000n && (
+          <Button variant="outline" onClick={() => void getTestUsdt()}>Get test USDT</Button>
+        )}
+      </div>
 
       <NextStep
         sentence={!kycApproved

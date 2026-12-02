@@ -14,6 +14,9 @@ const server = createApi(db, {
   originatorAddress: process.env.ORIGINATOR_ADDRESS,
   indexerIngestUrl: process.env.INDEXER_INGEST_URL,
   indexerIngestSecret: process.env.INDEXER_INGEST_SECRET,
+  faucetUrl: process.env.FAUCET_URL,
+  faucetSecret: process.env.FAUCET_SECRET,
+  poolAssetAddress: process.env.POOL_ASSET_ADDRESS,
 });
 
 server.listen(port, () => console.log(`api listening on ${port}`));
