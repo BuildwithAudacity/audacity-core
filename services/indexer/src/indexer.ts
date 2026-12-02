@@ -124,14 +124,35 @@ function rpcUrls(primary: string): string[] {
   return [primary, ...extra.filter((u) => u !== primary)];
 }
 
+/** Only these contracts matter to our projections. Everything else on testnet is noise. */
+async function relevantContracts(db: Queryable): Promise<string[]> {
+  const configured = [
+    process.env.REGISTRY_ADDRESS,
+    process.env.FACTORY_ADDRESS,
+    process.env.POOL_1_ADDRESS,
+    process.env.POOL_2_ADDRESS,
+    ...(process.env.ORIGINATOR_POOLS ?? '').split(','),
+  ].map((value) => String(value ?? '').trim()).filter(Boolean);
+  const { rows } = await db.query('SELECT address FROM vaults');
+  for (const row of rows) configured.push(String(row.address));
+  const { rows: assignments } = await db.query('SELECT pool FROM pool_originators');
+  for (const row of assignments) configured.push(String(row.pool));
+  return [...new Set(configured)];
+}
+
 export async function ingestPage(
   db: Queryable,
   rpcUrl: string,
   params: PageParams,
 ): Promise<{ count: number; cursor?: string; latestLedger: number; lastEventLedger: number }> {
+  const contractIds = await relevantContracts(db);
+  if (!contractIds.length) {
+    return { count: 0, cursor: undefined, latestLedger: 0, lastEventLedger: 0 };
+  }
+  const filters = [{ type: 'contract', contractIds }];
   const request = params.cursor
-    ? { filters: [], cursor: params.cursor, limit: params.limit ?? 200 }
-    : { filters: [], startLedger: params.startLedger ?? 1, limit: params.limit ?? 200 };
+    ? { filters, cursor: params.cursor, limit: params.limit ?? 200 }
+    : { filters, startLedger: params.startLedger ?? 1, limit: params.limit ?? 200 };
   // Rotate through RPC providers on failure so one flaky public endpoint
   // cannot stall the indexer. Keep retrying the whole list a few times.
   const urls = rpcUrls(rpcUrl);
