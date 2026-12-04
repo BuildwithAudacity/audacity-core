@@ -35,6 +35,17 @@ function addDaysIso(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+async function computeBundleHash(hashes: string[]): Promise<string> {
+  const clean = hashes.filter((h) => /^[a-f0-9]{64}$/i.test(h)).map((h) => h.toLowerCase()).sort();
+  if (clean.length === 0) return '';
+  if (clean.length === 1) return clean[0];
+  const bytes = new TextEncoder().encode(clean.join(':'));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 export function OrgAddView() {
   const wallet = useWallet();
   const { config, assignedPools, defaultPool, fxRate, refresh } = useOriginator();
@@ -56,6 +67,7 @@ export function OrgAddView() {
   const [d2Name, setD2Name] = useState('');
   const [d3Name, setD3Name] = useState('');
   const [uploadedDocIds, setUploadedDocIds] = useState<number[]>([]);
+  const [docHashes, setDocHashes] = useState<Partial<Record<'d1' | 'd2' | 'd3', string>>>({});
   const [savedCarriers, setSavedCarriers] = useState<ApiCarrier[]>([]);
   const [docHash, setDocHash] = useState('');
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
@@ -81,6 +93,18 @@ export function OrgAddView() {
     ? selectedPool.config.approved_shippers
     : ['SHIP-A', 'SHIP-B', 'SHIP-C'];
   const advRate = toNum(selectedPool?.config?.advance_rate_bps, 8500) / 10_000;
+  const minTenorDays = toNum(selectedPool?.config?.min_tenor_days, config?.poolRules?.minTenorDays ?? 30) || 30;
+  const maxTenorDays = toNum(selectedPool?.config?.max_tenor_days, config?.poolRules?.maxTenorDays ?? 90) || 90;
+  const deliveredMs = Date.parse(deliveredOn);
+  const dueMs = Date.parse(dueBy);
+  const tenorDays = Number.isFinite(deliveredMs) && Number.isFinite(dueMs)
+    ? Math.round((dueMs - deliveredMs) / 86_400_000)
+    : Number.NaN;
+  const tenorErr = !Number.isFinite(tenorDays)
+    ? 'Enter valid delivery and due dates.'
+    : tenorDays < minTenorDays || tenorDays > maxTenorDays
+      ? `Must be between ${minTenorDays} and ${maxTenorDays} days after delivery (currently ${tenorDays} days).`
+      : '';
 
   const usdt = nairaAmount / (fxRate || 1444);
   const maxAdvance = usdt * advRate;
@@ -126,15 +150,13 @@ export function OrgAddView() {
       if (json.id && Number.isFinite(Number(json.id))) {
         setUploadedDocIds((prev) => Array.from(new Set([...prev, Number(json.id)])));
       }
-      if (key === 'd1') {
-        setD1Name(file.name);
-        setDocHash(json.sha256);
-      } else if (key === 'd2') {
-        setD2Name(file.name);
-        if (!docHash) setDocHash(json.sha256);
-      } else {
-        setD3Name(file.name);
-      }
+      const nextHashes = { ...docHashes, [key]: json.sha256 };
+      setDocHashes(nextHashes);
+      const bundle = await computeBundleHash(Object.values(nextHashes).filter((v): v is string => Boolean(v)));
+      setDocHash(bundle || json.sha256);
+      if (key === 'd1') setD1Name(file.name);
+      else if (key === 'd2') setD2Name(file.name);
+      else setD3Name(file.name);
     } catch (e) {
       setDocErr(errorMessage(e));
     } finally {
@@ -171,23 +193,29 @@ export function OrgAddView() {
       });
       setTxHash(res.hash ?? '');
       if (uploadedDocIds.length > 0 || docHash) {
-        apiJson<ApiInvoice[]>('/invoices?limit=200')
-          .then((list) => {
+        const invNum = invoiceNumber.trim();
+        const idsToLink = [...uploadedDocIds];
+        const hashToLink = docHash;
+        void (async () => {
+          for (let attempt = 0; attempt < 4; attempt += 1) {
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 1500));
+            const list = await apiJson<ApiInvoice[]>('/invoices?limit=200').catch(() => []);
             const match = list.find(
-              (inv) => inv.invoice_number === invoiceNumber.trim() || (docHash && inv.doc_hash === docHash),
+              (inv) => inv.invoice_number === invNum || (hashToLink && inv.doc_hash === hashToLink),
             );
-            if (!match) return;
-            return fetch(`${getReceivablesApiUrl()}/documents/link`, {
+            if (!match) continue;
+            await fetch(`${getReceivablesApiUrl()}/documents/link`, {
               method: 'PATCH',
               headers: { 'content-type': 'application/json' },
               body: JSON.stringify({
                 invoiceId: Number(match.id),
-                documentIds: uploadedDocIds,
-                docHash,
+                documentIds: idsToLink,
+                docHash: hashToLink,
               }),
-            });
-          })
-          .catch(() => {});
+            }).catch(() => {});
+            break;
+          }
+        })();
       }
       setStep(4);
       refresh();
@@ -205,6 +233,7 @@ export function OrgAddView() {
     setD2Name('');
     setD3Name('');
     setUploadedDocIds([]);
+    setDocHashes({});
     setDocHash('');
     setConfirmed(false);
     setSubmitErr('');
@@ -357,13 +386,13 @@ export function OrgAddView() {
                     <input type="date" value={deliveredOn} onChange={(e) => setDeliveredOn(e.target.value)} />
                   </span>
                 </label>
-                <label className="au-field">
+                <label className={`au-field ${tenorErr ? 'error' : ''}`}>
                   <span className="au-label plain" style={{ color: 'var(--ink-2)' }}>Customer pays by</span>
                   <span className="au-input">
                     <input type="date" value={dueBy} onChange={(e) => setDueBy(e.target.value)} />
                   </span>
                   <span className="help">
-                    Must be between {config?.poolRules?.minTenorDays ?? 30} and {config?.poolRules?.maxTenorDays ?? 90} days.
+                    {tenorErr || `Must be between ${minTenorDays} and ${maxTenorDays} days after delivery.`}
                   </span>
                 </label>
                 <label className="au-field">
@@ -384,7 +413,7 @@ export function OrgAddView() {
                 <button
                   type="button"
                   className="au-btn primary"
-                  disabled={!invoiceNumber.trim() || nairaAmount <= 0}
+                  disabled={!invoiceNumber.trim() || nairaAmount <= 0 || Boolean(tenorErr)}
                   onClick={() => setStep(2)}
                 >
                   Continue{' '}
@@ -456,7 +485,8 @@ export function OrgAddView() {
 
               {docHash && (
                 <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-                  Document fingerprint: <span className="data" style={{ color: 'var(--ink)' }}>{docHash.slice(0, 20)}…</span>
+                  Bundle fingerprint ({docCount} file{docCount === 1 ? '' : 's'}):{' '}
+                  <span className="data" style={{ color: 'var(--ink)' }}>{docHash.slice(0, 20)}…</span>
                 </div>
               )}
 

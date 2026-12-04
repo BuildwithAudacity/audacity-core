@@ -42,6 +42,7 @@ export function InvestorShell({
   const wallet = useWallet();
   const {
     pools,
+    selectedPool,
     selectedPoolAddress,
     setSelectedPoolAddress,
     activeWallet,
@@ -57,8 +58,9 @@ export function InvestorShell({
   const [connecting, setConnecting] = useState(false);
   const [walletErr, setWalletErr] = useState('');
 
-  const pendingCount = requests.filter((r) => r.status === 'pending').length;
+  const pendingCount = requests.filter((r) => r.status === 'pending' || r.status === 'partial').length;
   const lateCount = Number(stats?.late ?? 0);
+  const lateAfterDays = Number(selectedPool?.config?.late_after_days ?? 30) || 30;
   const isPublicPage = active === 'pools' || active === 'track';
   const needsWallet = !isPublicPage && !isConnectedWallet && !isDemoMode;
 
@@ -206,7 +208,7 @@ export function InvestorShell({
                   {lateCount > 0 && (
                     <div>
                       <strong style={{ color: 'var(--warning)' }}>{lateCount}</strong>{' '}
-                      invoice{lateCount === 1 ? '' : 's'} currently late (over 30 days).
+                      invoice{lateCount === 1 ? '' : 's'} currently late (over {lateAfterDays} days).
                     </div>
                   )}
                 </div>

@@ -392,7 +392,7 @@ export function InvestorStartView() {
                   </span>
                   <span style={{ fontWeight: 600 }}>{kycTitle}</span>
                   <span style={{ fontSize: 13, lineHeight: '18px', color: 'var(--ink-3)' }}>
-                    The check opens here. Your details go straight to our partner; Audacity only sees whether you passed.
+                    Verification opens in a new tab with our partner. Your details go straight to Persona; Audacity only sees whether you passed.
                   </span>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <button
