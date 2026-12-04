@@ -35,6 +35,7 @@ export function InvestorActivityView() {
   const tx = useTxProgress();
   const {
     selectedPool,
+    assetSymbol,
     activeWallet,
     requests,
     epochs,
@@ -177,7 +178,7 @@ export function InvestorActivityView() {
                   const remainingAmt = Math.max(0, totalAmt - filledAmt);
                   const isPartial = r.status === 'partial';
                   const amountText = r.kind === 'deposit'
-                    ? `${fmtMoney(totalAmt)} USDT`
+                    ? `${fmtMoney(totalAmt)} ${assetSymbol}`
                     : isPartial
                       ? `${fmtMoney(remainingAmt)} of ${fmtMoney(totalAmt)} shares`
                       : `${fmtMoney(totalAmt)} shares`;
@@ -220,7 +221,7 @@ export function InvestorActivityView() {
             <p>
               {lastCancelled
                 ? (lastCancelled.kind === 'deposit'
-                  ? `Your request was cancelled and the ${fmtMoney(lastCancelled.amount)} USDT is back in your wallet.`
+                  ? `Your request was cancelled and the ${fmtMoney(lastCancelled.amount)} ${assetSymbol} is back in your wallet.`
                   : `Your cash-out request was cancelled and your ${fmtMoney(lastCancelled.amount)} shares are unlocked.`)
                 : 'No pending investment or cash-out requests in this pool right now.'}
             </p>
@@ -243,7 +244,7 @@ export function InvestorActivityView() {
             <div className="au-stat">
               <div className="v md">
                 {fmtMoney(safeValue)}{' '}
-                <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>{assetSymbol}</span>
               </div>
             </div>
             <a
@@ -267,7 +268,7 @@ export function InvestorActivityView() {
             <div className="au-stat">
               <div className="v md">
                 {fmtMoney(riskValue)}{' '}
-                <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>{assetSymbol}</span>
               </div>
             </div>
             <a
@@ -313,7 +314,7 @@ export function InvestorActivityView() {
                   const filled = fromUnits(r.filled);
                   const estPrice = r.tranche === 'Senior' ? seniorPrice : juniorPrice;
                   const reqText = r.kind === 'deposit'
-                    ? `${fmtMoney(amt)} USDT`
+                    ? `${fmtMoney(amt)} ${assetSymbol}`
                     : `${fmtMoney(amt)} shares`;
                   const gotText = isCancelled
                     ? (r.kind === 'deposit' ? 'Returned to wallet' : 'Shares unlocked')
@@ -364,7 +365,7 @@ export function InvestorActivityView() {
               <tr>
                 <th>Round</th>
                 <th>Closed</th>
-                <th className="r">Pool value (USDT)</th>
+                <th className="r">Pool value ({assetSymbol})</th>
                 <th className="r">Safe share price</th>
                 <th className="r">Riskier share price</th>
                 <th>Note</th>
@@ -462,7 +463,7 @@ export function InvestorActivityView() {
                   </span>
                   <div className="v lg">
                     {fmtMoney(recAmount)}
-                    <small>{openRec.kind === 'deposit' ? 'USDT' : 'shares'}</small>
+                    <small>{openRec.kind === 'deposit' ? assetSymbol : 'shares'}</small>
                   </div>
                 </div>
               </div>
@@ -478,7 +479,7 @@ export function InvestorActivityView() {
                 </div>
                 <div className="au-kv">
                   <span>Current share price</span>
-                  <span>{recSharePrice.toFixed(4)} USDT</span>
+                  <span>{recSharePrice.toFixed(4)} {assetSymbol}</span>
                 </div>
                 <div className="au-kv">
                   <span>{openRec.kind === 'deposit' ? 'Shares received' : 'Shares redeemed'}</span>
@@ -547,7 +548,7 @@ export function InvestorActivityView() {
                   dateLabel: formatRequestDateTime(openRec.day),
                   poolName: selectedPool?.name ?? 'Freight Pool I',
                   shareLabel: openRec.tranche === 'Senior' ? 'Safe share' : 'Riskier share',
-                  amountLabel: `${fmtMoney(recAmount)} ${openRec.kind === 'deposit' ? 'USDT' : 'shares'}`,
+                  amountLabel: `${fmtMoney(recAmount)} ${openRec.kind === 'deposit' ? assetSymbol : 'shares'}`,
                   statusLabel: openRec.status,
                   wallet: activeWallet,
                   txHash: recVault?.address ?? selectedPool?.address,

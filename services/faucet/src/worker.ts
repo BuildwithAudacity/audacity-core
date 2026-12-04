@@ -5,10 +5,12 @@ import { fundAccount, mintTokens, type FaucetConfig } from './service.ts';
 interface Env {
   HYPERDRIVE: { connectionString: string };
   ISSUER_SECRET?: string;
+  SECOND_ISSUER_SECRET?: string;
   FAUCET_SECRET?: string;
   STELLAR_RPC_URL?: string;
   STELLAR_NETWORK_PASSPHRASE?: string;
   POOL_ASSET_ADDRESS?: string;
+  SECOND_TEST_ASSET_ADDRESS?: string;
   TEST_MINT_AMOUNT?: string;
 }
 
@@ -24,17 +26,31 @@ export default {
     }
     const url = new URL(request.url);
     let wallet = '';
+    let requestedAsset = '';
     try {
-      const body = await request.json() as { wallet?: string };
+      const body = await request.json() as { wallet?: string; asset?: string };
       wallet = String(body.wallet ?? '');
+      requestedAsset = String(body.asset ?? '').trim();
     } catch { /* handled by validation below */ }
     if (!/^G[A-Z2-7]{55}$/.test(wallet)) return error(400, 'invalid wallet address');
+
+    const isSecondAsset = Boolean(
+      requestedAsset && env.SECOND_TEST_ASSET_ADDRESS && requestedAsset === env.SECOND_TEST_ASSET_ADDRESS,
+    );
+    if (
+      url.pathname === '/mint' &&
+      requestedAsset &&
+      !isSecondAsset &&
+      requestedAsset !== env.POOL_ASSET_ADDRESS
+    ) {
+      return error(400, 'unsupported faucet asset');
+    }
 
     const config: FaucetConfig = {
       rpcUrl: env.STELLAR_RPC_URL || 'https://soroban-testnet.stellar.org',
       passphrase: env.STELLAR_NETWORK_PASSPHRASE || 'Test SDF Network ; September 2015',
-      issuerSecret: env.ISSUER_SECRET || '',
-      poolAsset: env.POOL_ASSET_ADDRESS || '',
+      issuerSecret: isSecondAsset ? (env.SECOND_ISSUER_SECRET || '') : (env.ISSUER_SECRET || ''),
+      poolAsset: isSecondAsset ? (env.SECOND_TEST_ASSET_ADDRESS || '') : (env.POOL_ASSET_ADDRESS || ''),
       amount: env.TEST_MINT_AMOUNT || '50000000000',
     };
     const pool = new pg.Pool({ connectionString: env.HYPERDRIVE.connectionString });

@@ -29,6 +29,7 @@ export function InvestorMoveView() {
   const {
     config,
     selectedPool,
+    assetSymbol,
     requests,
     safeShares,
     riskShares,
@@ -79,9 +80,9 @@ export function InvestorMoveView() {
 
   let err = '';
   if (amount <= 0) err = 'Enter an amount.';
-  else if (inv && amount < 100) err = 'The minimum is 100 USDT.';
+  else if (inv && amount < 100) err = `The minimum is 100 ${assetSymbol}.`;
   else if (inv && depositCap > 0 && amount > depositCap) {
-    err = `This pool caps deposits at ${fmtMoney(depositCap)} USDT per wallet.`;
+    err = `This pool caps deposits at ${fmtMoney(depositCap)} ${assetSymbol} per wallet.`;
   } else if (max > 0 && amount > max) {
     err = inv
       ? 'That is more than your wallet balance.'
@@ -148,7 +149,7 @@ export function InvestorMoveView() {
   }
 
   async function handleGetTestUsdt() {
-    const poolAsset = config?.poolAsset ?? '';
+    const poolAsset = selectedPool?.asset || config?.poolAsset || '';
     if (!poolAsset) {
       setTxError('Pool asset address is not configured.');
       return;
@@ -170,7 +171,7 @@ export function InvestorMoveView() {
         throw new Error(body.error ?? `Funding failed (${funded.status})`);
       }
 
-      setFaucetMsg('Approve the trustline in Varial to receive test USDT…');
+      setFaucetMsg(`Approve the trustline in Varial to receive test ${assetSymbol}…`);
       const built = await fetch(`${apiUrl}/tx/build`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -196,30 +197,33 @@ export function InvestorMoveView() {
         throw new Error(subErr.error ?? 'Trustline transaction failed');
       }
 
-      setFaucetMsg('Minting 5,000 test USDT…');
+      setFaucetMsg(`Minting 5,000 test ${assetSymbol}…`);
       const mint = await fetch(`${apiUrl}/faucet/mint`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ wallet: source }),
+        body: JSON.stringify({ wallet: source, asset: poolAsset }),
       });
       const mintJson = await mint.json().catch(() => ({})) as { minted?: boolean; error?: string };
       if (!mint.ok) throw new Error(mintJson.error ?? `Mint failed (${mint.status})`);
       setFaucetMsg(
         mintJson.minted
-          ? '5,000 test USDT added to your wallet. Identity check and wallet approval are still required to invest.'
-          : 'This wallet already received its test USDT grant.',
+          ? `5,000 test ${assetSymbol} added to your wallet. Identity check and wallet approval are still required to invest.`
+          : `This wallet already received its test ${assetSymbol} grant.`,
       );
       refresh();
     } catch (e) {
       setFaucetMsg('');
-      setTxError(`Unable to get test USDT. ${errorMessage(e)}`);
+      setTxError(`Unable to get test ${assetSymbol}. ${errorMessage(e)}`);
     } finally {
       setFaucetBusy(false);
     }
   }
 
   const kycPassed = kyc?.status === 'passed';
-  const isFaucetPool = !selectedPool?.asset || !config?.poolAsset || selectedPool.asset === config.poolAsset;
+  const activeAsset = selectedPool?.asset || config?.poolAsset || '';
+  const isFaucetPool = Boolean(
+    activeAsset && (activeAsset === config?.poolAsset || activeAsset === config?.secondTestAsset),
+  );
 
   return (
     <InvestorShell active="move" maxWidth={1080}>
@@ -269,8 +273,8 @@ export function InvestorMoveView() {
                   </span>
                   <span style={{ font: '500 12px/16px var(--font-data)', color: 'var(--ink-2)' }}>
                     {inv
-                      ? `Price today ${seniorPrice.toFixed(4)} USDT`
-                      : `You hold ${fmtMoney(held.safe)} USDT`}
+                      ? `Price today ${seniorPrice.toFixed(4)} ${assetSymbol}`
+                      : `You hold ${fmtMoney(held.safe)} ${assetSymbol}`}
                   </span>
                 </button>
 
@@ -300,8 +304,8 @@ export function InvestorMoveView() {
                   </span>
                   <span style={{ font: '500 12px/16px var(--font-data)', color: 'var(--ink-2)' }}>
                     {inv
-                      ? `Price today ${juniorPrice.toFixed(4)} USDT`
-                      : `You hold ${fmtMoney(held.risk)} USDT`}
+                      ? `Price today ${juniorPrice.toFixed(4)} ${assetSymbol}`
+                      : `You hold ${fmtMoney(held.risk)} ${assetSymbol}`}
                   </span>
                 </button>
               </div>
@@ -321,7 +325,7 @@ export function InvestorMoveView() {
                   autoComplete="off"
                 />
                 <span className="au-token">
-                  <i>₮</i>USDT
+                  <i>{assetSymbol === 'USDT' ? '₮' : '$'}</i>{assetSymbol}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -340,19 +344,14 @@ export function InvestorMoveView() {
                       onClick={() => void handleGetTestUsdt()}
                       style={{ height: 24, padding: '0 8px', fontSize: 12 }}
                     >
-                      {faucetBusy ? 'Working…' : 'Get 5,000 test USDT'}
+                      {faucetBusy ? 'Working…' : `Get 5,000 test ${assetSymbol}`}
                     </button>
-                  )}
-                  {inv && balance < 100 && !isFaucetPool && (
-                    <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-                      Faucet mints Mock USDT (Freight Pool I)
-                    </span>
                   )}
                 </span>
               </div>
               <span className="help">
                 {err || (inv
-                  ? 'Minimum 100 USDT.'
+                  ? `Minimum 100 ${assetSymbol}.`
                   : 'Cash-outs are paid from money the pool has free, oldest requests first.')}
               </span>
             </div>
@@ -367,7 +366,7 @@ export function InvestorMoveView() {
               <IconClock />
               <span>
                 {inv
-                  ? 'Your USDT leaves your wallet now and joins the pool when our team closes the current round. Until then you can cancel.'
+                  ? `Your ${assetSymbol} leaves your wallet now and joins the pool when our team closes the current round. Until then you can cancel.`
                   : share === 'risk'
                     ? 'Your cash-out is paid when our team closes the current round, as long as the pool has free cash and the riskier share cushion stays above its minimum.'
                     : 'Your cash-out is paid when our team closes the current round, as long as the pool has enough money free. If not, it waits for the next round.'}
@@ -404,7 +403,7 @@ export function InvestorMoveView() {
               <span className="au-label">{inv ? 'You invest' : 'You cash out'}</span>
               <div className="v lg">
                 {fmtMoney(amount)}
-                <small>USDT</small>
+                <small>{assetSymbol}</small>
               </div>
             </div>
             <div style={{ display: 'grid' }}>
@@ -414,7 +413,7 @@ export function InvestorMoveView() {
               </div>
               <div className="au-kv">
                 <span>Today’s price</span>
-                <span>{price.toFixed(4)} USDT</span>
+                <span>{price.toFixed(4)} {assetSymbol}</span>
               </div>
               <div className="au-kv">
                 <span>{inv ? 'Shares you’d get' : 'Shares you’d hand back'}</span>
@@ -452,7 +451,7 @@ export function InvestorMoveView() {
             <span className="au-label">Request sent</span>
             <div className="v lg">
               {fmtMoney(amount)}
-              <small>USDT</small>
+              <small>{assetSymbol}</small>
             </div>
             <span className="sub" style={{ maxWidth: 460 }}>
               {inv

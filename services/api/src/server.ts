@@ -1019,7 +1019,10 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
               'content-type': 'application/json',
               'x-faucet-secret': options.faucetSecret,
             },
-            body: JSON.stringify({ wallet: String(b.wallet ?? '') }),
+            body: JSON.stringify({
+              wallet: String(b.wallet ?? ''),
+              ...(b.asset ? { asset: String(b.asset) } : {}),
+            }),
           });
           const payload = await response.json();
           json(res, response.status, payload);

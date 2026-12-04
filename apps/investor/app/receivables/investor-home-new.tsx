@@ -10,7 +10,7 @@ import { InvestorShell } from './investor-shell.tsx';
 import { useInvestor } from './investor-context.tsx';
 
 export function InvestorHomeNewView() {
-  const { pools, selectedPool, kyc, whitelisted } = useInvestor();
+  const { pools, selectedPool, assetSymbol, kyc, whitelisted } = useInvestor();
   const openPools = pools.filter((p) => !p.paused);
   const kycPassed = kyc?.status === 'passed';
   const needsSetup = !kycPassed || whitelisted === false;
@@ -44,7 +44,7 @@ export function InvestorHomeNewView() {
           <div className="au-stat">
             <span className="au-label">Your investment is worth</span>
             <div className="v hero" style={{ color: 'var(--ink-3)' }}>
-              0.00<small>USDT</small>
+              0.00<small>{assetSymbol}</small>
             </div>
             <span className="sub">Your shares and their value will show here after your first round.</span>
           </div>

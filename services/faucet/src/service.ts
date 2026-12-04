@@ -46,9 +46,9 @@ export async function mintTokens(
   if (!config.issuerSecret || !config.poolAsset) throw new Error('faucet is not configured');
 
   const granted = await db.query(
-    `INSERT INTO faucet_grants (wallet, amount, created_at)
-     VALUES ($1, $2, $3) ON CONFLICT (wallet) DO NOTHING RETURNING wallet`,
-    [wallet, config.amount, Date.now()],
+    `INSERT INTO faucet_grants (wallet, asset, amount, created_at)
+     VALUES ($1, $2, $3, $4) ON CONFLICT (wallet, asset) DO NOTHING RETURNING wallet`,
+    [wallet, config.poolAsset, config.amount, Date.now()],
   );
   if (!granted.rows.length) return { minted: false, amount: config.amount };
 
@@ -88,7 +88,7 @@ export async function mintTokens(
     }
     throw new Error(`mint transaction ${hash} did not confirm in time`);
   } catch (error) {
-    await db.query('DELETE FROM faucet_grants WHERE wallet = $1', [wallet]);
+    await db.query('DELETE FROM faucet_grants WHERE wallet = $1 AND asset = $2', [wallet, config.poolAsset]);
     throw error;
   }
 }

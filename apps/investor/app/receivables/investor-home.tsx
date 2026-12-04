@@ -17,6 +17,7 @@ export function InvestorHomeView() {
     loading,
     isConnectedWallet,
     selectedPool,
+    assetSymbol,
     requests,
     invoices,
     stats,
@@ -74,9 +75,9 @@ export function InvestorHomeView() {
   const exHoldback = Math.max(0, exampleFace - exAdvance - exIncome - exFees);
 
   const nextRoundSub = pendingDeposits.length === 1
-    ? `Our team closes each round by hand. Your ${fmtMoney(pendingDepositTotal)} USDT deposit will go in then.`
+    ? `Our team closes each round by hand. Your ${fmtMoney(pendingDepositTotal)} ${assetSymbol} deposit will go in then.`
     : pendingDeposits.length > 1
-      ? `Our team closes each round by hand. Your ${fmtMoney(pendingDepositTotal)} USDT across ${pendingDeposits.length} deposits will go in then.`
+      ? `Our team closes each round by hand. Your ${fmtMoney(pendingDepositTotal)} ${assetSymbol} across ${pendingDeposits.length} deposits will go in then.`
       : pending.length > 0
         ? `Our team closes each round by hand. Your ${pending.length} waiting request${pending.length === 1 ? '' : 's'} will be handled then.`
         : 'Our team closes each round by hand. Any new deposit or cash-out request will be handled then.';
@@ -110,7 +111,7 @@ export function InvestorHomeView() {
                 {loading ? <span className="au-skel lg" style={{ minWidth: 180, height: 42 }} /> : (
                   <>
                     {fmtMoney(portfolioValue)}
-                    <small>USDT</small>
+                    <small>{assetSymbol}</small>
                   </>
                 )}
               </div>
@@ -135,7 +136,7 @@ export function InvestorHomeView() {
                   {loading ? <span className="au-skel md" /> : (
                     <>
                       {fmtMoney(safeValue)}{' '}
-                      <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                      <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>{assetSymbol}</span>
                     </>
                   )}
                 </div>
@@ -155,7 +156,7 @@ export function InvestorHomeView() {
                   {loading ? <span className="au-skel md" /> : (
                     <>
                       {fmtMoney(riskValue)}{' '}
-                      <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                      <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>{assetSymbol}</span>
                     </>
                   )}
                 </div>
@@ -200,7 +201,7 @@ export function InvestorHomeView() {
           <div className="au-card quiet au-stat">
             <span className="au-label plain">Pool value</span>
             <div className="v md">{fmtMoney(selectedPool?.value ?? 0)}</div>
-            <span className="sub">USDT, at the last round</span>
+            <span className="sub">{assetSymbol}, at the last round</span>
           </div>
           <div className="au-card quiet au-stat">
             <span className="au-label positive" style={{ color: 'var(--ink-3)' }}>Safe share price</span>
@@ -225,7 +226,7 @@ export function InvestorHomeView() {
           <div className="au-card quiet au-stat">
             <span className="au-label plain">Paid out to carriers</span>
             <div className="v md">{fmtMoney(paidOutTotal, 0)}</div>
-            <span className="sub">USDT, across {fundedCount} invoice{fundedCount === 1 ? '' : 's'}</span>
+            <span className="sub">{assetSymbol}, across {fundedCount} invoice{fundedCount === 1 ? '' : 's'}</span>
           </div>
         </div>
       </div>

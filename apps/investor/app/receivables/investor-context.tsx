@@ -38,6 +38,7 @@ export interface InvestorState {
   selectedPoolAddress: string;
   setSelectedPoolAddress: (addr: string) => void;
   selectedPool: PoolWithPosition | null;
+  assetSymbol: string;
   positions: ApiPosition[];
   requests: ApiRequest[];
   epochs: ApiEpoch[];
@@ -312,6 +313,10 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
     [pools, selectedPoolAddress],
   );
   const selectedPoolAsset = selectedPool?.asset || config?.poolAsset || '';
+  const assetSymbol =
+    selectedPoolAsset && config?.secondTestAsset && selectedPoolAsset === config.secondTestAsset
+      ? 'TESTUSD'
+      : 'USDT';
 
   // Keep wallet token balance synced to the selected pool's asset (e.g. Pool 1 vs Pool 2)
   useEffect(() => {
@@ -364,6 +369,7 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
     selectedPoolAddress,
     setSelectedPoolAddress,
     selectedPool,
+    assetSymbol,
     positions,
     requests,
     epochs,
