@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truck pools — coming soon · Audacity</title>
+<script src="/site/_runtime/react.js"></script>
+<script src="/site/_runtime/react-dom.js"></script>
+<script src="/site/_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C0D0F}
+a{color:#FFFFFF}a:hover{color:#D5DBE7}
+button:disabled{opacity:.6;cursor:not-allowed}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0C0D0F; color: #FFFFFF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+<nav aria-label="Main" style="max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 76px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap;">
+<a href="/" style="display: inline-flex; gap: 10px; align-items: center; color: #FFFFFF; text-decoration: none; font-weight: 600;"><img src="/site/assets/d95eb33f58735951c2559b83ce28345d.png" alt="" style="width: 13px; height: 24px;">Audacity</a>
+<span style="flex: 1;"></span>
+<a href="https://receivables.audacitydao.com" style="color: #D5DBE7; text-decoration: none; font-size: 14px;">Receivables</a>
+<a href="/" style="color: #D5DBE7; text-decoration: none; font-size: 14px;">Back to home</a>
+</nav>
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 64px; align-items: flex-start;">
+<div style="flex: 3 1 520px; display: grid; gap: 28px;">
+<span style="display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: #B9C3D6;"><span style="width: 6px; height: 6px; background: #0C52FF;"></span>Truck pools · coming soon</span>
+<h1 style="margin: 0; font-size: clamp(40px, 5.5vw, 72px); line-height: 1.05; letter-spacing: -.03em; font-weight: 300;">Own a share of the trucks that <span style="font-weight: 600;">keep goods moving</span>.</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #C9D1E0; max-width: 560px;">Truck pools let you co-own working haulage trucks with other investors. The trucks are run by trusted operators, and you earn a share of what they make every month.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-top: 16px;">
+<div style="display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.14);"><span style="font-weight: 600; font-size: 16px;">Real trucks</span><span style="font-size: 14px; line-height: 1.6; color: #B9C3D6;">Each pool owns specific trucks, held by a separate company set up for the pool.</span></div>
+<div style="display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.14);"><span style="font-weight: 600; font-size: 16px;">Monthly income</span><span style="font-size: 14px; line-height: 1.6; color: #B9C3D6;">Operators pay for using the trucks, and that income is shared every month.</span></div>
+<div style="display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.14);"><span style="font-weight: 600; font-size: 16px;">Fully tracked</span><span style="font-size: 14px; line-height: 1.6; color: #B9C3D6;">Every payment is recorded on the blockchain, so you can see where returns come from.</span></div>
+</div>
+</div>
+<div id="waitlist" style="flex: 2 1 340px; background: #141519; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 32px; display: grid; gap: 20px;">
+<sc-if value="{{notJoined}}" hint-placeholder-val="{{true}}"><div style="display: grid; gap: 20px;">
+<div style="display: grid; gap: 8px;"><h2 style="margin: 0; font-size: 24px; font-weight: 500;">Join the waitlist</h2><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #B9C3D6;">Be first to hear when the first truck pool opens.</p></div>
+<label style="display: grid; gap: 8px;"><span style="font-size: 13px; color: #D5DBE7;">Email</span><input type="email" placeholder="name@company.com" autoComplete="email" value="{{email}}" onChange="{{onEmail}}" onKeyDown="{{onKeyDown}}" style="height: 48px; padding: 0 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #FFFFFF; font: inherit;"></label>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><p style="margin: -8px 0 0; font-size: 13px; color: #F87171;">{{err}}</p></sc-if>
+<button type="button" onClick="{{join}}" disabled="{{busy}}" style="height: 48px; border-radius: 999px; border: 0; background: #FFFFFF; color: #0C0D0F; font: 500 15px/1 'Plus Jakarta Sans', sans-serif; cursor: pointer;">{{btnLabel}}</button>
+<p style="margin: 0; font-size: 12px; color: #8B93A4;">Meanwhile, invoice pools are live: <a href="https://receivables.audacitydao.com">see Receivables</a>.</p>
+</div></sc-if>
+<sc-if value="{{joined}}" hint-placeholder-val="{{false}}"><div style="display: grid; gap: 12px;"><h2 style="margin: 0; font-size: 24px; font-weight: 500;">{{doneTitle}}</h2><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #B9C3D6;">{{doneCopy}}</p><a href="https://receivables.audacitydao.com" style="display: inline-flex; justify-content: center; align-items: center; height: 48px; border-radius: 999px; background: #FFFFFF; color: #0C0D0F; text-decoration: none; font-weight: 500;">See invoice pools</a></div></sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const WAITLIST_API = 'https://api.audacitydao.com/waitlist';
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { email: '', busy: false, j: false, already: false, err: '' };
+  }
+
+  async submitWaitlist() {
+    const email = String(this.state.email || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.setState({ err: 'Please enter a valid email address.' });
+      return;
+    }
+    this.setState({ busy: true, err: '' });
+    try {
+      const res = await fetch(WAITLIST_API, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          product: 'truck-pools',
+          source: 'audacitydao.com/truck-pools',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        this.setState({ busy: false, err: data.error || 'Could not save your email. Please try again.' });
+        return;
+      }
+      this.setState({ busy: false, j: true, already: !!data.alreadyJoined, err: '' });
+    } catch {
+      this.setState({ busy: false, err: 'Network error. Please try again in a moment.' });
+    }
+  }
+
+  renderVals() {
+    const s = this.state;
+    return {
+      email: s.email,
+      busy: !!s.busy,
+      hasErr: !!s.err,
+      err: s.err,
+      btnLabel: s.busy ? 'Joining…' : 'Join the waitlist',
+      joined: !!s.j,
+      notJoined: !s.j,
+      doneTitle: s.already ? 'You’re already on the list' : 'You’re on the list',
+      doneCopy: 'We’ll email ' + (s.email || 'you') + ' when the first truck pool opens. In the meantime, you can invest in invoice pools.',
+      onEmail: (e) => this.setState({ email: String(e.target.value || ''), err: '' }),
+      onKeyDown: (e) => { if (e.key === 'Enter' && !this.state.busy) this.submitWaitlist(); },
+      join: () => { if (!this.state.busy) this.submitWaitlist(); },
+    };
+  }
+}
+</script>
+</body>
+</html>

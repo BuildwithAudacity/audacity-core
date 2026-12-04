@@ -8,6 +8,7 @@ const config: NextConfig = {
       beforeFiles: [
         { source: '/', destination: '/site/Homepage.dc.html' },
         { source: '/products', destination: '/site/Products.dc.html' },
+        { source: '/truck-pools', destination: '/site/TruckPools.dc.html' },
       ],
     };
   },

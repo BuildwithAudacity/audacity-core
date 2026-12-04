@@ -496,6 +496,51 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         }
       }
 
+      if (path === '/waitlist') {
+        if (req.method === 'POST') {
+          const b = await body(req, 16 * 1024) as Record<string, unknown>;
+          const email = String(b.email ?? '').trim().toLowerCase();
+          const product = String(b.product ?? 'truck-pools').trim().toLowerCase().slice(0, 64) || 'truck-pools';
+          const source = String(b.source ?? 'audacitydao.com').trim().slice(0, 120) || 'audacitydao.com';
+          if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            json(res, 400, { error: 'valid email required' });
+            return;
+          }
+          const now = Date.now();
+          const { rows } = await db.query(
+            `INSERT INTO waitlist (email, product, source, created_at)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (email, product) DO NOTHING
+             RETURNING id, email, product, created_at`,
+            [email, product, source, now],
+          );
+          const alreadyJoined = rows.length === 0;
+          json(res, alreadyJoined ? 200 : 201, {
+            ok: true,
+            email,
+            product,
+            alreadyJoined,
+            createdAt: Number(rows[0]?.created_at ?? now),
+          });
+          return;
+        }
+        if (req.method === 'GET') {
+          const session = assertRole(['ops', 'admin']);
+          if (!session) return;
+          const product = url.searchParams.get('product');
+          const { rows } = product
+            ? await db.query(
+              'SELECT id, email, product, source, created_at FROM waitlist WHERE product = $1 ORDER BY created_at DESC LIMIT 500',
+              [product],
+            )
+            : await db.query(
+              'SELECT id, email, product, source, created_at FROM waitlist ORDER BY created_at DESC LIMIT 500',
+            );
+          json(res, 200, rows);
+          return;
+        }
+      }
+
       if (path === '/carriers' || path.startsWith('/carriers/')) {
         if (req.method === 'GET' && path === '/carriers') {
           const originator = url.searchParams.get('originator');
