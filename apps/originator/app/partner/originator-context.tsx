@@ -1,8 +1,9 @@
 'use client';
 
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   apiJson, formatPoolId, fromUnits, toNum, useDemoMode, useWallet,
   type ApiConfig, type ApiEpoch, type ApiFxRate, type ApiHealth,
@@ -35,9 +36,13 @@ const OriginatorContext = createContext<OriginatorState | null>(null);
 
 export function OriginatorProvider({ children }: { children: ReactNode }) {
   const wallet = useWallet();
+  const pathname = usePathname();
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
+  const lastPathRef = useRef(pathname);
+  const followUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [config, setConfig] = useState<ApiConfig | null>(null);
   const [health, setHealth] = useState<ApiHealth | null>(null);
@@ -46,12 +51,31 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
   const [invoices, setInvoices] = useState<ApiInvoice[]>([]);
   const [stats, setStats] = useState<ApiStats | null>(null);
 
-  const refresh = useCallback(() => setTick((n) => n + 1), []);
+  const refresh = useCallback(() => {
+    setTick((n) => n + 1);
+    if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
+    followUpTimerRef.current = setTimeout(() => {
+      setTick((n) => n + 1);
+    }, 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (lastPathRef.current !== pathname) {
+      lastPathRef.current = pathname;
+      setTick((n) => n + 1);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       try {
         const cfg = await apiJson<ApiConfig>('/config');
         const activeOrig = wallet.address || cfg.originator || '';
@@ -123,7 +147,10 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          hasLoadedRef.current = true;
+          setLoading(false);
+        }
       }
     }
     void load();

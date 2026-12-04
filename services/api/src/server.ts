@@ -211,7 +211,13 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
     })();
     if (options.waitUntil) {
       options.waitUntil(task);
-      return 'queued';
+      // Wait briefly (up to 5s) so normal single-ledger ingests land in Postgres
+      // before /tx/submit returns; slow ingests finish in the background via waitUntil.
+      const raced = await Promise.race<boolean | 'queued'>([
+        task,
+        new Promise<'queued'>((resolve) => setTimeout(() => resolve('queued'), 5_000)),
+      ]);
+      return raced;
     }
     return task;
   }

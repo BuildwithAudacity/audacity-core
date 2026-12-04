@@ -1,9 +1,9 @@
 'use client';
 
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   apiJson, formatPoolId, fromUnits, isFundedStatus, toNum, useDemoMode, useWallet,
   type ApiConfig, type ApiEpoch, type ApiEpochStatus, type ApiFxRate, type ApiHealth,
@@ -61,6 +61,7 @@ const InvestorContext = createContext<InvestorState | null>(null);
 
 export function InvestorProvider({ children }: { children: ReactNode }) {
   const wallet = useWallet();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryPool = searchParams.get('pool') ?? '';
 
@@ -69,6 +70,10 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
+  const lastDetailKeyRef = useRef('');
+  const lastPathRef = useRef(pathname);
+  const followUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [config, setConfig] = useState<ApiConfig | null>(null);
   const [health, setHealth] = useState<ApiHealth | null>(null);
@@ -103,13 +108,31 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => {
     setTick((n) => n + 1);
+    if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
+    followUpTimerRef.current = setTimeout(() => {
+      setTick((n) => n + 1);
+    }, 3500);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
+    };
+  }, []);
+
+  // Silently refresh data on client-side tab navigation (e.g. Invest → Activity)
+  useEffect(() => {
+    if (lastPathRef.current !== pathname) {
+      lastPathRef.current = pathname;
+      setTick((n) => n + 1);
+    }
+  }, [pathname]);
 
   // Load global config, pools, invoices, health, KYC, and per-pool summaries/positions
   useEffect(() => {
     let cancelled = false;
     async function loadBase() {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       try {
         const cfg = await apiJson<ApiConfig>('/config');
         const [poolRows, allInvoices, healthRes, fxRes, kycRes, statsRes, balRes] = await Promise.all([
@@ -209,7 +232,10 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
           setError(err instanceof Error ? err.message : String(err));
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          hasLoadedRef.current = true;
+          setLoading(false);
+        }
       }
     }
     void loadBase();
@@ -221,7 +247,8 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     if (!selectedPoolAddress) return;
     async function loadPoolDetail() {
-      setDetailLoading(true);
+      const detailKey = `${selectedPoolAddress}:${activeWallet}`;
+      if (lastDetailKeyRef.current !== detailKey) setDetailLoading(true);
       try {
         const [posRes, reqRes, epRes, statusRes, vaultRes, wlRes] = await Promise.all([
           activeWallet
@@ -247,7 +274,10 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
       } catch {
         // Non-fatal
       } finally {
-        if (!cancelled) setDetailLoading(false);
+        if (!cancelled) {
+          lastDetailKeyRef.current = `${selectedPoolAddress}:${activeWallet}`;
+          setDetailLoading(false);
+        }
       }
     }
     void loadPoolDetail();
