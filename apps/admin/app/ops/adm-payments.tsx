@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import {
   IconArrowRight,
+  IconExternal,
   errorMessage,
+  explorerTxUrl,
   fmtMoney,
   formatDateShort,
   fromUnits,
@@ -34,6 +36,7 @@ export function AdmPaymentsView() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState(false);
+  const [lastTxHash, setLastTxHash] = useState('');
   const [txErr, setTxErr] = useState('');
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export function AdmPaymentsView() {
     setTxErr('');
     try {
       const source = wallet.address ?? await wallet.connect();
-      await performAction({
+      const res = await performAction({
         apiUrl: getReceivablesApiUrl(),
         source,
         contract: inv.pool,
@@ -64,6 +67,7 @@ export function AdmPaymentsView() {
         args: [{ type: 'u64', value: String(inv.id) }],
         sign: wallet.sign,
       });
+      setLastTxHash(res.hash ?? '');
       refresh();
     } catch (e) {
       setTxErr(errorMessage(e));
@@ -80,7 +84,7 @@ export function AdmPaymentsView() {
       const source = wallet.address ?? await wallet.connect();
       const units = toSmallestUnits(usdtToPost.toFixed(7));
       if (!units) throw new Error('Invalid USDT amount');
-      await performAction({
+      const res = await performAction({
         apiUrl: getReceivablesApiUrl(),
         source,
         contract: payInvoice.pool,
@@ -92,6 +96,7 @@ export function AdmPaymentsView() {
         ],
         sign: wallet.sign,
       });
+      setLastTxHash(res.hash ?? '');
       setPosted(true);
       refresh();
     } catch (e) {
@@ -113,6 +118,15 @@ export function AdmPaymentsView() {
       {txErr && (
         <div className="au-banner negative">
           <span>{txErr}</span>
+        </div>
+      )}
+
+      {lastTxHash && !posted && (
+        <div className="au-banner positive" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>Transaction confirmed on Stellar Testnet.</span>
+          <a href={explorerTxUrl(lastTxHash)} target="_blank" rel="noreferrer" className="au-btn ghost sm">
+            Stellar Explorer <IconExternal size="s14" />
+          </a>
         </div>
       )}
 
@@ -295,9 +309,16 @@ export function AdmPaymentsView() {
                   Added to {selectedPool?.name ?? 'pool'} against {payInvoice?.invoice_number || `INV-${payInvoice?.id}`}.
                 </span>
               </div>
-              <button type="button" className="au-btn ghost sm" onClick={() => setPosted(false)}>
-                Post another payment
-              </button>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                {lastTxHash && (
+                  <a href={explorerTxUrl(lastTxHash)} target="_blank" rel="noreferrer" className="au-btn secondary sm">
+                    View on Stellar Explorer <IconExternal size="s14" />
+                  </a>
+                )}
+                <button type="button" className="au-btn ghost sm" onClick={() => setPosted(false)}>
+                  Post another payment
+                </button>
+              </div>
             </div>
           )}
         </div>

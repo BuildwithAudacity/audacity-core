@@ -69,6 +69,7 @@ const FAQ_ITEMS = [
 ];
 
 export function ReceivablesLanding() {
+  const [loaded, setLoaded] = useState(false);
   const [data, setData] = useState<LandingData>({
     stats: null,
     invoices: [],
@@ -104,6 +105,8 @@ export function ReceivablesLanding() {
         });
       } catch {
         // Keep initial empty state cleanly
+      } finally {
+        if (!cancelled) setLoaded(true);
       }
     }
     void load();
@@ -206,12 +209,11 @@ export function ReceivablesLanding() {
           style={{
             maxWidth: 1200,
             margin: '0 auto',
-            paddingLeft: 32,
-            paddingRight: 32,
+            padding: '14px clamp(16px, 4vw, 32px)',
             display: 'flex',
             alignItems: 'center',
-            gap: 32,
-            height: 72,
+            gap: '12px 28px',
+            minHeight: 72,
             flexWrap: 'wrap',
           }}
         >
@@ -256,10 +258,7 @@ export function ReceivablesLanding() {
           style={{
             maxWidth: 1200,
             margin: '0 auto',
-            paddingLeft: 32,
-            paddingRight: 32,
-            paddingTop: 96,
-            paddingBottom: 96,
+            padding: 'clamp(48px, 8vw, 96px) clamp(16px, 4vw, 32px)',
             display: 'grid',
             gap: 40,
           }}
@@ -319,25 +318,25 @@ export function ReceivablesLanding() {
             <div style={{ display: 'grid', gap: 6 }}>
               <span style={{ fontSize: 13, color: '#B9C3D6' }}>Paid out to haulage companies</span>
               <span className="num" style={{ fontSize: 36, fontWeight: 300, letterSpacing: '-0.02em' }}>
-                ${fmtCompact(paidOutTotal)}
+                {loaded ? `$${fmtCompact(paidOutTotal)}` : <span className="au-skel lg" style={{ opacity: 0.2 }} />}
               </span>
             </div>
             <div style={{ display: 'grid', gap: 6 }}>
               <span style={{ fontSize: 13, color: '#B9C3D6' }}>Invoices funded</span>
               <span className="num" style={{ fontSize: 36, fontWeight: 300, letterSpacing: '-0.02em' }}>
-                {fundedCount}
+                {loaded ? fundedCount : <span className="au-skel lg" style={{ minWidth: 64, opacity: 0.2 }} />}
               </span>
             </div>
             <div style={{ display: 'grid', gap: 6 }}>
               <span style={{ fontSize: 13, color: '#B9C3D6' }}>Paid back so far</span>
               <span className="num" style={{ fontSize: 36, fontWeight: 300, letterSpacing: '-0.02em' }}>
-                ${fmtCompact(paidBackTotal)}
+                {loaded ? `$${fmtCompact(paidBackTotal)}` : <span className="au-skel lg" style={{ opacity: 0.2 }} />}
               </span>
             </div>
             <div style={{ display: 'grid', gap: 6 }}>
               <span style={{ fontSize: 13, color: '#B9C3D6' }}>Pool value</span>
               <span className="num" style={{ fontSize: 36, fontWeight: 300, letterSpacing: '-0.02em' }}>
-                ${fmtCompact(data.poolValue)}
+                {loaded ? `$${fmtCompact(data.poolValue)}` : <span className="au-skel lg" style={{ opacity: 0.2 }} />}
               </span>
             </div>
           </div>

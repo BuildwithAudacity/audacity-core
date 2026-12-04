@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
-  apiJson, formatPoolId, fromUnits, toNum, useWallet,
+  apiJson, formatPoolId, fromUnits, toNum, useDemoMode, useWallet,
   type ApiConfig, type ApiEpoch, type ApiEpochStatus, type ApiFxRate, type ApiHealth,
   type ApiInvoice, type ApiKycRecord, type ApiPoolConfig, type ApiPoolRow,
   type ApiPosition, type ApiRequest, type ApiStats, type ApiVault, type PoolSummary,
@@ -28,6 +28,9 @@ export interface InvestorState {
   error: string | null;
   activeWallet: string;
   isConnectedWallet: boolean;
+  isDemoMode: boolean;
+  enterDemo: () => void;
+  exitDemo: () => void;
   config: ApiConfig | null;
   health: ApiHealth | null;
   fx: ApiFxRate | null;
@@ -64,6 +67,7 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
   const [selectedPoolAddress, setSelectedPoolAddressState] = useState<string>(queryPool);
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [config, setConfig] = useState<ApiConfig | null>(null);
@@ -83,8 +87,9 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
   const [vaults, setVaults] = useState<ApiVault[]>([]);
   const [whitelisted, setWhitelisted] = useState<boolean | null>(null);
 
-  const activeWallet = wallet.address ?? DEMO_TESTNET_INVESTOR;
   const isConnectedWallet = Boolean(wallet.address);
+  const { isDemoMode, enterDemo, exitDemo } = useDemoMode('audacity-demo-investor', isConnectedWallet);
+  const activeWallet = wallet.address ?? (isDemoMode ? DEMO_TESTNET_INVESTOR : '');
 
   useEffect(() => {
     if (queryPool) {
@@ -216,6 +221,7 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     if (!selectedPoolAddress) return;
     async function loadPoolDetail() {
+      setDetailLoading(true);
       try {
         const [posRes, reqRes, epRes, statusRes, vaultRes, wlRes] = await Promise.all([
           activeWallet
@@ -240,6 +246,8 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
         setWhitelisted(Boolean(wlRes?.allowed));
       } catch {
         // Non-fatal
+      } finally {
+        if (!cancelled) setDetailLoading(false);
       }
     }
     void loadPoolDetail();
@@ -269,10 +277,13 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
   const invested = safeShares + riskShares;
 
   const value: InvestorState = {
-    loading,
+    loading: loading || detailLoading,
     error,
     activeWallet,
     isConnectedWallet,
+    isDemoMode,
+    enterDemo,
+    exitDemo,
     config,
     health,
     fx,

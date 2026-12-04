@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import {
   AUDACITY_MARK_DARK,
+  DemoModeBanner,
   IconBell,
   IconCalendar,
   IconHelp,
@@ -12,6 +13,7 @@ import {
   IconReceipt,
   IconSettings,
   IconTruck,
+  WalletGateCard,
   errorMessage,
   shortAddr,
   useWallet,
@@ -30,20 +32,42 @@ export function OriginatorShell({
   children: ReactNode;
 }) {
   const wallet = useWallet();
-  const { activeWallet, isConnectedWallet, partnerName, partnerInitials, invoices } = useOriginator();
+  const {
+    activeWallet,
+    isConnectedWallet,
+    isDemoMode,
+    enterDemo,
+    exitDemo,
+    config,
+    partnerName,
+    partnerInitials,
+    invoices,
+  } = useOriginator();
   const [showBell, setShowBell] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [walletErr, setWalletErr] = useState('');
 
   const readyCount = invoices.filter((i) => i.status === 'Verified').length;
   const lateCount = invoices.filter((i) => i.status === 'Late' || i.status === 'Defaulted').length;
+  const needsWallet = !isConnectedWallet && !isDemoMode;
+  const isKnownOriginator = Boolean(
+    isConnectedWallet && config && (
+      activeWallet === config.originator
+      || activeWallet === config.ops
+      || Boolean(config.originatorPoolsByAddress?.[activeWallet]?.length)
+    ),
+  );
 
   async function handleWalletClick() {
     setWalletErr('');
+    setConnecting(true);
     try {
       if (isConnectedWallet) await wallet.switchAccount();
       else await wallet.connect();
     } catch (e) {
       setWalletErr(errorMessage(e));
+    } finally {
+      setConnecting(false);
     }
   }
 
@@ -123,7 +147,7 @@ export function OriginatorShell({
             {partnerName}
           </span>
 
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center', position: 'relative' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', position: 'relative', flexWrap: 'wrap' }}>
             <span className="au-chip outline">Test network</span>
             <button
               type="button"
@@ -192,23 +216,58 @@ export function OriginatorShell({
               </div>
             )}
 
-            <button
-              type="button"
-              className="au-wallet"
-              onClick={() => void handleWalletClick()}
-              title={
-                isConnectedWallet
-                  ? `${activeWallet} (click to switch account)`
-                  : `Viewing testnet originator ${activeWallet} — click to connect Varial`
-              }
-              style={{ background: 'var(--surface-0)', color: 'var(--ink)', cursor: 'pointer' }}
-            >
-              {shortAddr(activeWallet)}
-            </button>
+            {isConnectedWallet ? (
+              <button
+                type="button"
+                className="au-wallet"
+                onClick={() => void handleWalletClick()}
+                title={`${activeWallet} (click to switch account)`}
+                style={{ background: 'var(--surface-0)', color: 'var(--ink)', cursor: 'pointer' }}
+              >
+                {shortAddr(activeWallet)}
+              </button>
+            ) : isDemoMode ? (
+              <button
+                type="button"
+                className="au-btn secondary sm"
+                onClick={() => void handleWalletClick()}
+                title={`Previewing ${activeWallet} — click to connect Varial`}
+              >
+                Preview · {shortAddr(activeWallet)}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="au-btn brand sm"
+                disabled={connecting}
+                onClick={() => void handleWalletClick()}
+              >
+                {connecting ? 'Connecting…' : 'Connect wallet'}
+              </button>
+            )}
           </div>
         </div>
 
-        {walletErr && (
+        {isDemoMode && (
+          <DemoModeBanner
+            roleLabel="partner"
+            sampleAddress={activeWallet}
+            onConnect={() => void handleWalletClick()}
+            onExit={exitDemo}
+          />
+        )}
+
+        {isConnectedWallet && config && !isKnownOriginator && (
+          <div style={{ padding: '12px 32px 0' }}>
+            <div className="au-banner warning">
+              <span>
+                Connected wallet <strong className="data">{shortAddr(activeWallet)}</strong> is not assigned to an originator pool yet. Ask the Audacity team to assign your wallet in Admin → Two-key actions.
+              </span>
+            </div>
+          </div>
+        )}
+
+        {walletErr && !needsWallet && (
           <div style={{ padding: '12px 32px 0' }}>
             <div className="au-banner negative" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <span>{walletErr}</span>
@@ -220,7 +279,20 @@ export function OriginatorShell({
         )}
 
         <div className="au-body" style={maxWidth ? { maxWidth } : undefined}>
-          {children}
+          {needsWallet ? (
+            <WalletGateCard
+              eyebrow="Originator partner"
+              title="Connect your partner wallet"
+              description="Connect your approved Stellar originator wallet in Varial to submit freight invoices, upload delivery documents, draw advances, and manage haulage carriers."
+              onConnect={() => void handleWalletClick()}
+              onEnterDemo={enterDemo}
+              demoLabel="Preview sample partner"
+              connecting={connecting}
+              error={walletErr}
+            />
+          ) : (
+            children
+          )}
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react';
 import {
-  apiJson, formatPoolId, fromUnits, toNum, useWallet,
+  apiJson, formatPoolId, fromUnits, toNum, useDemoMode, useWallet,
   type ApiConfig, type ApiEpoch, type ApiFxRate, type ApiHealth,
   type ApiInvoice, type ApiPoolConfig, type ApiPoolRow, type ApiStats, type PoolSummary,
 } from '@audacity/ui';
@@ -14,6 +14,9 @@ export interface OriginatorState {
   error: string | null;
   activeWallet: string;
   isConnectedWallet: boolean;
+  isDemoMode: boolean;
+  enterDemo: () => void;
+  exitDemo: () => void;
   partnerName: string;
   partnerInitials: string;
   config: ApiConfig | null;
@@ -126,8 +129,9 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, [wallet.address, tick]);
 
-  const activeWallet = wallet.address ?? config?.originator ?? '';
   const isConnectedWallet = Boolean(wallet.address);
+  const { isDemoMode, enterDemo, exitDemo } = useDemoMode('audacity-demo-originator', isConnectedWallet);
+  const activeWallet = wallet.address ?? (isDemoMode ? (config?.originator || 'GAIUDJPZAUIUK6TQ3URMIEOFH7YPK6APMYBK3SVF32C2OOUFNDQOLZQ2') : '');
 
   // Per-originator pool assignment: when the connected wallet has assigned pools
   // in /config.originatorPoolsByAddress, scope available pools to those assignments.
@@ -164,6 +168,9 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
     error,
     activeWallet,
     isConnectedWallet,
+    isDemoMode,
+    enterDemo,
+    exitDemo,
     partnerName,
     partnerInitials,
     config,

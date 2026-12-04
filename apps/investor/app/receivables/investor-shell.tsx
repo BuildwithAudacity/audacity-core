@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import {
   AUDACITY_MARK_DARK,
+  DemoModeBanner,
   IconBell,
   IconClock,
   IconHelp,
@@ -13,6 +14,7 @@ import {
   IconPools,
   IconSettings,
   IconTrack,
+  WalletGateCard,
   errorMessage,
   shortAddr,
   useWallet,
@@ -44,18 +46,25 @@ export function InvestorShell({
     setSelectedPoolAddress,
     activeWallet,
     isConnectedWallet,
+    isDemoMode,
+    enterDemo,
+    exitDemo,
     requests,
     stats,
   } = useInvestor();
 
   const [showBell, setShowBell] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [walletErr, setWalletErr] = useState('');
 
   const pendingCount = requests.filter((r) => r.status === 'pending').length;
   const lateCount = Number(stats?.late ?? 0);
+  const isPublicPage = active === 'pools' || active === 'track';
+  const needsWallet = !isPublicPage && !isConnectedWallet && !isDemoMode;
 
   async function handleWalletClick() {
     setWalletErr('');
+    setConnecting(true);
     try {
       if (isConnectedWallet) {
         await wallet.switchAccount();
@@ -64,6 +73,8 @@ export function InvestorShell({
       }
     } catch (err) {
       setWalletErr(errorMessage(err));
+    } finally {
+      setConnecting(false);
     }
   }
 
@@ -136,7 +147,7 @@ export function InvestorShell({
             </select>
           </label>
 
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center', position: 'relative' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', position: 'relative', flexWrap: 'wrap' }}>
             <span className="au-chip outline">Test network</span>
             <button
               type="button"
@@ -209,27 +220,52 @@ export function InvestorShell({
               </div>
             )}
 
-            <button
-              type="button"
-              className="au-wallet"
-              onClick={() => void handleWalletClick()}
-              title={
-                isConnectedWallet
-                  ? `${activeWallet} (click to switch account)`
-                  : `Viewing testnet wallet ${activeWallet} — click to connect Varial`
-              }
-              style={{
-                background: 'var(--surface-0)',
-                color: 'var(--ink)',
-                cursor: 'pointer',
-              }}
-            >
-              {shortAddr(activeWallet)}
-            </button>
+            {isConnectedWallet ? (
+              <button
+                type="button"
+                className="au-wallet"
+                onClick={() => void handleWalletClick()}
+                title={`${activeWallet} (click to switch account)`}
+                style={{
+                  background: 'var(--surface-0)',
+                  color: 'var(--ink)',
+                  cursor: 'pointer',
+                }}
+              >
+                {shortAddr(activeWallet)}
+              </button>
+            ) : isDemoMode ? (
+              <button
+                type="button"
+                className="au-btn secondary sm"
+                onClick={() => void handleWalletClick()}
+                title={`Previewing ${activeWallet} — click to connect Varial`}
+              >
+                Preview · {shortAddr(activeWallet)}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="au-btn brand sm"
+                disabled={connecting}
+                onClick={() => void handleWalletClick()}
+              >
+                {connecting ? 'Connecting…' : 'Connect wallet'}
+              </button>
+            )}
           </div>
         </div>
 
-        {walletErr && (
+        {isDemoMode && (
+          <DemoModeBanner
+            roleLabel="investor"
+            sampleAddress={activeWallet}
+            onConnect={() => void handleWalletClick()}
+            onExit={exitDemo}
+          />
+        )}
+
+        {walletErr && !needsWallet && (
           <div style={{ padding: '12px 32px 0' }}>
             <div className="au-banner negative" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <span>{walletErr}</span>
@@ -245,7 +281,22 @@ export function InvestorShell({
         )}
 
         <div className="au-body" style={maxWidth ? { maxWidth } : undefined}>
-          {children}
+          {needsWallet ? (
+            <WalletGateCard
+              eyebrow="Investor app"
+              title="Connect your wallet to view your account"
+              description="Connect your Varial Stellar wallet to check balances, invest USDT into freight pools, or track cash-out requests. You can also browse live Pools and Track record without connecting."
+              onConnect={() => void handleWalletClick()}
+              onEnterDemo={enterDemo}
+              demoLabel="Preview sample account"
+              secondaryHref="/investor/start"
+              secondaryLabel="First time? Get started"
+              connecting={connecting}
+              error={walletErr}
+            />
+          ) : (
+            children
+          )}
         </div>
       </div>
     </div>

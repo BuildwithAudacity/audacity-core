@@ -244,4 +244,35 @@ a.au-btn{text-decoration:none}
 .au-bar2{display:flex;align-items:center;justify-content:flex-end;gap:12px;height:64px;padding:0 32px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .au-iconbtn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:var(--ink-2);background:var(--surface-0);text-decoration:none}
 .au-iconbtn .ph{width:18px;height:18px}
-@media (max-width: 760px){.au-side{flex-basis:100%;min-height:0;flex-direction:row;flex-wrap:wrap;padding:12px}.au-side .grp,.au-side .sub,.au-side .spacer{display:none}.au-side .brandrow{padding:4px 12px}}
+
+/* Loading skeletons */
+.au-skel{display:inline-block;height:1em;min-width:64px;border-radius:4px;background:linear-gradient(90deg,var(--surface-100) 25%,var(--surface-50) 50%,var(--surface-100) 75%);background-size:200% 100%;animation:au-shimmer 1.4s ease-in-out infinite;vertical-align:middle}
+.au-skel.lg{height:34px;min-width:140px;border-radius:6px}
+.au-skel.md{height:24px;min-width:110px}
+.au-skel.sm{height:14px;min-width:80px}
+@keyframes au-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){.au-skel{animation:none;background:var(--surface-100)}}
+
+/* Opt-in demo preview bar */
+.au-demo-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 32px;background:var(--brand-tint);border-bottom:1px solid var(--line);font-size:13px;color:var(--ink)}
+
+@media (max-width: 760px){
+  .au-side{flex-basis:100%;min-height:0;flex-direction:row;flex-wrap:wrap;padding:12px;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+  .au-side .grp,.au-side .sub,.au-side .spacer{display:none}
+  .au-side .brandrow{flex:1 0 100%;padding:4px 8px 8px}
+  .au-side a.it{height:36px;padding:0 10px;font-size:13px;gap:8px}
+  .au-side a.au-btn{margin:0 0 6px !important;flex:1 0 100%}
+  .au-main{flex-basis:100%;min-width:0}
+  .au-bar2{height:auto;min-height:56px;padding:10px 16px;gap:8px;justify-content:space-between}
+  .au-bar2 .au-input{min-width:0 !important;flex:1 1 180px}
+  .au-demo-bar{padding:10px 16px}
+  .au-body{padding:20px 16px 48px;gap:20px}
+  .au-card,.au-feature{padding:18px}
+  .au-h1{font-size:24px;line-height:30px}
+  .au-h2{font-size:18px;line-height:24px}
+  .au-stat .v.lg{font-size:28px;line-height:34px}
+  .au-stat .v.md{font-size:20px;line-height:26px}
+  .au-cycle{grid-template-columns:repeat(2,1fr);gap:16px}
+  .au-steps{flex-wrap:wrap;gap:8px}
+  .au-steps .sep{width:16px}
+}

@@ -4,7 +4,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react';
 import {
-  apiJson, authedApiJson, errorMessage, formatPoolId, fromUnits, toNum, useWallet,
+  apiJson, authedApiJson, errorMessage, formatPoolId, fromUnits, toNum, useDemoMode, useWallet,
   type ApiConfig, type ApiEpoch, type ApiFxRate, type ApiHealth,
   type ApiInvoice, type ApiKycRecord, type ApiOpsSettings, type ApiPoolConfig, type ApiPoolRow,
   type ApiRequest, type PoolSummary,
@@ -15,6 +15,9 @@ export interface AdminState {
   error: string | null;
   activeWallet: string;
   isConnectedWallet: boolean;
+  isDemoMode: boolean;
+  enterDemo: () => void;
+  exitDemo: () => void;
   config: ApiConfig | null;
   health: ApiHealth | null;
   fxRate: number;
@@ -186,8 +189,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     () => pools.find((p) => p.address === selectedPoolAddress) ?? pools[0] ?? null,
     [pools, selectedPoolAddress],
   );
-  const activeWallet = wallet.address ?? config?.ops ?? '';
   const isConnectedWallet = Boolean(wallet.address);
+  const { isDemoMode, enterDemo, exitDemo } = useDemoMode('audacity-demo-admin', isConnectedWallet);
+  const activeWallet = wallet.address ?? (isDemoMode ? (config?.ops ?? '') : '');
   const fxRate = toNum(fx?.rate, 1444) || 1444;
 
   const value: AdminState = {
@@ -195,6 +199,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     error,
     activeWallet,
     isConnectedWallet,
+    isDemoMode,
+    enterDemo,
+    exitDemo,
     config,
     health,
     fxRate,

@@ -8,14 +8,36 @@ interface Env {
   STELLAR_RPC_URL?: string;
   STELLAR_NETWORK_PASSPHRASE?: string;
   OPS_ADDRESS?: string;
+  REGISTRY_ADDRESS?: string;
+  FACTORY_ADDRESS?: string;
+  POOL_1_ADDRESS?: string;
+  POOL_2_ADDRESS?: string;
   INGEST_SECRET?: string;
 }
 
 function applyEnv(env: Env): void {
   if (env.OPS_ADDRESS) process.env.OPS_ADDRESS = env.OPS_ADDRESS;
+  if (env.REGISTRY_ADDRESS) process.env.REGISTRY_ADDRESS = env.REGISTRY_ADDRESS;
+  if (env.FACTORY_ADDRESS) process.env.FACTORY_ADDRESS = env.FACTORY_ADDRESS;
+  if (env.POOL_1_ADDRESS) process.env.POOL_1_ADDRESS = env.POOL_1_ADDRESS;
+  if (env.POOL_2_ADDRESS) process.env.POOL_2_ADDRESS = env.POOL_2_ADDRESS;
   if (env.STELLAR_NETWORK_PASSPHRASE) {
     process.env.STELLAR_NETWORK_PASSPHRASE = env.STELLAR_NETWORK_PASSPHRASE;
   }
+}
+
+function formatError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null) {
+    const msg = (error as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+    try {
+      return JSON.stringify(error);
+    } catch {
+      /* fall through */
+    }
+  }
+  return String(error);
 }
 
 function unauthorized(): Response {
@@ -70,7 +92,7 @@ export default {
       const to = await consumedLedger(db);
       return Response.json({ ok: true, from, to, count });
     } catch (error) {
-      return Response.json({ ok: false, error: String(error) }, { status: 500 });
+      return Response.json({ ok: false, error: formatError(error) }, { status: 500 });
     } finally {
       await db.end().catch(() => {});
     }

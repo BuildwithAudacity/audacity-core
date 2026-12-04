@@ -124,6 +124,10 @@ function rpcUrls(primary: string): string[] {
   return [primary, ...extra.filter((u) => u !== primary)];
 }
 
+const CONTRACT_ID_RE = /^C[A-Z2-7]{55}$/;
+const MAX_CONTRACTS_PER_FILTER = 5;
+const MAX_EVENT_FILTERS = 5;
+
 /** Only these contracts matter to our projections. Everything else on testnet is noise. */
 async function relevantContracts(db: Queryable): Promise<string[]> {
   const configured = [
@@ -133,11 +137,14 @@ async function relevantContracts(db: Queryable): Promise<string[]> {
     process.env.POOL_2_ADDRESS,
     ...(process.env.ORIGINATOR_POOLS ?? '').split(','),
   ].map((value) => String(value ?? '').trim()).filter(Boolean);
-  const { rows } = await db.query('SELECT address FROM vaults');
-  for (const row of rows) configured.push(String(row.address));
   const { rows: assignments } = await db.query('SELECT pool FROM pool_originators');
-  for (const row of assignments) configured.push(String(row.pool));
-  return [...new Set(configured)];
+  for (const row of assignments) configured.push(String(row.pool).trim());
+  const { rows } = await db.query('SELECT address FROM vaults');
+  for (const row of rows) configured.push(String(row.address).trim());
+  // Soroban RPC rejects non-StrKey contract IDs and limits getEvents to 5 filters * 5 IDs.
+  return [...new Set(configured)]
+    .filter((id) => CONTRACT_ID_RE.test(id))
+    .slice(0, MAX_CONTRACTS_PER_FILTER * MAX_EVENT_FILTERS);
 }
 
 export async function ingestPage(
@@ -149,7 +156,13 @@ export async function ingestPage(
   if (!contractIds.length) {
     return { count: 0, cursor: undefined, latestLedger: 0, lastEventLedger: 0 };
   }
-  const filters = [{ type: 'contract', contractIds }];
+  const filters: Array<{ type: 'contract'; contractIds: string[] }> = [];
+  for (let i = 0; i < contractIds.length; i += MAX_CONTRACTS_PER_FILTER) {
+    filters.push({
+      type: 'contract',
+      contractIds: contractIds.slice(i, i + MAX_CONTRACTS_PER_FILTER),
+    });
+  }
   const request = params.cursor
     ? { filters, cursor: params.cursor, limit: params.limit ?? 200 }
     : { filters, startLedger: params.startLedger ?? 1, limit: params.limit ?? 200 };

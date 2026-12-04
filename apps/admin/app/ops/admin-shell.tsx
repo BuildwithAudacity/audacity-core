@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import {
   AUDACITY_MARK_DARK,
+  DemoModeBanner,
   IconCycle,
   IconHandCoins,
   IconLock,
@@ -11,6 +12,7 @@ import {
   IconSealCheck,
   IconSettings,
   IconWallet,
+  WalletGateCard,
   errorMessage,
   fmtMoney,
   shortAddr,
@@ -36,18 +38,30 @@ export function AdminShell({
     setSelectedPoolAddress,
     activeWallet,
     isConnectedWallet,
+    isDemoMode,
+    enterDemo,
+    exitDemo,
+    config,
     fxRate,
   } = useAdmin();
 
+  const [connecting, setConnecting] = useState(false);
   const [walletErr, setWalletErr] = useState('');
+  const needsWallet = !isConnectedWallet && !isDemoMode;
+  const isAuthorizedOps = Boolean(
+    isConnectedWallet && config && (activeWallet === config.ops || activeWallet === config.admin),
+  );
 
   async function handleWalletClick() {
     setWalletErr('');
+    setConnecting(true);
     try {
       if (isConnectedWallet) await wallet.switchAccount();
       else await wallet.connect();
     } catch (e) {
       setWalletErr(errorMessage(e));
+    } finally {
+      setConnecting(false);
     }
   }
 
@@ -131,26 +145,61 @@ export function AdminShell({
             </select>
           </label>
 
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="au-chip outline">Test network</span>
             <span className="au-chip">₦{fmtMoney(fxRate, 0)} per USDT</span>
-            <button
-              type="button"
-              className="au-wallet"
-              onClick={() => void handleWalletClick()}
-              title={
-                isConnectedWallet
-                  ? `${activeWallet} (click to switch account)`
-                  : `Viewing testnet ops ${activeWallet} — click to connect Varial`
-              }
-              style={{ background: 'var(--surface-0)', color: 'var(--ink)', cursor: 'pointer' }}
-            >
-              Ops · {shortAddr(activeWallet)}
-            </button>
+            {isConnectedWallet ? (
+              <button
+                type="button"
+                className="au-wallet"
+                onClick={() => void handleWalletClick()}
+                title={`${activeWallet} (click to switch account)`}
+                style={{ background: 'var(--surface-0)', color: 'var(--ink)', cursor: 'pointer' }}
+              >
+                Ops · {shortAddr(activeWallet)}
+              </button>
+            ) : isDemoMode ? (
+              <button
+                type="button"
+                className="au-btn secondary sm"
+                onClick={() => void handleWalletClick()}
+                title={`Previewing ${activeWallet} — click to connect Varial`}
+              >
+                Preview · {shortAddr(activeWallet)}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="au-btn brand sm"
+                disabled={connecting}
+                onClick={() => void handleWalletClick()}
+              >
+                {connecting ? 'Connecting…' : 'Connect wallet'}
+              </button>
+            )}
           </div>
         </div>
 
-        {walletErr && (
+        {isDemoMode && (
+          <DemoModeBanner
+            roleLabel="ops"
+            sampleAddress={activeWallet}
+            onConnect={() => void handleWalletClick()}
+            onExit={exitDemo}
+          />
+        )}
+
+        {isConnectedWallet && config && !isAuthorizedOps && (
+          <div style={{ padding: '12px 32px 0' }}>
+            <div className="au-banner warning">
+              <span>
+                Connected wallet <strong className="data">{shortAddr(activeWallet)}</strong> is not the configured Ops or Admin multisig key. Onchain writes and admin settings will require an authorized ops wallet.
+              </span>
+            </div>
+          </div>
+        )}
+
+        {walletErr && !needsWallet && (
           <div style={{ padding: '12px 32px 0' }}>
             <div className="au-banner negative" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <span>{walletErr}</span>
@@ -162,7 +211,20 @@ export function AdminShell({
         )}
 
         <div className="au-body" style={maxWidth ? { maxWidth } : undefined}>
-          {children}
+          {needsWallet ? (
+            <WalletGateCard
+              eyebrow="Audacity team"
+              title="Connect your ops wallet"
+              description="Connect your authorized Ops or 2-of-3 multisig Stellar wallet in Varial to verify invoices, post customer repayments, approve investor wallets, and close pool rounds."
+              onConnect={() => void handleWalletClick()}
+              onEnterDemo={enterDemo}
+              demoLabel="Preview sample ops console"
+              connecting={connecting}
+              error={walletErr}
+            />
+          ) : (
+            children
+          )}
         </div>
       </div>
     </div>

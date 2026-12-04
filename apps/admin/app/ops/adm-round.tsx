@@ -5,7 +5,9 @@ import {
   IconArrowRight,
   IconCheck,
   IconCheckCircle,
+  IconExternal,
   errorMessage,
+  explorerTxUrl,
   fmtMoney,
   fromUnits,
   getReceivablesApiUrl,
@@ -21,6 +23,7 @@ export function AdmRoundView() {
   const { selectedPool, requests, epochs, refresh } = useAdmin();
 
   const [stage, setStage] = useState<number>(-1); // -1 idle, 0..5 closing, 99 done
+  const [txHash, setTxHash] = useState('');
   const [txErr, setTxErr] = useState('');
 
   const latestEpoch = epochs[0] ?? selectedPool?.lastEpoch ?? null;
@@ -54,7 +57,7 @@ export function AdmRoundView() {
     try {
       const source = wallet.address ?? await wallet.connect();
       setStage(2);
-      await performAction({
+      const res = await performAction({
         apiUrl: getReceivablesApiUrl(),
         source,
         contract: selectedPool.address,
@@ -62,6 +65,7 @@ export function AdmRoundView() {
         args: [],
         sign: wallet.sign,
       });
+      setTxHash(res.hash ?? '');
       setStage(99);
       refresh();
     } catch (e) {
@@ -127,11 +131,18 @@ export function AdmRoundView() {
           )}
 
           {stage === 99 && (
-            <div className="au-banner positive">
-              <IconCheckCircle />
-              <span>
-                Round {nextRound} closed on {selectedPool?.name}. Updated share prices will appear once indexed.
+            <div className="au-banner positive" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ display: 'inline-flex', gap: 10, alignItems: 'center' }}>
+                <IconCheckCircle />
+                <span>
+                  Round {nextRound} closed on {selectedPool?.name}. Updated share prices will appear once indexed.
+                </span>
               </span>
+              {txHash && (
+                <a href={explorerTxUrl(txHash)} target="_blank" rel="noreferrer" className="au-btn ghost sm">
+                  Stellar Explorer <IconExternal size="s14" />
+                </a>
+              )}
             </div>
           )}
         </div>

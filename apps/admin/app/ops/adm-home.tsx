@@ -17,6 +17,7 @@ import { useAdmin } from './admin-context.tsx';
 
 export function AdmHomeView() {
   const {
+    loading,
     selectedPool,
     invoices,
     requests,
@@ -111,23 +112,23 @@ export function AdmHomeView() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
         <Link href="/review" className="au-card au-stat" style={{ textDecoration: 'none', color: 'inherit' }}>
           <span className="au-label brand">Waiting to be checked</span>
-          <div className="v lg">{waitingCheck.length}</div>
+          <div className="v lg">{loading ? <span className="au-skel lg" style={{ minWidth: 56 }} /> : waitingCheck.length}</div>
           <span className="sub">Invoices from partners</span>
         </Link>
         <div className="au-card au-stat">
           <span className="au-label plain">Checked, not drawn yet</span>
-          <div className="v lg">{checkedNotDrawn.length}</div>
+          <div className="v lg">{loading ? <span className="au-skel lg" style={{ minWidth: 56 }} /> : checkedNotDrawn.length}</div>
           <span className="sub">Partners can draw these</span>
         </div>
         <div className="au-card au-stat">
           <span className="au-label plain">Paid out</span>
-          <div className="v lg">{paidOut.length}</div>
+          <div className="v lg">{loading ? <span className="au-skel lg" style={{ minWidth: 56 }} /> : paidOut.length}</div>
           <span className="sub">Waiting for customers</span>
         </div>
         <Link href="/payments" className="au-card au-stat" style={{ textDecoration: 'none', color: 'inherit' }}>
           <span className="au-label plain">Late or not repaid</span>
           <div className="v lg" style={{ color: lateOrDefault.length > 0 ? 'var(--negative)' : undefined }}>
-            {lateOrDefault.length}
+            {loading ? <span className="au-skel lg" style={{ minWidth: 56 }} /> : lateOrDefault.length}
           </div>
           <span className="sub">Need follow-up</span>
         </Link>
@@ -220,6 +221,35 @@ export function AdmHomeView() {
             >
               {fxBusy ? 'Sign in wallet…' : fxPaused ? 'Resume live rate' : 'Pause live rate'}
             </button>
+          </div>
+
+          <div className="au-card" style={{ display: 'grid', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <h2 className="au-h2">Indexer & network</h2>
+              {health ? (
+                <span className={`au-chip ${(health.lag ?? 0) <= 30 ? 'positive' : 'warning'}`}>
+                  {(health.lag ?? 0) <= 30 ? 'Synced' : `${health.lag} ledgers behind`}
+                </span>
+              ) : (
+                <span className="au-skel sm" />
+              )}
+            </div>
+            <div className="au-kv">
+              <span>Chain ledger</span>
+              <span className="data">{health?.chainLedger ? `#${health.chainLedger.toLocaleString('en-US')}` : '—'}</span>
+            </div>
+            <div className="au-kv">
+              <span>Indexed ledger</span>
+              <span className="data">{health?.indexerLedger ? `#${health.indexerLedger.toLocaleString('en-US')}` : '—'}</span>
+            </div>
+            <div className="au-kv" style={{ borderBottom: 0 }}>
+              <span>Lag</span>
+              <span className="data">
+                {health?.lag !== undefined && health?.lag !== null
+                  ? `${health.lag} ledger${health.lag === 1 ? '' : 's'} (~${health.lag * 5}s)`
+                  : '—'}
+              </span>
+            </div>
           </div>
         </div>
       </div>

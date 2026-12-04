@@ -111,16 +111,20 @@ export function InvestorHomeView() {
             <div className="au-stat">
               <span className="au-label">Your investment is worth</span>
               <div className="v hero">
-                {fmtMoney(portfolioValue)}
-                <small>USDT</small>
+                {loading ? <span className="au-skel lg" style={{ minWidth: 180, height: 42 }} /> : (
+                  <>
+                    {fmtMoney(portfolioValue)}
+                    <small>USDT</small>
+                  </>
+                )}
               </div>
               <span className={delta < -0.005 ? 'au-delta down' : 'au-delta'}>
-                {delta < -0.005 ? '↓' : '↑'} {fmtMoney(Math.abs(delta))} since you started
+                {loading ? <span className="au-skel sm" style={{ minWidth: 120 }} /> : `${delta < -0.005 ? '↓' : '↑'} ${fmtMoney(Math.abs(delta))} since you started`}
               </span>
             </div>
             <div className="au-stat" style={{ textAlign: 'right' }}>
               <span className="au-label plain" style={{ justifyContent: 'flex-end' }}>You put in</span>
-              <div className="v md">{fmtMoney(invested)}</div>
+              <div className="v md">{loading ? <span className="au-skel md" /> : fmtMoney(invested)}</div>
             </div>
           </div>
 
@@ -132,8 +136,12 @@ export function InvestorHomeView() {
               </div>
               <div className="au-stat">
                 <div className="v md">
-                  {fmtMoney(safeValue)}{' '}
-                  <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                  {loading ? <span className="au-skel md" /> : (
+                    <>
+                      {fmtMoney(safeValue)}{' '}
+                      <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                    </>
+                  )}
                 </div>
                 <span className="sub">
                   {fmtMoney(safeShares, 0)} shares × {seniorPrice.toFixed(4)}
@@ -148,8 +156,12 @@ export function InvestorHomeView() {
               </div>
               <div className="au-stat">
                 <div className="v md">
-                  {fmtMoney(riskValue)}{' '}
-                  <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                  {loading ? <span className="au-skel md" /> : (
+                    <>
+                      {fmtMoney(riskValue)}{' '}
+                      <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>USDT</span>
+                    </>
+                  )}
                 </div>
                 <span className="sub">
                   {fmtMoney(riskShares, 0)} shares × {juniorPrice.toFixed(4)}
