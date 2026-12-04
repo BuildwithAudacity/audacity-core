@@ -9,6 +9,7 @@ import {
   IconDownload,
   IconExternal,
   IconReceipt,
+  authedApiJson,
   errorMessage,
   explorerContractUrl,
   fmtMoney,
@@ -76,9 +77,8 @@ export function InvestorActivityView() {
         args: [{ type: 'u64', value: req.id }],
         sign: wallet.sign,
       });
-      await fetch(`${apiUrl}/requests/cancel`, {
+      await authedApiJson('/requests/cancel', wallet, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id: req.id, pool: selectedPool.address, wallet: source }),
       }).catch(() => {});
       setLastCancelledAmount(fromUnits(req.amount));

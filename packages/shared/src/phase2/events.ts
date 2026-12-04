@@ -2,6 +2,7 @@
 // Prefers the class-style ScVals from @stellar/stellar-sdk v17, with an XDR fallback.
 
 export interface JsonEvent {
+  id?: string;
   contract: string;
   name: string;
   topics: unknown[];
@@ -113,6 +114,7 @@ export function makeDecoder(xdr: Xdr) {
   }): JsonEvent {
     const topics = (raw.topic ?? raw.topics ?? []).map((t) => js(asScVal(t)));
     return {
+      id: raw.id ? String(raw.id) : undefined,
       contract: typeof raw.contractId === 'string'
         ? raw.contractId
         : raw.contractId?.toString() ?? raw.id ?? '',

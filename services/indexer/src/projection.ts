@@ -1,5 +1,6 @@
 // Idempotent projection of decoded contract events into Postgres.
 
+import { createHash } from 'node:crypto';
 import type { JsonEvent } from '@audacity/shared/src/phase2/events.ts';
 import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
 
@@ -35,14 +36,16 @@ function num(value: unknown): string {
 }
 
 export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<void> {
+  const payload = JSON.stringify({ topics: jsonSafe(ev.topics), value: jsonSafe(ev.value) });
+  const eventKey = clean(ev.id || '') || createHash('sha256').update(payload).digest('hex');
   const inserted = await db.query(
-    `INSERT INTO events (ledger, tx_hash, contract, name, payload_json)
-     VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (ledger, tx_hash, contract, name) DO NOTHING
+    `INSERT INTO events (ledger, tx_hash, contract, name, event_key, payload_json)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (ledger, tx_hash, contract, name, event_key) DO NOTHING
      RETURNING ledger`,
     [
       ev.ledger, clean(ev.txHash), clean(ev.contract), clean(ev.name),
-      JSON.stringify({ topics: jsonSafe(ev.topics), value: jsonSafe(ev.value) }),
+      eventKey, payload,
     ],
   );
   // Incremental updates (repaid, positions, filled) must not be applied twice

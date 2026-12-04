@@ -191,6 +191,7 @@ export async function ingestPage(
   const events = (response as any).events ?? [];
   for (const raw of events) {
     const decoded: JsonEvent = decode({
+      id: raw.id ? String(raw.id) : undefined,
       contractId: raw.contractId,
       topic: raw.topic ?? raw.topics ?? [],
       value: raw.value,
@@ -321,8 +322,10 @@ export async function ingestRange(
 /** Ingest only the ledger that contains a just-submitted transaction. */
 export async function ingestLedger(db: Queryable, rpcUrl: string, ledger: number): Promise<number> {
   const page = await ingestPage(db, rpcUrl, { startLedger: ledger, limit: 1000 });
-  // setConsumedLedger uses GREATEST, so an older Cron run cannot rewind this.
-  await setConsumedLedger(db, ledger);
+  // Intentionally do NOT advance consumed_ledger here: on-demand ingest may be
+  // ahead of the sequential Cron cursor, so advancing it would skip intermediate
+  // ledgers [consumed_ledger + 1 .. ledger - 1]. Cron advances sequentially and
+  // idempotently skips already-inserted events.
   return page.count;
 }
 

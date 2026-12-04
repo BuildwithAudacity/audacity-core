@@ -828,7 +828,7 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       if (req.method === 'GET' && path.startsWith('/stats/')) {
         const originator = decodeURIComponent(path.slice('/stats/'.length));
         const { rows } = await db.query(
-          `SELECT COUNT(*) FILTER (WHERE status <> 'Registered' AND status <> 'Rejected') AS funded,
+          `SELECT COUNT(*) FILTER (WHERE status IN ('Funded', 'Repaid', 'Late', 'Defaulted')) AS funded,
                   COUNT(*) FILTER (WHERE status = 'Repaid') AS repaid,
                   COUNT(*) FILTER (WHERE status = 'Late') AS late,
                   COUNT(*) FILTER (WHERE status = 'Defaulted') AS defaulted,
@@ -959,6 +959,8 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         const requestPool = String(b.pool ?? '');
         const wallet = String(b.wallet ?? '');
         if (!id || !requestPool || !wallet) { json(res, 400, { error: 'id, pool and wallet are required' }); return; }
+        const session = assertRole(['ops', 'admin'], wallet);
+        if (!session) return;
         const { rows } = await db.query(
           `UPDATE requests SET status = 'cancelled'
             WHERE id = $1 AND pool = $2 AND wallet = $3 AND status = 'pending'
@@ -971,12 +973,19 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
 
       if (req.method === 'POST' && path === '/kyc/start') {
         const b = await body(req) as Record<string, unknown>;
-        const wallet = String(b.wallet ?? '');
+        const wallet = String(b.wallet ?? '').trim();
         const accountType = String(b.accountType ?? 'individual') === 'company' ? 'company' : 'individual';
         const templateId = accountType === 'company'
           ? (options.personaKybTemplateId || options.personaTemplateId)
           : options.personaTemplateId;
-        if (!wallet) { json(res, 400, { error: 'wallet is required' }); return; }
+        if (!/^G[A-Z2-7]{55}$/.test(wallet)) { json(res, 400, { error: 'valid Stellar wallet address is required' }); return; }
+        const session = assertRole(['ops', 'admin'], wallet);
+        if (!session) return;
+        const existingKyc = await db.query('SELECT status, provider_ref FROM kyc_records WHERE wallet = $1', [wallet]);
+        if (existingKyc.rows[0]?.status === 'passed') {
+          json(res, 200, { wallet, status: 'passed', providerRef: existingKyc.rows[0].provider_ref ?? null, alreadyPassed: true });
+          return;
+        }
         if (!options.personaApiKey || !templateId) {
           json(res, 503, { error: 'KYC provider is not configured' });
           return;
@@ -1006,7 +1015,8 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
             `INSERT INTO kyc_records (wallet, status, provider_ref, updated_at)
              VALUES ($1, 'pending', $2, $3)
              ON CONFLICT (wallet) DO UPDATE SET status = 'pending',
-               provider_ref = EXCLUDED.provider_ref, updated_at = EXCLUDED.updated_at`,
+               provider_ref = EXCLUDED.provider_ref, updated_at = EXCLUDED.updated_at
+             WHERE kyc_records.status <> 'passed'`,
             [wallet, payload.data.id, Date.now()],
           );
           json(res, 201, {
@@ -1036,14 +1046,19 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
           return;
         }
         const parsed = raw ? JSON.parse(raw) : {};
-        const personaResult = normalizePersonaWebhook(parsed);
-        const result = personaResult ?? normalizeKycWebhook(parsed);
+        const isPersonaPayload = Boolean(signature) || (parsed as { data?: { type?: string } })?.data?.type === 'event';
+        const result = isPersonaPayload ? normalizePersonaWebhook(parsed) : normalizeKycWebhook(parsed);
         if (!result) { json(res, 200, { ok: true, ignored: true }); return; }
         await db.query(
           `INSERT INTO kyc_records (wallet, status, provider_ref, updated_at)
            VALUES ($1, $2, $3, $4)
-           ON CONFLICT (wallet) DO UPDATE SET status = EXCLUDED.status,
-             provider_ref = EXCLUDED.provider_ref, updated_at = EXCLUDED.updated_at`,
+           ON CONFLICT (wallet) DO UPDATE SET
+             status = CASE
+               WHEN kyc_records.status = 'passed' AND EXCLUDED.status = 'pending' THEN kyc_records.status
+               ELSE EXCLUDED.status
+             END,
+             provider_ref = COALESCE(EXCLUDED.provider_ref, kyc_records.provider_ref),
+             updated_at = EXCLUDED.updated_at`,
           [result.wallet, result.status, result.providerRef ?? null, Date.now()],
         );
         json(res, 200, { ok: true, wallet: result.wallet, status: result.status });

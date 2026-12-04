@@ -10,7 +10,7 @@ import {
   IconIdCard,
   IconLock,
   IconWallet,
-  apiJson,
+  authedApiJson,
   errorMessage,
   shortAddr,
   useWallet,
@@ -52,8 +52,8 @@ export function InvestorStartView() {
     setStatusMsg('');
     setKycBusy(true);
     try {
-      const addr = wallet.address ?? activeWallet;
-      const res = await apiJson<{ url?: string; status?: string; error?: string }>('/kyc/start', {
+      const addr = wallet.address ?? await wallet.connect();
+      const res = await authedApiJson<{ url?: string; status?: string; alreadyPassed?: boolean; error?: string }>('/kyc/start', wallet, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -62,7 +62,10 @@ export function InvestorStartView() {
           ...(who === 'co' && companyName.trim() ? { companyName: companyName.trim() } : {}),
         }),
       });
-      if (res.url) {
+      if (res.alreadyPassed) {
+        setStatusMsg('Your identity check is already passed.');
+        setStep(3);
+      } else if (res.url) {
         window.open(res.url, '_blank', 'noopener,noreferrer');
         setStatusMsg('Verification opened in a new tab. Once finished, refresh status below.');
       } else {
