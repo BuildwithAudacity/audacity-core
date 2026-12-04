@@ -14,7 +14,9 @@ import {
   performAction,
   toNum,
   toSmallestUnits,
+  txStageButtonLabel,
   unixToMs,
+  useTxProgress,
   useWallet,
 } from '@audacity/ui';
 import { AdminShell } from './admin-shell.tsx';
@@ -22,6 +24,7 @@ import { useAdmin } from './admin-context.tsx';
 
 export function AdmPaymentsView() {
   const wallet = useWallet();
+  const tx = useTxProgress();
   const { invoices, selectedPool, fxRate, refresh } = useAdmin();
 
   const dueAndLate = invoices
@@ -188,7 +191,7 @@ export function AdmPaymentsView() {
                               disabled={busyId === String(inv.id)}
                               onClick={() => void handleStatusAction(inv, 'mark_late')}
                             >
-                              {busyId === String(inv.id) ? 'Signing…' : 'Mark late'}
+                              {busyId === String(inv.id) ? txStageButtonLabel(tx?.stage, 'Working…') : 'Mark late'}
                             </button>
                           )}
                           {canMarkDefault && (
@@ -199,7 +202,7 @@ export function AdmPaymentsView() {
                               disabled={busyId === String(inv.id)}
                               onClick={() => void handleStatusAction(inv, 'mark_default')}
                             >
-                              {busyId === String(inv.id) ? 'Signing…' : 'Mark default'}
+                              {busyId === String(inv.id) ? txStageButtonLabel(tx?.stage, 'Working…') : 'Mark default'}
                             </button>
                           )}
                         </td>
@@ -292,7 +295,7 @@ export function AdmPaymentsView() {
                 disabled={!payInvoice || usdtToPost <= 0 || posting}
                 onClick={() => void handlePostPayment()}
               >
-                {posting ? 'Sign in wallet…' : 'Post to the pool'}{' '}
+                {posting ? txStageButtonLabel(tx?.stage, 'Preparing…') : 'Post to the pool'}{' '}
                 <span className="ic">
                   <IconArrowRight />
                 </span>

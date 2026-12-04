@@ -12,6 +12,7 @@ import {
   IconSealCheck,
   IconSettings,
   IconWallet,
+  TxStatusBanner,
   WalletGateCard,
   errorMessage,
   fmtMoney,
@@ -188,6 +189,8 @@ export function AdminShell({
             onExit={exitDemo}
           />
         )}
+
+        <TxStatusBanner />
 
         {isConnectedWallet && config && !isAuthorizedOps && (
           <div style={{ padding: '12px 32px 0' }}>

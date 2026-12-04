@@ -13,6 +13,8 @@ import {
   getReceivablesApiUrl,
   performAction,
   toSmallestUnits,
+  txStageButtonLabel,
+  useTxProgress,
   useWallet,
 } from '@audacity/ui';
 import { InvestorShell } from './investor-shell.tsx';
@@ -23,6 +25,7 @@ export function InvestorMoveView() {
   const initialMode = searchParams.get('mode') === 'out' ? 'out' : 'in';
 
   const wallet = useWallet();
+  const tx = useTxProgress();
   const {
     config,
     selectedPool,
@@ -379,7 +382,7 @@ export function InvestorMoveView() {
                 onClick={() => void handleSend()}
               >
                 {submitting
-                  ? 'Sign in wallet…'
+                  ? txStageButtonLabel(tx?.stage, 'Preparing…')
                   : inv
                     ? 'Send investment request'
                     : 'Send cash-out request'}{' '}

@@ -16,6 +16,8 @@ import {
   getReceivablesApiUrl,
   performAction,
   toNum,
+  txStageButtonLabel,
+  useTxProgress,
   useWallet,
   type ApiCarrier,
   type ApiInvoice,
@@ -48,6 +50,7 @@ async function computeBundleHash(hashes: string[]): Promise<string> {
 
 export function OrgAddView() {
   const wallet = useWallet();
+  const tx = useTxProgress();
   const { config, assignedPools, defaultPool, fxRate, refresh } = useOriginator();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -558,7 +561,7 @@ export function OrgAddView() {
                   disabled={!confirmed || submitting}
                   onClick={() => void handleSubmit()}
                 >
-                  {submitting ? 'Sign in wallet…' : 'Send for checking'}{' '}
+                  {submitting ? txStageButtonLabel(tx?.stage, 'Preparing…') : 'Send for checking'}{' '}
                   <span className="ic">
                     <IconArrowRight />
                   </span>

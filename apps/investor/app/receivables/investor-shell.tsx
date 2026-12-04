@@ -14,6 +14,7 @@ import {
   IconPools,
   IconSettings,
   IconTrack,
+  TxStatusBanner,
   WalletGateCard,
   errorMessage,
   shortAddr,
@@ -266,6 +267,8 @@ export function InvestorShell({
             onExit={exitDemo}
           />
         )}
+
+        <TxStatusBanner />
 
         {walletErr && !needsWallet && (
           <div style={{ padding: '12px 32px 0' }}>

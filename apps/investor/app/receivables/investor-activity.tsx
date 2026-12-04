@@ -22,6 +22,8 @@ import {
   performAction,
   shortAddr,
   toNum,
+  txStageButtonLabel,
+  useTxProgress,
   useWallet,
   type ApiRequest,
 } from '@audacity/ui';
@@ -30,6 +32,7 @@ import { useInvestor } from './investor-context.tsx';
 
 export function InvestorActivityView() {
   const wallet = useWallet();
+  const tx = useTxProgress();
   const {
     selectedPool,
     activeWallet,
@@ -201,7 +204,7 @@ export function InvestorActivityView() {
                             disabled={cancellingId === r.id}
                             onClick={() => void handleCancel(r)}
                           >
-                            {cancellingId === r.id ? 'Cancelling…' : 'Cancel'}
+                            {cancellingId === r.id ? txStageButtonLabel(tx?.stage, 'Cancelling…') : 'Cancel'}
                           </button>
                         )}
                       </td>

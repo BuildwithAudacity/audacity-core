@@ -55,6 +55,7 @@ export interface InvestorState {
   portfolioValue: number;
   invested: number;
   refresh: () => void;
+  silentRefresh: () => void;
 }
 
 const InvestorContext = createContext<InvestorState | null>(null);
@@ -73,6 +74,7 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
   const hasLoadedRef = useRef(false);
   const lastDetailKeyRef = useRef('');
   const lastPathRef = useRef(pathname);
+  const lastFocusRefreshRef = useRef(0);
   const followUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [config, setConfig] = useState<ApiConfig | null>(null);
@@ -106,6 +108,10 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
     setSelectedPoolAddressState(addr);
   }, []);
 
+  const silentRefresh = useCallback(() => {
+    setTick((n) => n + 1);
+  }, []);
+
   const refresh = useCallback(() => {
     setTick((n) => n + 1);
     if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
@@ -117,6 +123,23 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return () => {
       if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
+    };
+  }, []);
+
+  // Silently refresh when returning to this browser tab (throttled to 3s)
+  useEffect(() => {
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastFocusRefreshRef.current < 3000) return;
+      lastFocusRefreshRef.current = now;
+      setTick((n) => n + 1);
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
   }, []);
 
@@ -358,6 +381,7 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
     portfolioValue,
     invested,
     refresh,
+    silentRefresh,
   };
 
   return (

@@ -19,7 +19,7 @@ import { useInvestor } from './investor-context.tsx';
 
 export function InvestorStartView() {
   const wallet = useWallet();
-  const { activeWallet, isConnectedWallet, kyc, whitelisted, refresh } = useInvestor();
+  const { activeWallet, isConnectedWallet, kyc, whitelisted, refresh, silentRefresh } = useInvestor();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [who, setWho] = useState<'ind' | 'co'>('ind');
@@ -37,6 +37,24 @@ export function InvestorStartView() {
       else setStep(2);
     }
   }, [isConnectedWallet, kycPassed, step]);
+
+  // Auto-advance from Step 2 to Step 3 the moment Persona webhook marks KYC passed,
+  // and silently poll every 5s while waiting on KYC (Step 2) or wallet approval (Step 3).
+  useEffect(() => {
+    if (step === 2 && kycPassed) setStep(3);
+  }, [step, kycPassed]);
+
+  useEffect(() => {
+    if (!isConnectedWallet) return;
+    const waitingKyc = step === 2 && !kycPassed;
+    const waitingApproval = step === 3 && !isApproved;
+    if (!waitingKyc && !waitingApproval) return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      silentRefresh();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [isConnectedWallet, step, kycPassed, isApproved, silentRefresh]);
 
   async function handleConnectVarial() {
     setWalletError('');
@@ -495,7 +513,7 @@ export function InvestorStartView() {
                   <IconClock />
                   <span>
                     Our team approves wallets after the identity check, usually within one working day.
-                    Once ops adds your wallet to the pool allowlist, you can invest straight away.
+                    This page checks automatically every few seconds and will unlock as soon as your wallet is approved.
                   </span>
                 </div>
               ) : (

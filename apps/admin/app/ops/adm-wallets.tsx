@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   IconCheck,
   errorMessage,
@@ -9,6 +9,8 @@ import {
   performAction,
   shortAddr,
   toNum,
+  txStageButtonLabel,
+  useTxProgress,
   useWallet,
 } from '@audacity/ui';
 import { AdminShell } from './admin-shell.tsx';
@@ -16,7 +18,17 @@ import { useAdmin } from './admin-context.tsx';
 
 export function AdmWalletsView() {
   const wallet = useWallet();
-  const { selectedPool, kycRows, whitelistMap, refresh } = useAdmin();
+  const tx = useTxProgress();
+  const { selectedPool, kycRows, whitelistMap, refresh, silentRefresh } = useAdmin();
+
+  // Live background poll every 10s so new KYC-passed wallets appear automatically during a demo
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      silentRefresh();
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [silentRefresh]);
 
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [manualAddr, setManualAddr] = useState('');
@@ -88,7 +100,7 @@ export function AdmWalletsView() {
             disabled={count === 0 || busy !== null}
             onClick={() => void applyAction('remove')}
           >
-            {busy === 'remove' ? 'Signing…' : 'Remove selected'}
+            {busy === 'remove' ? txStageButtonLabel(tx?.stage, 'Working…') : 'Remove selected'}
           </button>
           <button
             type="button"
@@ -96,7 +108,7 @@ export function AdmWalletsView() {
             disabled={count === 0 || busy !== null}
             onClick={() => void applyAction('approve')}
           >
-            {busy === 'approve' ? 'Signing…' : `Approve selected · ${count}`}
+            {busy === 'approve' ? txStageButtonLabel(tx?.stage, 'Working…') : `Approve selected · ${count}`}
           </button>
         </div>
       </div>

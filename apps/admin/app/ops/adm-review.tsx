@@ -18,7 +18,9 @@ import {
   humanCustomerLabel,
   performAction,
   toNum,
+  txStageButtonLabel,
   unixToMs,
+  useTxProgress,
   useWallet,
   type ApiDocument,
 } from '@audacity/ui';
@@ -34,7 +36,17 @@ const CHECKLIST = [
 
 export function AdmReviewView() {
   const wallet = useWallet();
-  const { config, selectedPool, invoices, fxRate, fxPaused, refresh } = useAdmin();
+  const tx = useTxProgress();
+  const { config, selectedPool, invoices, fxRate, fxPaused, refresh, silentRefresh } = useAdmin();
+
+  // Live background poll every 10s while not actively signing so newly submitted invoices pop in automatically
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      silentRefresh();
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [silentRefresh]);
 
   const [tab, setTab] = useState<'queue' | 'all'>('queue');
   const [selectedId, setSelectedId] = useState<string>('');
@@ -368,7 +380,7 @@ export function AdmReviewView() {
               {canVerify ? (
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', borderTop: '1px solid var(--line)', paddingTop: 20 }}>
                   <button type="button" className="au-btn secondary" disabled={signing} onClick={() => void handleSendBack()}>
-                    {signing ? 'Sign in wallet…' : 'Send back to partner'}
+                    {signing ? txStageButtonLabel(tx?.stage, 'Working…') : 'Send back to partner'}
                   </button>
                   <button
                     type="button"
@@ -376,7 +388,7 @@ export function AdmReviewView() {
                     disabled={!allChecked || signing || fxPaused}
                     onClick={() => void handleApprove()}
                   >
-                    {signing ? 'Sign in wallet…' : 'Approve and sign'}{' '}
+                    {signing ? txStageButtonLabel(tx?.stage, 'Working…') : 'Approve and sign'}{' '}
                     <span className="ic">
                       <IconArrowRight />
                     </span>

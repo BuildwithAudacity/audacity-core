@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   IconArrowRight,
   IconCheck,
@@ -13,6 +13,8 @@ import {
   getReceivablesApiUrl,
   performAction,
   toNum,
+  txStageButtonLabel,
+  useTxProgress,
   useWallet,
 } from '@audacity/ui';
 import { AdminShell } from './admin-shell.tsx';
@@ -20,12 +22,23 @@ import { useAdmin } from './admin-context.tsx';
 
 export function AdmRoundView() {
   const wallet = useWallet();
-  const { selectedPool, requests, epochs, refresh } = useAdmin();
+  const tx = useTxProgress();
+  const { selectedPool, requests, epochs, refresh, silentRefresh } = useAdmin();
 
   const [stage, setStage] = useState<number>(-1); // -1 idle, 0..5 closing, 99 done
   const [closedRound, setClosedRound] = useState<number | null>(null);
   const [txHash, setTxHash] = useState('');
   const [txErr, setTxErr] = useState('');
+
+  // Live background poll every 10s while idle so incoming deposit/cash-out requests appear automatically
+  useEffect(() => {
+    if (stage >= 0 && stage < 99) return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      silentRefresh();
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [stage, silentRefresh]);
 
   const latestEpoch = epochs[0] ?? selectedPool?.lastEpoch ?? null;
   const nextRound = (latestEpoch ? toNum(latestEpoch.epoch, 0) : 0) + 1;
@@ -100,7 +113,7 @@ export function AdmRoundView() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <h2 className="au-h2">Round {nextRound}</h2>
             <span className={`au-chip ${stage === 99 ? 'positive' : 'brand'}`}>
-              {stage === -1 ? 'Ready to close' : stage === 99 ? 'Closed' : 'Closing…'}
+              {stage === -1 ? 'Ready to close' : stage === 99 ? 'Closed' : txStageButtonLabel(tx?.stage, 'Closing…')}
             </span>
           </div>
 

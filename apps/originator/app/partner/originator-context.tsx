@@ -30,6 +30,7 @@ export interface OriginatorState {
   invoices: ApiInvoice[];
   stats: ApiStats | null;
   refresh: () => void;
+  silentRefresh: () => void;
 }
 
 const OriginatorContext = createContext<OriginatorState | null>(null);
@@ -42,6 +43,7 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
   const lastPathRef = useRef(pathname);
+  const lastFocusRefreshRef = useRef(0);
   const followUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [config, setConfig] = useState<ApiConfig | null>(null);
@@ -50,6 +52,10 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
   const [pools, setPools] = useState<PoolSummary[]>([]);
   const [invoices, setInvoices] = useState<ApiInvoice[]>([]);
   const [stats, setStats] = useState<ApiStats | null>(null);
+
+  const silentRefresh = useCallback(() => {
+    setTick((n) => n + 1);
+  }, []);
 
   const refresh = useCallback(() => {
     setTick((n) => n + 1);
@@ -62,6 +68,22 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return () => {
       if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastFocusRefreshRef.current < 3000) return;
+      lastFocusRefreshRef.current = now;
+      setTick((n) => n + 1);
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
   }, []);
 
@@ -211,6 +233,7 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
     invoices,
     stats,
     refresh,
+    silentRefresh,
   };
 
   return (

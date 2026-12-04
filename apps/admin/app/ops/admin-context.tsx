@@ -37,6 +37,7 @@ export interface AdminState {
   kycRows: ApiKycRecord[];
   whitelistMap: Record<string, boolean>;
   refresh: () => void;
+  silentRefresh: () => void;
 }
 
 const AdminContext = createContext<AdminState | null>(null);
@@ -49,6 +50,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
   const lastPathRef = useRef(pathname);
+  const lastFocusRefreshRef = useRef(0);
   const followUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [config, setConfig] = useState<ApiConfig | null>(null);
@@ -65,6 +67,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [kycRows, setKycRows] = useState<ApiKycRecord[]>([]);
   const [whitelistMap, setWhitelistMap] = useState<Record<string, boolean>>({});
 
+  const silentRefresh = useCallback(() => {
+    setTick((n) => n + 1);
+  }, []);
+
   const refresh = useCallback(() => {
     setTick((n) => n + 1);
     if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
@@ -76,6 +82,22 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return () => {
       if (followUpTimerRef.current) clearTimeout(followUpTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastFocusRefreshRef.current < 3000) return;
+      lastFocusRefreshRef.current = now;
+      setTick((n) => n + 1);
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
   }, []);
 
@@ -247,6 +269,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     kycRows,
     whitelistMap,
     refresh,
+    silentRefresh,
   };
 
   return (

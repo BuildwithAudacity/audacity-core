@@ -13,6 +13,7 @@ import {
   IconReceipt,
   IconSettings,
   IconTruck,
+  TxStatusBanner,
   WalletGateCard,
   errorMessage,
   shortAddr,
@@ -255,6 +256,8 @@ export function OriginatorShell({
             onExit={exitDemo}
           />
         )}
+
+        <TxStatusBanner />
 
         {isConnectedWallet && config && !isKnownOriginator && (
           <div style={{ padding: '12px 32px 0' }}>
