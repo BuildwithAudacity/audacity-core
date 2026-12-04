@@ -8,6 +8,7 @@ import {
   formatDateShort,
   fromUnits,
   humanCustomerLabel,
+  isFundedStatus,
   toNum,
   unixToMs,
 } from '@audacity/ui';
@@ -15,29 +16,37 @@ import { OriginatorShell } from './originator-shell.tsx';
 import { useOriginator } from './originator-context.tsx';
 
 export function OrgHomeView() {
-  const { invoices, stats, fxRate } = useOriginator();
+  const { invoices, pools, stats, fxRate } = useOriginator();
 
   const totalInvoices = invoices.length;
   const checkingCount = invoices.filter((i) => i.status === 'Registered').length;
   const readyInvoices = invoices.filter((i) => i.status === 'Verified');
-  const fundedCount = invoices.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length || toNum(stats?.funded, 0);
+  const fundedInvoices = invoices.filter((i) => isFundedStatus(i.status));
+  const fundedCount = invoices.length > 0 ? fundedInvoices.length : toNum(stats?.funded, 0);
   const repaidCount = invoices.filter((i) => i.status === 'Repaid').length;
   const lateCount = invoices.filter((i) => i.status === 'Late').length;
   const defaultedCount = invoices.filter((i) => i.status === 'Defaulted').length;
-  const waitingCount = Math.max(0, fundedCount - repaidCount - lateCount - defaultedCount);
+  const waitingCount = invoices.filter((i) => i.status === 'Funded').length;
 
-  const paidOutTotal = invoices.reduce((s, i) => s + fromUnits(i.advance), 0) || fromUnits(stats?.funded_amount);
+  const paidOutTotal = invoices.length > 0
+    ? fundedInvoices.reduce((s, i) => s + fromUnits(i.advance), 0)
+    : fromUnits(stats?.funded_amount);
   const paidBackTotal = invoices.reduce((s, i) => s + fromUnits(i.repaid), 0);
 
-  // Max advance available across Verified invoices (85% of face value in USDT)
+  const advRateFor = (poolAddr: string) => {
+    const p = pools.find((x) => x.address === poolAddr);
+    return toNum(p?.config?.advance_rate_bps, 8500) / 10_000;
+  };
+
+  // Max advance available across Verified invoices using each pool's live advance_rate_bps
   const readyMaxUsdt = readyInvoices.reduce((s, inv) => {
     const faceUsdt = fromUnits(inv.face_value) || (toNum(inv.face_value_local, 0) / fxRate);
-    return s + faceUsdt * 0.85;
+    return s + faceUsdt * advRateFor(inv.pool);
   }, 0);
 
   const featuredReady = readyInvoices[0] ?? null;
   const featuredMax = featuredReady
-    ? (fromUnits(featuredReady.face_value) || toNum(featuredReady.face_value_local, 0) / fxRate) * 0.85
+    ? (fromUnits(featuredReady.face_value) || toNum(featuredReady.face_value_local, 0) / fxRate) * advRateFor(featuredReady.pool)
     : 0;
 
   // Payments due from customers (Funded, Late, Defaulted sorted by due date)

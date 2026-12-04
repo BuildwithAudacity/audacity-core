@@ -17,7 +17,7 @@ import { useOriginator } from './originator-context.tsx';
 
 type FilterKey = 'all' | 'checking' | 'ready' | 'funded' | 'late' | 'repaid';
 
-function orgStatus(status: string): { k: FilterKey | 'unpaid'; label: string; chip: string } {
+function orgStatus(status: string): { k: FilterKey | 'unpaid' | 'rejected'; label: string; chip: string } {
   switch (status) {
     case 'Registered':
       return { k: 'checking', label: 'Being checked', chip: '' };
@@ -31,6 +31,8 @@ function orgStatus(status: string): { k: FilterKey | 'unpaid'; label: string; ch
       return { k: 'unpaid', label: 'Not repaid', chip: 'negative' };
     case 'Repaid':
       return { k: 'repaid', label: 'Repaid', chip: 'positive' };
+    case 'Rejected':
+      return { k: 'rejected', label: 'Returned', chip: 'negative' };
     default:
       return { k: 'checking', label: status, chip: '' };
   }

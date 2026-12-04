@@ -388,7 +388,7 @@ ol.steps.dsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;"><span class="ico" style="background: #C8612F;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v3h3M9 10h6M9 13.5h6M9 17h3"></path></svg></span><span class="status" style="background:#0C52FF;color:#FFFFFF">Live on testnet</span></div>
 <div class="grow"></div>
 <h3 id="pool-0">Invoice Pool I <span style="font-weight: 400; color: #6B7280;">· {{p1Id}}</span></h3>
-<p class="desc">Short-term financing for confirmed freight invoices. Shippers confirm before the pool advances cash, and repay within the {{liveCycleDays}}-day cycle.</p>
+<p class="desc">Short-term financing for confirmed freight invoices. Shippers confirm before the pool advances cash, and typically repay within 30–90 days.</p>
 <div class="pts"><span class="pt">Identity check required</span><span class="pt">{{liveCycleDays}}-day cycles</span><span class="pt">{{liveRatePct}} senior target</span></div>
 <div class="foot"><div class="chips"><span class="chipx">{{p1Asset}}</span><span class="chipx">Safe or riskier share</span><span class="chipx">Rounds</span></div><a class="dbtn" href="https://receivables.audacitydao.com/investor">Invest</a></div>
 </div>
@@ -604,14 +604,14 @@ class Component extends DCLogic {
         p1Asset: 'USDT',
         p1ValueNum: 857349,
         p1Value: '$857K',
-        p1Invoices: '23 invoices funded',
+        p1Invoices: '9 invoices funded',
         p1Growth: '+3.33%',
-        p1PaidOut: '$1.37M',
-        p1FundedCount: 23,
+        p1PaidOut: '$771K',
+        p1FundedCount: 9,
         p2Id: 'second-asset-pool-ii',
         p2Asset: 'Second test asset',
         p2Value: '$11K',
-        p2Invoices: '1 invoice funded',
+        p2Invoices: '0 invoices funded',
         p2Growth: '+0.00%',
         p2RatePct: '10.0%',
         p2CycleDays: 30,
@@ -654,9 +654,12 @@ class Component extends DCLogic {
       const ep2 = Array.isArray(p2Ep) && p2Ep[0] ? p2Ep[0] : null;
       const p1Val = ep1 ? Number(ep1.pool_value ?? 0) / UNITS : this.state.live.p1ValueNum;
       const p2Val = ep2 ? Number(ep2.pool_value ?? 0) / UNITS : 11000;
-      const fundedCount = Number(stats?.funded ?? 0) || allInvs.filter((i) => i.pool === p1).length || 23;
-      const paidOutNum = Number(stats?.funded_amount ?? 0) / UNITS;
-      const p2Count = allInvs.filter((i) => i.pool === p2).length;
+      const isFundedStatus = (s) => s === 'Funded' || s === 'Repaid' || s === 'Late' || s === 'Defaulted';
+      const p1FundedInvs = allInvs.filter((i) => i.pool === p1 && isFundedStatus(i.status));
+      const p2FundedInvs = allInvs.filter((i) => i.pool === p2 && isFundedStatus(i.status));
+      const fundedCount = p1FundedInvs.length || Number(stats?.funded ?? 0);
+      const paidOutNum = p1FundedInvs.reduce((s, i) => s + Number(i.advance ?? 0) / UNITS, 0) || Number(stats?.funded_amount ?? 0) / UNITS;
+      const p2Count = p2FundedInvs.length;
       const rate1 = Number(p1Cfg?.senior_target_rate_bps ?? 1000) / 10000;
       const cycle1 = Number(p1Cfg?.cycle_days ?? 30) || 30;
       const rate2 = Number(p2Cfg?.senior_target_rate_bps ?? 1000) / 100;
@@ -676,7 +679,7 @@ class Component extends DCLogic {
           p1Value: fmtCompactUsd(p1Val > 0 ? p1Val : 857349),
           p1Invoices: fundedCount + (fundedCount === 1 ? ' invoice funded' : ' invoices funded'),
           p1Growth: ep1 ? fmtGrowthPct(ep1.senior_price) : '+3.33%',
-          p1PaidOut: paidOutNum > 0 ? fmtCompactUsd(paidOutNum) : '$1.37M',
+          p1PaidOut: paidOutNum > 0 ? fmtCompactUsd(paidOutNum) : '$771K',
           p1FundedCount: fundedCount,
           p2Id: String(p2Cfg?.id || 'second-asset-pool-ii'),
           p2Asset: p2AssetRaw,

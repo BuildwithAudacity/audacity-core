@@ -56,15 +56,20 @@ export function OrgDrawView() {
     );
   }
 
-  const pool = pools.find((p) => p.address === invoice.pool) ?? pools[0];
+  const pool = pools.find((p) => p.address === invoice.pool) ?? null;
   const invNum = invoice.invoice_number || `INV-${invoice.id}`;
   const rate = toNum(invoice.fx_rate, 0) > 0 ? toNum(invoice.fx_rate) : fxRate;
   const faceUsdt = fromUnits(invoice.face_value) || (toNum(invoice.face_value_local, 0) / rate);
   const naira = toNum(invoice.face_value_local, 0) || faceUsdt * rate;
   const advRate = toNum(pool?.config?.advance_rate_bps, 8500) / 10_000;
+  const discPct = toNum(pool?.config?.discount_rate_bps, 1200) / 100;
+  const fee30Pct = (discPct * 30) / 365;
+  const servAndProtPct =
+    (toNum(pool?.config?.servicing_fee_bps, 100) + toNum(pool?.config?.protocol_fee_bps, 50)) / 100;
+  const payoutAddress = pool?.config?.payout_address || activeWallet;
   const advanceUsdt = faceUsdt * advRate;
   const dueMs = unixToMs(invoice.due_date);
-  const canDraw = invoice.status === 'Verified';
+  const canDraw = invoice.status === 'Verified' && Boolean(pool);
 
   async function handleConfirm() {
     if (!confirmed || !invoice || !pool) return;
@@ -146,9 +151,11 @@ export function OrgDrawView() {
                     <IconWallet />
                   </span>
                   <span style={{ display: 'grid' }}>
-                    <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>To your wallet</span>
+                    <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>
+                      {payoutAddress === activeWallet ? 'To your wallet' : 'To pool payout address'}
+                    </span>
                     <span className="data" style={{ color: 'var(--ink)', fontWeight: 500 }}>
-                      {shortAddr(activeWallet)}
+                      {shortAddr(payoutAddress)}
                     </span>
                   </span>
                 </div>
@@ -167,12 +174,20 @@ export function OrgDrawView() {
             >
               <div className="au-kv"><span>Invoice amount</span><span>₦{fmtMoney(naira, 0)}</span></div>
               <div className="au-kv"><span>Customer pays by</span><span>{formatDateShort(dueMs)}</span></div>
-              <div className="au-kv"><span>Pool’s fee</span><span>About 1% for 30 days</span></div>
-              <div className="au-kv"><span>Servicing and platform</span><span>1.5% of the invoice</span></div>
+              <div className="au-kv"><span>Pool’s fee</span><span>About {fee30Pct.toFixed(2)}% for 30 days ({discPct.toFixed(1)}% APR)</span></div>
+              <div className="au-kv"><span>Servicing and platform</span><span>{servAndProtPct.toFixed(2)}% of the invoice</span></div>
             </div>
           </div>
 
-          {!canDraw && (
+          {!pool && (
+            <div className="au-banner negative">
+              <span>
+                The pool for {invNum} ({shortAddr(invoice.pool)}) is not active, so this advance cannot be drawn.
+              </span>
+            </div>
+          )}
+
+          {pool && !canDraw && (
             <div className="au-banner warning">
               <span>
                 Only verified invoices can be drawn. {invNum} is currently <b>{invoice.status}</b>.

@@ -25,7 +25,7 @@ export function OrgPaymentsView() {
   const needsAttention = [...lateInvoices, ...defaultedInvoices];
 
   const comingUp = invoices
-    .filter((i) => i.status === 'Funded' || i.status === 'Verified')
+    .filter((i) => i.status === 'Funded')
     .sort((a, b) => toNum(a.due_date, 0) - toNum(b.due_date, 0));
 
   const due30List = comingUp.filter((i) => {

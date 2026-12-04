@@ -77,6 +77,7 @@ export function OrgInvoiceView() {
   const holdback = Math.max(0, faceUsdt - advanceUsdt - poolFee - servAndProt);
 
   const isReady = invoice.status === 'Verified';
+  const isRejected = invoice.status === 'Rejected';
   const statusMap: Record<string, { label: string; chip: string }> = {
     Registered: { label: 'Being checked', chip: '' },
     Verified: { label: 'Ready to draw', chip: 'brand' },
@@ -84,25 +85,32 @@ export function OrgInvoiceView() {
     Repaid: { label: 'Repaid', chip: 'positive' },
     Late: { label: 'Late', chip: 'warning' },
     Defaulted: { label: 'Not repaid', chip: 'negative' },
+    Rejected: { label: 'Returned', chip: 'negative' },
   };
   const st = statusMap[invoice.status] ?? { label: invoice.status, chip: '' };
 
-  // Progress stage index: 1=Registered, 2=Verified, 3=Funded/Late/Defaulted, 5=Repaid
+  // Progress stage index: 0=Rejected, 1=Registered, 2=Verified, 3=Funded/Late/Defaulted, 5=Repaid
   const stage =
-    invoice.status === 'Repaid'
-      ? 5
-      : invoice.status === 'Funded' || invoice.status === 'Late' || invoice.status === 'Defaulted'
-        ? 3
-        : invoice.status === 'Verified'
-          ? 2
-          : 1;
+    invoice.status === 'Rejected'
+      ? 0
+      : invoice.status === 'Repaid'
+        ? 5
+        : invoice.status === 'Funded' || invoice.status === 'Late' || invoice.status === 'Defaulted'
+          ? 3
+          : invoice.status === 'Verified'
+            ? 2
+            : 1;
 
   const progressSteps = [
-    { title: 'Added', sub: formatDateShort(issueMs), state: stage >= 1 ? 'done' : 'todo' },
-    { title: 'Checked by Audacity', sub: stage >= 2 ? `FX rate ₦${fmtMoney(rate, 0)}` : 'Waiting for ops review', state: stage >= 2 ? 'done' : stage === 1 ? 'now' : 'todo' },
-    { title: 'Advance paid out', sub: stage >= 3 ? `${fmtMoney(advanceUsdt)} USDT drawn` : isReady ? 'Ready when you are' : 'After check', state: stage >= 3 ? 'done' : stage === 2 ? 'now' : 'todo' },
+    { title: 'Added', sub: formatDateShort(issueMs), state: 'done' },
+    {
+      title: isRejected ? 'Returned by Audacity' : 'Checked by Audacity',
+      sub: isRejected ? 'Rejected onchain — submit a corrected invoice' : stage >= 2 ? `FX rate ₦${fmtMoney(rate, 0)}` : 'Waiting for ops review',
+      state: isRejected ? 'todo' : stage >= 2 ? 'done' : stage === 1 ? 'now' : 'todo',
+    },
+    { title: 'Advance paid out', sub: stage >= 3 ? `${fmtMoney(advanceUsdt)} USDT drawn` : isReady ? 'Ready when you are' : isRejected ? 'Not eligible' : 'After check', state: stage >= 3 ? 'done' : stage === 2 ? 'now' : 'todo' },
     { title: 'Customer pays', sub: `Due by ${formatDateShort(dueMs)}`, state: stage >= 5 ? 'done' : stage === 3 ? 'now' : 'todo' },
-    { title: 'Settled', sub: stage >= 5 ? 'Repaid to pool' : 'The rest comes back to you', state: stage >= 5 ? 'done' : 'todo' },
+    { title: 'Settled', sub: stage >= 5 ? 'Repaid to pool' : invoice.status === 'Defaulted' ? 'Written off — recovery only' : 'The rest comes back to you', state: stage >= 5 ? 'done' : 'todo' },
   ];
 
   return (

@@ -5,6 +5,7 @@ import {
   IconArrowRight,
   fmtMoney,
   fromUnits,
+  isFundedStatus,
   toNum,
 } from '@audacity/ui';
 import { InvestorShell } from './investor-shell.tsx';
@@ -33,7 +34,7 @@ export function InvestorHomeView() {
     return <InvestorHomeNewView />;
   }
 
-  const pending = requests.filter((r) => r.status === 'pending');
+  const pending = requests.filter((r) => r.status === 'pending' || r.status === 'partial');
   const pendingDeposits = pending.filter((r) => r.kind === 'deposit');
   const pendingDepositTotal = pendingDeposits.reduce((s, r) => s + fromUnits(r.amount), 0);
 
@@ -43,30 +44,25 @@ export function InvestorHomeView() {
   const juniorDeltaPct = (juniorPrice - 1) * 100;
   const delta = portfolioValue - invested;
 
-  // Live invoice counts scoped to the selected pool when it has invoices, else originator stats
+  // Live invoice counts scoped strictly to the selected pool (only Funded/Repaid/Late/Defaulted count as funded)
   const poolInvoices = selectedPool
     ? invoices.filter((inv) => inv.pool === selectedPool.address)
     : [];
-  const usePoolInvoices = poolInvoices.length > 0;
-  const fundedCount = usePoolInvoices
-    ? poolInvoices.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length
-    : toNum(stats?.funded, 0);
-  const repaidCount = usePoolInvoices
-    ? poolInvoices.filter((i) => i.status === 'Repaid').length
-    : toNum(stats?.repaid, 0);
-  const lateCount = usePoolInvoices
-    ? poolInvoices.filter((i) => i.status === 'Late').length
-    : toNum(stats?.late, 0);
-  const defaultedCount = usePoolInvoices
-    ? poolInvoices.filter((i) => i.status === 'Defaulted').length
-    : toNum(stats?.defaulted, 0);
-  const waitingCount = Math.max(0, fundedCount - repaidCount - lateCount - defaultedCount);
-  const paidOutTotal = usePoolInvoices
-    ? poolInvoices.reduce((s, i) => s + fromUnits(i.advance), 0)
+  const fundedPoolInvoices = poolInvoices.filter((i) => isFundedStatus(i.status));
+  const fundedCount = selectedPool ? fundedPoolInvoices.length : toNum(stats?.funded, 0);
+  const repaidCount = selectedPool ? poolInvoices.filter((i) => i.status === 'Repaid').length : toNum(stats?.repaid, 0);
+  const lateCount = selectedPool ? poolInvoices.filter((i) => i.status === 'Late').length : toNum(stats?.late, 0);
+  const defaultedCount = selectedPool ? poolInvoices.filter((i) => i.status === 'Defaulted').length : toNum(stats?.defaulted, 0);
+  const waitingCount = selectedPool
+    ? poolInvoices.filter((i) => i.status === 'Funded').length
+    : Math.max(0, fundedCount - repaidCount - lateCount - defaultedCount);
+  const paidOutTotal = selectedPool
+    ? fundedPoolInvoices.reduce((s, i) => s + fromUnits(i.advance), 0)
     : fromUnits(stats?.funded_amount);
 
   // Worked example from live pool config (defaults match 85% advance, 12% discount, 1% servicing, 0.5% protocol)
   const cfg = selectedPool?.config;
+  const lateAfterDays = toNum(cfg?.late_after_days, 30) || 30;
   const exampleFace = 120_000;
   const advRate = toNum(cfg?.advance_rate_bps, 8500) / 10_000;
   const discRate = toNum(cfg?.discount_rate_bps, 1200) / 10_000;
@@ -264,7 +260,7 @@ export function InvestorHomeView() {
             <div className="au-kv">
               <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
                 <span style={{ width: 8, height: 8, background: 'var(--warning)' }} />
-                Late (over 30 days)
+                Late (over {lateAfterDays} days)
               </span>
               <span>{lateCount}</span>
             </div>

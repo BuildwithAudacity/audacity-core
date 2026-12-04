@@ -80,15 +80,17 @@ export class InvoiceRegistry {
     return Array.from(this.byId.values());
   }
 
-  /** Public track-record stats, as the contract's get_stats would return. */
+  /** Public track-record stats, matching contracts/invoice_registry::get_stats. */
   stats(originator: string): { funded: number; repaid: number; late: number; defaulted: number; fundedAmount: bigint } {
     const relevant = this.all().filter((v) => v.originator === originator);
+    const isFunded = (s: Invoice['status']) =>
+      s === 'Funded' || s === 'Repaid' || s === 'Late' || s === 'Defaulted';
     return {
-      funded: relevant.filter((v) => v.status !== 'Registered' && v.status !== 'Rejected').length,
+      funded: relevant.filter((v) => isFunded(v.status)).length,
       repaid: relevant.filter((v) => v.status === 'Repaid').length,
       late: relevant.filter((v) => v.status === 'Late').length,
       defaulted: relevant.filter((v) => v.status === 'Defaulted').length,
-      fundedAmount: relevant.reduce((sum, v) => sum + v.advance, 0n),
+      fundedAmount: relevant.filter((v) => isFunded(v.status)).reduce((sum, v) => sum + v.advance, 0n),
     };
   }
 }

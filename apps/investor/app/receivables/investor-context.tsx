@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
-  apiJson, formatPoolId, fromUnits, toNum, useDemoMode, useWallet,
+  apiJson, formatPoolId, fromUnits, isFundedStatus, toNum, useDemoMode, useWallet,
   type ApiConfig, type ApiEpoch, type ApiEpochStatus, type ApiFxRate, type ApiHealth,
   type ApiInvoice, type ApiKycRecord, type ApiPoolConfig, type ApiPoolRow,
   type ApiPosition, type ApiRequest, type ApiStats, type ApiVault, type PoolSummary,
@@ -148,7 +148,7 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
             const poolInvoices = allInvoices.filter((inv) => inv.pool === row.address);
             const invoiceCounts = {
               total: poolInvoices.length,
-              funded: poolInvoices.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length,
+              funded: poolInvoices.filter((i) => isFundedStatus(i.status)).length,
               repaid: poolInvoices.filter((i) => i.status === 'Repaid').length,
               late: poolInvoices.filter((i) => i.status === 'Late').length,
               defaulted: poolInvoices.filter((i) => i.status === 'Defaulted').length,
@@ -258,6 +258,26 @@ export function InvestorProvider({ children }: { children: ReactNode }) {
     () => pools.find((p) => p.address === selectedPoolAddress) ?? pools[0] ?? null,
     [pools, selectedPoolAddress],
   );
+  const selectedPoolAsset = selectedPool?.asset || config?.poolAsset || '';
+
+  // Keep wallet token balance synced to the selected pool's asset (e.g. Pool 1 vs Pool 2)
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeWallet || !selectedPoolAsset) {
+      setBalance(0);
+      return;
+    }
+    apiJson<{ balance?: string }>(
+      `/balance?wallet=${encodeURIComponent(activeWallet)}&asset=${encodeURIComponent(selectedPoolAsset)}`,
+    )
+      .then((res) => {
+        if (!cancelled) setBalance(fromUnits(res?.balance));
+      })
+      .catch(() => {
+        if (!cancelled) setBalance(0);
+      });
+    return () => { cancelled = true; };
+  }, [activeWallet, selectedPoolAsset, tick]);
 
   const safeShares = useMemo(
     () => positions.filter((p) => p.tranche === 'Senior').reduce((s, p) => s + fromUnits(p.shares), 0),

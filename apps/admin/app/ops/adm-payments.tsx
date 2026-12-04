@@ -25,7 +25,7 @@ export function AdmPaymentsView() {
   const { invoices, selectedPool, fxRate, refresh } = useAdmin();
 
   const dueAndLate = invoices
-    .filter((i) => i.status === 'Funded' || i.status === 'Late' || i.status === 'Defaulted')
+    .filter((i) => (!selectedPool || i.pool === selectedPool.address) && (i.status === 'Funded' || i.status === 'Late' || i.status === 'Defaulted'))
     .sort((a, b) => toNum(a.due_date, 0) - toNum(b.due_date, 0));
 
   const [payInvId, setPayInvId] = useState('');
@@ -84,15 +84,16 @@ export function AdmPaymentsView() {
       const source = wallet.address ?? await wallet.connect();
       const units = toSmallestUnits(usdtToPost.toFixed(7));
       if (!units) throw new Error('Invalid USDT amount');
+      const method = payInvoice.status === 'Defaulted' ? 'post_recovery' : 'post_repayment';
       const res = await performAction({
         apiUrl: getReceivablesApiUrl(),
         source,
         contract: payInvoice.pool,
-        method: 'post_repayment',
+        method,
         args: [
           { type: 'u64', value: String(payInvoice.id) },
           { type: 'i128', value: units },
-          { type: 'string', value: 'ops-posted' },
+          { type: 'string', value: payInvoice.status === 'Defaulted' ? 'ops-recovery' : 'ops-posted' },
         ],
         sign: wallet.sign,
       });

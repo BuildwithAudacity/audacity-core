@@ -9,6 +9,7 @@ import {
   errorMessage,
   explorerTxUrl,
   fmtMoney,
+  fromUnits,
   getReceivablesApiUrl,
   performAction,
   toSmallestUnits,
@@ -25,8 +26,9 @@ export function InvestorMoveView() {
   const {
     config,
     selectedPool,
-    safeValue,
-    riskValue,
+    requests,
+    safeShares,
+    riskShares,
     balance,
     kyc,
     whitelisted,
@@ -51,19 +53,38 @@ export function InvestorMoveView() {
   const seniorPrice = selectedPool?.seniorPrice ?? 1;
   const juniorPrice = selectedPool?.juniorPrice ?? 1;
   const price = share === 'safe' ? seniorPrice : juniorPrice;
-  const held = { safe: safeValue, risk: riskValue };
+
+  // Subtract shares already locked in pending/partial cash-out requests so the contract's
+  // `shares - locked >= amount` check never rejects a Max cash-out.
+  const lockedSafeShares = requests
+    .filter((r) => r.kind === 'withdraw' && r.tranche === 'Senior' && (r.status === 'pending' || r.status === 'partial'))
+    .reduce((s, r) => s + Math.max(0, fromUnits(r.amount) - fromUnits(r.filled)), 0);
+  const lockedRiskShares = requests
+    .filter((r) => r.kind === 'withdraw' && r.tranche === 'Junior' && (r.status === 'pending' || r.status === 'partial'))
+    .reduce((s, r) => s + Math.max(0, fromUnits(r.amount) - fromUnits(r.filled)), 0);
+  const availableShares = {
+    safe: Math.max(0, safeShares - lockedSafeShares),
+    risk: Math.max(0, riskShares - lockedRiskShares),
+  };
+  const held = {
+    safe: availableShares.safe * seniorPrice,
+    risk: availableShares.risk * juniorPrice,
+  };
+  const depositCap = fromUnits(selectedPool?.config?.deposit_cap_per_wallet);
   const inv = mode === 'in';
   const max = inv ? balance : held[share];
 
   let err = '';
   if (amount <= 0) err = 'Enter an amount.';
   else if (inv && amount < 100) err = 'The minimum is 100 USDT.';
-  else if (max > 0 && amount > max) {
+  else if (inv && depositCap > 0 && amount > depositCap) {
+    err = `This pool caps deposits at ${fmtMoney(depositCap)} USDT per wallet.`;
+  } else if (max > 0 && amount > max) {
     err = inv
       ? 'That is more than your wallet balance.'
-      : `That is more than your ${share === 'safe' ? 'safe' : 'riskier'} shares are worth.`;
+      : `That is more than your available ${share === 'safe' ? 'safe' : 'riskier'} shares are worth.`;
   } else if (!inv && max <= 0) {
-    err = `You do not hold any ${share === 'safe' ? 'safe' : 'riskier'} shares in this pool yet.`;
+    err = `You do not have any unlocked ${share === 'safe' ? 'safe' : 'riskier'} shares available to cash out.`;
   }
 
   function setAmt(n: number) {
@@ -93,9 +114,11 @@ export function InvestorMoveView() {
     try {
       const source = wallet.address ?? await wallet.connect();
       const trancheEnum = share === 'safe' ? 'Senior' : 'Junior';
+      const clampedShares = Math.min(sharesNum, availableShares[share]);
+      const flooredShareUnits = Math.floor(clampedShares * 1e7);
       const units = inv
         ? toSmallestUnits(amount.toFixed(2))
-        : toSmallestUnits(sharesNum.toFixed(7));
+        : (flooredShareUnits > 0 ? String(flooredShareUnits) : '');
       if (!units) throw new Error('Invalid amount');
 
       const result = await performAction({
@@ -122,7 +145,7 @@ export function InvestorMoveView() {
   }
 
   async function handleGetTestUsdt() {
-    const poolAsset = config?.poolAsset ?? selectedPool?.asset ?? '';
+    const poolAsset = selectedPool?.asset ?? config?.poolAsset ?? '';
     if (!poolAsset) {
       setTxError('Pool asset address is not configured.');
       return;
@@ -336,7 +359,9 @@ export function InvestorMoveView() {
               <span>
                 {inv
                   ? 'Your USDT leaves your wallet now and joins the pool when our team closes the current round. Until then you can cancel.'
-                  : 'Your cash-out is paid when our team closes the current round, as long as the pool has enough money free. If not, it waits for the next round.'}
+                  : share === 'risk'
+                    ? 'Your cash-out is paid when our team closes the current round, as long as the pool has free cash and the riskier share cushion stays above its minimum.'
+                    : 'Your cash-out is paid when our team closes the current round, as long as the pool has enough money free. If not, it waits for the next round.'}
               </span>
             </div>
 

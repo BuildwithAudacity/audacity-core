@@ -105,11 +105,12 @@ export function OriginatorProvider({ children }: { children: ReactNode }) {
           return 0;
         });
 
-        // Show invoices belonging to this originator when present, else all testnet invoices
+        // Scope strictly to the connected wallet's own invoices; only fall back to the
+        // sample originator's invoices when no wallet is connected (Preview mode).
         const ownInvoices = activeOrig
           ? allInvoices.filter((inv) => inv.originator === activeOrig)
           : allInvoices;
-        const resolvedInvoices = ownInvoices.length > 0 ? ownInvoices : allInvoices;
+        const resolvedInvoices = wallet.address ? ownInvoices : (ownInvoices.length > 0 ? ownInvoices : allInvoices);
 
         if (cancelled) return;
         setConfig(cfg);

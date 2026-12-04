@@ -216,11 +216,12 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
     return task;
   }
 
-  /** Read a pool's live config by simulating the contract's view method. */
+  /** Read a pool's live config + paused flag by simulating the contract's view methods. */
   async function readPoolConfig(pool: string): Promise<Record<string, unknown>> {
     const source = options.opsAddress || options.originatorAddress || pool;
     const account = await stellar.getAccount(source);
-    const tx = new TransactionBuilder(new Account(source, account.sequenceNumber()), {
+    const seq = account.sequenceNumber();
+    const tx = new TransactionBuilder(new Account(source, seq), {
       fee: '100', networkPassphrase: passphrase,
     })
       .addOperation(new Contract(pool).call('config'))
@@ -228,7 +229,21 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       .build();
     const simulation = await stellar.simulateTransaction(tx) as any;
     if (rpc.Api.isSimulationError(simulation)) throw new Error(String(simulation.error));
-    return JSON.parse(JSON.stringify(scValToNative(simulation.result.retval), (_, v) => typeof v === 'bigint' ? v.toString() : v));
+    const cfg = JSON.parse(JSON.stringify(scValToNative(simulation.result.retval), (_, v) => typeof v === 'bigint' ? v.toString() : v)) as Record<string, unknown>;
+    let paused = false;
+    try {
+      const pauseTx = new TransactionBuilder(new Account(source, seq), {
+        fee: '100', networkPassphrase: passphrase,
+      })
+        .addOperation(new Contract(pool).call('paused'))
+        .setTimeout(60)
+        .build();
+      const pauseSim = await stellar.simulateTransaction(pauseTx) as any;
+      if (!rpc.Api.isSimulationError(pauseSim)) {
+        paused = Boolean(scValToNative(pauseSim.result.retval));
+      }
+    } catch { /* older pools without paused() default to false */ }
+    return { ...cfg, paused };
   }
 
   /** Read a vault token's public metadata by simulating its view methods. */
@@ -702,15 +717,38 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         return;
       }
 
+      async function activePoolAddresses(): Promise<string[]> {
+        const list = [
+          process.env.POOL_1_ADDRESS ?? '',
+          process.env.POOL_2_ADDRESS ?? '',
+          ...(process.env.ORIGINATOR_POOLS ?? '').split(',').map((s) => s.trim()),
+        ].filter((a) => /^C[A-Z2-7]{55}$/.test(a));
+        try {
+          const { rows } = await db.query('SELECT pool FROM pool_originators');
+          for (const row of rows) {
+            const addr = String(row.pool ?? '').trim();
+            if (/^C[A-Z2-7]{55}$/.test(addr)) list.push(addr);
+          }
+        } catch { /* table may not exist in older local test DBs */ }
+        return [...new Set(list)];
+      }
+
       if (req.method === 'GET' && path === '/pools') {
         const originator = url.searchParams.get('originator');
-        const { rows } = originator
-          ? await db.query(
+        const includeAll = url.searchParams.get('all') === '1';
+        if (originator) {
+          const { rows } = await db.query(
             `SELECT p.* FROM pools p
                JOIN pool_originators o ON o.pool = p.address
               WHERE o.originator = $1 ORDER BY p.created_at`,
             [originator],
-          )
+          );
+          json(res, 200, rows);
+          return;
+        }
+        const activePools = includeAll ? [] : await activePoolAddresses();
+        const { rows } = activePools.length > 0
+          ? await db.query('SELECT * FROM pools WHERE address = ANY($1) ORDER BY created_at', [activePools])
           : await db.query('SELECT * FROM pools ORDER BY created_at');
         json(res, 200, rows);
         return;
@@ -807,11 +845,32 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
 
       if (req.method === 'GET' && path === '/invoices') {
         const originator = url.searchParams.get('originator');
+        const pool = url.searchParams.get('pool');
+        const includeAll = url.searchParams.get('all') === '1';
         const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 1000) || 1000, 1), 5000);
         const offset = Math.max(Number(url.searchParams.get('offset') ?? 0) || 0, 0);
-        const { rows } = originator
-          ? await db.query('SELECT * FROM invoices WHERE originator = $1 ORDER BY id LIMIT $2 OFFSET $3', [originator, limit, offset])
-          : await db.query('SELECT * FROM invoices ORDER BY id LIMIT $1 OFFSET $2', [limit, offset]);
+        const conditions: string[] = [];
+        const params: unknown[] = [];
+        if (originator) {
+          params.push(originator);
+          conditions.push(`originator = $${params.length}`);
+        }
+        if (pool) {
+          params.push(pool);
+          conditions.push(`pool = $${params.length}`);
+        } else if (!includeAll) {
+          const activePools = await activePoolAddresses();
+          if (activePools.length > 0) {
+            params.push(activePools);
+            conditions.push(`pool = ANY($${params.length})`);
+          }
+        }
+        const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+        params.push(limit, offset);
+        const { rows } = await db.query(
+          `SELECT * FROM invoices ${where} ORDER BY id LIMIT $${params.length - 1} OFFSET $${params.length}`,
+          params,
+        );
         json(res, 200, rows);
         return;
       }
@@ -827,14 +886,27 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
 
       if (req.method === 'GET' && path.startsWith('/stats/')) {
         const originator = decodeURIComponent(path.slice('/stats/'.length));
+        const pool = url.searchParams.get('pool');
+        const includeAll = url.searchParams.get('all') === '1';
+        const activePools = !pool && !includeAll ? await activePoolAddresses() : [];
+        const poolClause = pool
+          ? 'AND pool = $2'
+          : activePools.length > 0
+            ? 'AND pool = ANY($2)'
+            : '';
+        const params: unknown[] = pool
+          ? [originator, pool]
+          : activePools.length > 0
+            ? [originator, activePools]
+            : [originator];
         const { rows } = await db.query(
           `SELECT COUNT(*) FILTER (WHERE status IN ('Funded', 'Repaid', 'Late', 'Defaulted')) AS funded,
                   COUNT(*) FILTER (WHERE status = 'Repaid') AS repaid,
                   COUNT(*) FILTER (WHERE status = 'Late') AS late,
                   COUNT(*) FILTER (WHERE status = 'Defaulted') AS defaulted,
-                  COALESCE(SUM(advance), 0) AS funded_amount
-             FROM invoices WHERE originator = $1`,
-          [originator],
+                  COALESCE(SUM(advance) FILTER (WHERE status IN ('Funded', 'Repaid', 'Late', 'Defaulted')), 0) AS funded_amount
+             FROM invoices WHERE originator = $1 ${poolClause}`,
+          params,
         );
         json(res, 200, rows[0]);
         return;

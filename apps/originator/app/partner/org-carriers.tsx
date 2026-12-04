@@ -11,6 +11,7 @@ import {
   errorMessage,
   fmtMoney,
   fromUnits,
+  isFundedStatus,
   useWallet,
   type ApiCarrier,
 } from '@audacity/ui';
@@ -78,7 +79,7 @@ export function OrgCarriersView() {
         late: 0,
         defaulted: 0,
       };
-      if (inv.status !== 'Registered' && inv.status !== 'Rejected') {
+      if (isFundedStatus(inv.status)) {
         cur.funded += 1;
         cur.paidOut += fromUnits(inv.advance);
       }

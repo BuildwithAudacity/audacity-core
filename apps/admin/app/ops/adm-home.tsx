@@ -32,10 +32,9 @@ export function AdmHomeView() {
     health,
   } = useAdmin();
 
-  const poolInvoices = selectedPool
+  const scoped = selectedPool
     ? invoices.filter((i) => i.pool === selectedPool.address)
     : invoices;
-  const scoped = poolInvoices.length > 0 ? poolInvoices : invoices;
 
   const waitingCheck = scoped.filter((i) => i.status === 'Registered');
   const checkedNotDrawn = scoped.filter((i) => i.status === 'Verified');
@@ -43,7 +42,7 @@ export function AdmHomeView() {
   const lateOrDefault = scoped.filter((i) => i.status === 'Late' || i.status === 'Defaulted');
 
   const pendingWallets = kycRows.filter((k) => !whitelistMap[k.wallet]);
-  const pendingRequests = requests.filter((r) => r.status === 'pending');
+  const pendingRequests = requests.filter((r) => r.status === 'pending' || r.status === 'partial');
   const pendingDeposits = pendingRequests.filter((r) => r.kind === 'deposit').length;
   const pendingWithdraws = pendingRequests.filter((r) => r.kind !== 'deposit').length;
 

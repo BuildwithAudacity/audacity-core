@@ -39,6 +39,9 @@ export interface ApiPoolConfig {
   id?: string;
   asset?: string;
   originator?: string;
+  payout_address?: string;
+  servicer_address?: string;
+  protocol_address?: string;
   advance_rate_bps?: string | number;
   discount_rate_bps?: string | number;
   servicing_fee_bps?: string | number;
@@ -46,13 +49,23 @@ export interface ApiPoolConfig {
   senior_target_rate_bps?: string | number;
   min_junior_ratio_bps?: string | number;
   concentration_cap_bps?: string | number;
+  deposit_cap_per_wallet?: string | number;
   cycle_days?: number;
   min_tenor_days?: number;
   max_tenor_days?: number;
+  late_after_days?: number;
+  default_after_days?: number;
   late_grace_days?: number;
   default_days?: number;
   paused?: boolean;
   approved_shippers?: string[];
+}
+
+const FUNDED_STATUSES = new Set(['Funded', 'Repaid', 'Late', 'Defaulted']);
+
+/** True for invoices that have actually been funded from the pool (excludes Registered, Verified, Rejected). */
+export function isFundedStatus(status: string | undefined | null): boolean {
+  return Boolean(status && FUNDED_STATUSES.has(status));
 }
 
 export interface ApiEpoch {

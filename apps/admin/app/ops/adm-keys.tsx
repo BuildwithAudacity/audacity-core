@@ -39,6 +39,7 @@ const U32_FIELDS = new Set([
 function describeConfig(cfg: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(cfg)) {
+    if (key === 'paused') continue;
     if (Array.isArray(value)) result[key] = { type: 'string[]', value };
     else if (ADDRESS_FIELDS.has(key)) result[key] = { type: 'address', value: String(value) };
     else if (BPS_FIELDS.has(key) || (typeof value === 'string' && /^\d{5,}$/.test(value))) {
@@ -145,13 +146,13 @@ export function AdmKeysView() {
   const actionMeta: Record<KeyAction, { label: string; warn: string; method: string }> = {
     pause: {
       label: `Pause ${selectedPool?.name ?? 'pool'}`,
-      warn: 'Pausing stops all new investments, cash-outs and advances in this pool until it’s resumed with two keys.',
-      method: 'pause',
+      warn: 'Pausing stops new investments and invoice advances in this pool until it’s resumed with two keys. Repayments and cash-outs remain open.',
+      method: 'set_paused',
     },
     unpause: {
       label: `Resume ${selectedPool?.name ?? 'pool'}`,
       warn: 'Resuming re-opens investments and invoice advances in this pool immediately once signed by two keys.',
-      method: 'pause',
+      method: 'set_paused',
     },
     set_params: {
       label: `Update fees and parameters on ${selectedPool?.name ?? 'pool'}`,
@@ -195,11 +196,11 @@ export function AdmKeysView() {
     const apiUrl = getReceivablesApiUrl();
     if (action === 'pause') {
       if (!selectedPool) throw new Error('Select a pool first.');
-      return { contract: selectedPool.address, method: 'pause', args: [{ type: 'bool', value: true }] };
+      return { contract: selectedPool.address, method: 'set_paused', args: [{ type: 'bool', value: true }] };
     }
     if (action === 'unpause') {
       if (!selectedPool) throw new Error('Select a pool first.');
-      return { contract: selectedPool.address, method: 'pause', args: [{ type: 'bool', value: false }] };
+      return { contract: selectedPool.address, method: 'set_paused', args: [{ type: 'bool', value: false }] };
     }
     if (action === 'set_params') {
       if (!selectedPool) throw new Error('Select a pool first.');
@@ -363,8 +364,8 @@ export function AdmKeysView() {
 
   const stepsList = [
     ['Prepare the action', curMeta.label],
-    ['Sign with the first key', 'Ops key 1 (you)'],
-    ['Switch account and sign with the second key', 'Ops key 2 or 3'],
+    ['Sign with the first key', 'Admin signer key 1 (you)'],
+    ['Switch account and sign with the second key', 'Admin signer key 2 or 3'],
     ['Send to the network', 'Takes effect straight away'],
   ];
   const btnLabels = ['Prepare', 'Sign with first key', 'Switch and sign', 'Send'];

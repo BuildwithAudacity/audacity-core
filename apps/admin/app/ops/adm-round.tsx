@@ -23,17 +23,21 @@ export function AdmRoundView() {
   const { selectedPool, requests, epochs, refresh } = useAdmin();
 
   const [stage, setStage] = useState<number>(-1); // -1 idle, 0..5 closing, 99 done
+  const [closedRound, setClosedRound] = useState<number | null>(null);
   const [txHash, setTxHash] = useState('');
   const [txErr, setTxErr] = useState('');
 
   const latestEpoch = epochs[0] ?? selectedPool?.lastEpoch ?? null;
   const nextRound = (latestEpoch ? toNum(latestEpoch.epoch, 0) : 0) + 1;
 
-  const pending = requests.filter((r) => r.status === 'pending');
+  const pending = requests.filter((r) => r.status === 'pending' || r.status === 'partial');
   const pendingDeposits = pending.filter((r) => r.kind === 'deposit');
   const pendingWithdraws = pending.filter((r) => r.kind !== 'deposit');
   const depSum = pendingDeposits.reduce((s, r) => s + fromUnits(r.amount), 0);
-  const wdSum = pendingWithdraws.reduce((s, r) => s + fromUnits(r.amount), 0);
+  const wdSharesSum = pendingWithdraws.reduce(
+    (s, r) => s + Math.max(0, fromUnits(r.amount) - fromUnits(r.filled)),
+    0,
+  );
 
   const steps = [
     ['Add what invoices earned', 'Income from invoices repaid or due this round'],
@@ -46,12 +50,13 @@ export function AdmRoundView() {
     ],
     [
       'Pay cash-outs from free money',
-      `${pendingWithdraws.length} request${pendingWithdraws.length === 1 ? '' : 's'} · ${fmtMoney(wdSum)} USDT, oldest first`,
+      `${pendingWithdraws.length} request${pendingWithdraws.length === 1 ? '' : 's'} · ${fmtMoney(wdSharesSum, 2)} shares, oldest first`,
     ],
   ];
 
   async function handleCloseRound() {
     if (!selectedPool) return;
+    const roundToClose = nextRound;
     setTxErr('');
     setStage(0);
     try {
@@ -65,6 +70,7 @@ export function AdmRoundView() {
         args: [],
         sign: wallet.sign,
       });
+      setClosedRound(roundToClose);
       setTxHash(res.hash ?? '');
       setStage(99);
       refresh();
@@ -135,7 +141,7 @@ export function AdmRoundView() {
               <span style={{ display: 'inline-flex', gap: 10, alignItems: 'center' }}>
                 <IconCheckCircle />
                 <span>
-                  Round {nextRound} closed on {selectedPool?.name}. Updated share prices will appear once indexed.
+                  Round {closedRound ?? nextRound} closed on {selectedPool?.name}. Updated share prices will appear once indexed.
                 </span>
               </span>
               {txHash && (
@@ -154,7 +160,7 @@ export function AdmRoundView() {
               <tr>
                 <th>Request</th>
                 <th>Share</th>
-                <th className="r">USDT</th>
+                <th className="r">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -165,13 +171,19 @@ export function AdmRoundView() {
                   </td>
                 </tr>
               ) : (
-                pending.map((r) => (
-                  <tr key={r.id}>
-                    <td className="key">{r.kind === 'deposit' ? 'Invest' : 'Cash out'}</td>
-                    <td>{r.tranche === 'Senior' ? 'Safe' : 'Riskier'}</td>
-                    <td className="r">{fmtMoney(fromUnits(r.amount))}</td>
-                  </tr>
-                ))
+                pending.map((r) => {
+                  const isDep = r.kind === 'deposit';
+                  const rem = isDep ? fromUnits(r.amount) : Math.max(0, fromUnits(r.amount) - fromUnits(r.filled));
+                  return (
+                    <tr key={r.id}>
+                      <td className="key">
+                        {isDep ? 'Invest' : r.status === 'partial' ? 'Cash out (partial)' : 'Cash out'}
+                      </td>
+                      <td>{r.tranche === 'Senior' ? 'Safe' : 'Riskier'}</td>
+                      <td className="r">{fmtMoney(rem)} {isDep ? 'USDT' : 'shares'}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

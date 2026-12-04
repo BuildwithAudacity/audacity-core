@@ -7,6 +7,7 @@ import {
   fromUnits,
   humanCustomerLabel,
   invoiceStatusMeta,
+  isFundedStatus,
   isInvoiceInWindow,
   shortAddr,
   toNum,
@@ -32,8 +33,7 @@ export function InvestorTrackView() {
     () =>
       invoices.filter(
         (i) =>
-          i.status !== 'Registered' &&
-          i.status !== 'Rejected' &&
+          isFundedStatus(i.status) &&
           isInvoiceInWindow(i, 'funded', days, chainLedger),
       ),
     [invoices, days, chainLedger],
@@ -72,7 +72,7 @@ export function InvestorTrackView() {
         defaulted: 0,
         paidOut: 0,
       };
-      if (inv.status !== 'Registered' && inv.status !== 'Rejected') {
+      if (isFundedStatus(inv.status)) {
         cur.funded += 1;
         cur.paidOut += fromUnits(inv.advance);
       }

@@ -22,6 +22,7 @@ import {
   fromUnits,
   humanCustomerLabel,
   invoiceStatusMeta,
+  isFundedStatus,
   toNum,
   type ApiConfig,
   type ApiEpoch,
@@ -119,7 +120,9 @@ export function ReceivablesLanding() {
     return data.invoices.reduce((s, i) => s + fromUnits(i.advance), 0);
   }, [data.stats, data.invoices]);
 
-  const fundedCount = toNum(data.stats?.funded, 0) || data.invoices.filter((i) => i.status !== 'Registered' && i.status !== 'Rejected').length;
+  const fundedCount = data.stats?.funded !== undefined
+    ? toNum(data.stats.funded, 0)
+    : data.invoices.filter((i) => isFundedStatus(i.status)).length;
   const repaidCount = toNum(data.stats?.repaid, 0) || data.invoices.filter((i) => i.status === 'Repaid').length;
   const lateCount = toNum(data.stats?.late, 0) || data.invoices.filter((i) => i.status === 'Late').length;
   const defaultedCount = toNum(data.stats?.defaulted, 0) || data.invoices.filter((i) => i.status === 'Defaulted').length;

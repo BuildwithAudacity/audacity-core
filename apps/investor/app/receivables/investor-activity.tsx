@@ -46,7 +46,7 @@ export function InvestorActivityView() {
 
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelledIds, setCancelledIds] = useState<Record<string, boolean>>({});
-  const [lastCancelledAmount, setLastCancelledAmount] = useState<number>(0);
+  const [lastCancelled, setLastCancelled] = useState<{ amount: number; kind: 'deposit' | 'withdraw' } | null>(null);
   const [cancelError, setCancelError] = useState('');
   const [openRec, setOpenRec] = useState<ApiRequest | null>(null);
   const [copiedId, setCopiedId] = useState(false);
@@ -56,14 +56,14 @@ export function InvestorActivityView() {
   const juniorVault = vaults.find((v) => v.tranche === 'Junior');
 
   const pendingRequests = requests.filter(
-    (r) => r.status === 'pending' && !cancelledIds[r.id],
+    (r) => (r.status === 'pending' || r.status === 'partial') && !cancelledIds[r.id],
   );
   const pastRequests = requests.filter(
-    (r) => r.status !== 'pending' || cancelledIds[r.id],
+    (r) => (r.status !== 'pending' && r.status !== 'partial') || cancelledIds[r.id],
   );
 
   async function handleCancel(req: ApiRequest) {
-    if (!selectedPool) return;
+    if (!selectedPool || req.status !== 'pending') return;
     setCancellingId(req.id);
     setCancelError('');
     try {
@@ -81,7 +81,10 @@ export function InvestorActivityView() {
         method: 'POST',
         body: JSON.stringify({ id: req.id, pool: selectedPool.address, wallet: source }),
       }).catch(() => {});
-      setLastCancelledAmount(fromUnits(req.amount));
+      setLastCancelled({
+        amount: fromUnits(req.amount),
+        kind: req.kind === 'withdraw' ? 'withdraw' : 'deposit',
+      });
       setCancelledIds((prev) => ({ ...prev, [req.id]: true }));
       refresh();
     } catch (e) {
@@ -159,33 +162,52 @@ export function InvestorActivityView() {
                   <th>Sent</th>
                   <th>Request</th>
                   <th>Share</th>
-                  <th className="r">Amount (USDT)</th>
+                  <th className="r">Amount</th>
                   <th>Status</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
-                {pendingRequests.map((r) => (
-                  <tr key={r.id}>
-                    <td className="key">{formatRequestDate(r.day)}</td>
-                    <td>{r.kind === 'deposit' ? 'Invest' : 'Cash out'}</td>
-                    <td>{r.tranche === 'Senior' ? 'Safe share' : 'Riskier share'}</td>
-                    <td className="r">{fmtMoney(fromUnits(r.amount))}</td>
-                    <td>
-                      <span className="au-chip brand">Waiting</span>
-                    </td>
-                    <td className="r">
-                      <button
-                        type="button"
-                        className="au-btn ghost sm"
-                        disabled={cancellingId === r.id}
-                        onClick={() => void handleCancel(r)}
-                      >
-                        {cancellingId === r.id ? 'Cancelling…' : 'Cancel'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {pendingRequests.map((r) => {
+                  const totalAmt = fromUnits(r.amount);
+                  const filledAmt = fromUnits(r.filled);
+                  const remainingAmt = Math.max(0, totalAmt - filledAmt);
+                  const isPartial = r.status === 'partial';
+                  const amountText = r.kind === 'deposit'
+                    ? `${fmtMoney(totalAmt)} USDT`
+                    : isPartial
+                      ? `${fmtMoney(remainingAmt)} of ${fmtMoney(totalAmt)} shares`
+                      : `${fmtMoney(totalAmt)} shares`;
+                  return (
+                    <tr key={r.id}>
+                      <td className="key">{formatRequestDate(r.day)}</td>
+                      <td>{r.kind === 'deposit' ? 'Invest' : 'Cash out'}</td>
+                      <td>{r.tranche === 'Senior' ? 'Safe share' : 'Riskier share'}</td>
+                      <td className="r">{amountText}</td>
+                      <td>
+                        <span className={`au-chip ${isPartial ? 'warning' : 'brand'}`}>
+                          {isPartial ? 'Partial' : 'Waiting'}
+                        </span>
+                      </td>
+                      <td className="r">
+                        {isPartial ? (
+                          <span style={{ fontSize: 12, color: 'var(--ink-3)' }} title="Partially filled cash-outs carry over to the next round">
+                            Carries over
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="au-btn ghost sm"
+                            disabled={cancellingId === r.id}
+                            onClick={() => void handleCancel(r)}
+                          >
+                            {cancellingId === r.id ? 'Cancelling…' : 'Cancel'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -193,8 +215,10 @@ export function InvestorActivityView() {
           <div className="au-empty" style={{ padding: 32 }}>
             <div style={{ fontWeight: 600 }}>Nothing waiting</div>
             <p>
-              {lastCancelledAmount > 0
-                ? `Your request was cancelled and the ${fmtMoney(lastCancelledAmount)} USDT is back in your wallet.`
+              {lastCancelled
+                ? (lastCancelled.kind === 'deposit'
+                  ? `Your request was cancelled and the ${fmtMoney(lastCancelled.amount)} USDT is back in your wallet.`
+                  : `Your cash-out request was cancelled and your ${fmtMoney(lastCancelled.amount)} shares are unlocked.`)
                 : 'No pending investment or cash-out requests in this pool right now.'}
             </p>
             <Link href="/move" className="au-btn primary sm">Invest or cash out</Link>
@@ -266,8 +290,8 @@ export function InvestorActivityView() {
                 <th>Date</th>
                 <th>Request</th>
                 <th>Share</th>
-                <th className="r">Amount (USDT)</th>
-                <th>You got</th>
+                <th className="r">Requested</th>
+                <th>Result</th>
                 <th>Status</th>
                 <th />
               </tr>
@@ -284,17 +308,21 @@ export function InvestorActivityView() {
                   const isCancelled = cancelledIds[r.id] || r.status === 'cancelled';
                   const amt = fromUnits(r.amount);
                   const filled = fromUnits(r.filled);
+                  const estPrice = r.tranche === 'Senior' ? seniorPrice : juniorPrice;
+                  const reqText = r.kind === 'deposit'
+                    ? `${fmtMoney(amt)} USDT`
+                    : `${fmtMoney(amt)} shares`;
                   const gotText = isCancelled
-                    ? 'Returned to wallet'
+                    ? (r.kind === 'deposit' ? 'Returned to wallet' : 'Shares unlocked')
                     : r.kind === 'deposit'
-                      ? `${fmtMoney(filled > 0 ? filled : amt, 0)} shares`
-                      : `${fmtMoney(filled > 0 ? filled : amt)} USDT`;
+                      ? `${fmtMoney(filled > 0 ? filled : amt / (estPrice || 1), 0)} shares`
+                      : `${fmtMoney(filled > 0 ? filled : amt)} shares burned`;
                   return (
                     <tr key={r.id}>
                       <td className="key">{formatRequestDate(r.day)}</td>
                       <td>{r.kind === 'deposit' ? 'Invested' : 'Cashed out'}</td>
                       <td>{r.tranche === 'Senior' ? 'Safe share' : 'Riskier share'}</td>
-                      <td className="r">{fmtMoney(amt)}</td>
+                      <td className="r">{reqText}</td>
                       <td>{gotText}</td>
                       <td>
                         <span className={`au-chip ${isCancelled ? '' : 'positive'}`}>
@@ -431,7 +459,7 @@ export function InvestorActivityView() {
                   </span>
                   <div className="v lg">
                     {fmtMoney(recAmount)}
-                    <small>USDT</small>
+                    <small>{openRec.kind === 'deposit' ? 'USDT' : 'shares'}</small>
                   </div>
                 </div>
               </div>
@@ -446,15 +474,17 @@ export function InvestorActivityView() {
                   <span>{openRec.tranche === 'Senior' ? 'Safe share' : 'Riskier share'}</span>
                 </div>
                 <div className="au-kv">
-                  <span>Price per share</span>
+                  <span>Current share price</span>
                   <span>{recSharePrice.toFixed(4)} USDT</span>
                 </div>
                 <div className="au-kv">
-                  <span>{openRec.kind === 'deposit' ? 'Shares received' : 'Filled amount'}</span>
+                  <span>{openRec.kind === 'deposit' ? 'Shares received' : 'Shares redeemed'}</span>
                   <span>
                     {recStatus.label === 'Cancelled'
                       ? '0 (cancelled)'
-                      : fmtMoney(recFilled > 0 ? recFilled : recAmount / (recSharePrice || 1), 0)}
+                      : openRec.kind === 'deposit'
+                        ? `${fmtMoney(recFilled > 0 ? recFilled : recAmount / (recSharePrice || 1), 0)} shares`
+                        : `${fmtMoney(recFilled > 0 ? recFilled : recAmount)} shares`}
                   </span>
                 </div>
                 <div className="au-kv">
@@ -514,11 +544,11 @@ export function InvestorActivityView() {
                   dateLabel: formatRequestDateTime(openRec.day),
                   poolName: selectedPool?.name ?? 'Freight Pool I',
                   shareLabel: openRec.tranche === 'Senior' ? 'Safe share' : 'Riskier share',
-                  amountLabel: `${fmtMoney(recAmount)} USDT`,
+                  amountLabel: `${fmtMoney(recAmount)} ${openRec.kind === 'deposit' ? 'USDT' : 'shares'}`,
                   statusLabel: openRec.status,
                   wallet: activeWallet,
                   txHash: recVault?.address ?? selectedPool?.address,
-                  note: `Ledger #${openRec.day} · Estimated shares: ${fmtMoney(recFilled > 0 ? recFilled : recAmount / (recSharePrice || 1), 0)}`,
+                  note: `Ledger #${openRec.day} · ${openRec.kind === 'deposit' ? 'Shares received' : 'Shares redeemed'}: ${fmtMoney(recFilled > 0 ? recFilled : (openRec.kind === 'deposit' ? recAmount / (recSharePrice || 1) : recAmount), openRec.kind === 'deposit' ? 0 : 2)}`,
                 })}
               >
                 <IconDownload size="s14" /> Download / Print PDF

@@ -34,7 +34,7 @@ const CHECKLIST = [
 
 export function AdmReviewView() {
   const wallet = useWallet();
-  const { config, invoices, fxRate, fxPaused, refresh } = useAdmin();
+  const { config, selectedPool, invoices, fxRate, fxPaused, refresh } = useAdmin();
 
   const [tab, setTab] = useState<'queue' | 'all'>('queue');
   const [selectedId, setSelectedId] = useState<string>('');
@@ -46,8 +46,10 @@ export function AdmReviewView() {
   const [docsLoading, setDocsLoading] = useState(false);
 
   const sorted = useMemo(
-    () => [...invoices].sort((a, b) => toNum(b.id, 0) - toNum(a.id, 0)),
-    [invoices],
+    () => invoices
+      .filter((i) => !selectedPool || i.pool === selectedPool.address)
+      .sort((a, b) => toNum(b.id, 0) - toNum(a.id, 0)),
+    [invoices, selectedPool],
   );
   const toCheck = useMemo(
     () => sorted.filter((i) => i.status === 'Registered' && !localDecision[String(i.id)]),
@@ -114,9 +116,27 @@ export function AdmReviewView() {
     }
   }
 
-  function handleSendBack() {
-    if (!cur) return;
-    setLocalDecision((prev) => ({ ...prev, [curId]: 'back' }));
+  async function handleSendBack() {
+    if (!cur || !config?.registry) return;
+    setSigning(true);
+    setTxErr('');
+    try {
+      const source = wallet.address ?? await wallet.connect();
+      await performAction({
+        apiUrl: getReceivablesApiUrl(),
+        source,
+        contract: config.registry,
+        method: 'reject',
+        args: [{ type: 'u64', value: String(cur.id) }],
+        sign: wallet.sign,
+      });
+      setLocalDecision((prev) => ({ ...prev, [curId]: 'back' }));
+      refresh();
+    } catch (e) {
+      setTxErr(errorMessage(e));
+    } finally {
+      setSigning(false);
+    }
   }
 
   function stateOf(inv: typeof sorted[number]): { label: string; chip: string } {
@@ -131,10 +151,11 @@ export function AdmReviewView() {
     return { label: inv.status, chip: '' };
   }
 
+  const advRate = toNum(selectedPool?.config?.advance_rate_bps, 8500) / 10_000;
   const curRate = cur && toNum(cur.fx_rate, 0) > 0 ? toNum(cur.fx_rate) : fxRate;
   const curUsdt = cur ? (fromUnits(cur.face_value) || toNum(cur.face_value_local, 0) / curRate) : 0;
   const curNaira = cur ? (toNum(cur.face_value_local, 0) || curUsdt * curRate) : 0;
-  const curAdv = curUsdt * 0.85;
+  const curAdv = curUsdt * advRate;
   const curState = cur ? stateOf(cur) : { label: 'To check', chip: '' };
 
   return (
@@ -346,8 +367,8 @@ export function AdmReviewView() {
 
               {canVerify ? (
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-                  <button type="button" className="au-btn secondary" onClick={handleSendBack}>
-                    Send back to partner
+                  <button type="button" className="au-btn secondary" disabled={signing} onClick={() => void handleSendBack()}>
+                    {signing ? 'Sign in wallet…' : 'Send back to partner'}
                   </button>
                   <button
                     type="button"
@@ -362,11 +383,11 @@ export function AdmReviewView() {
                   </button>
                 </div>
               ) : (
-                <div className={`au-banner ${curDecision === 'back' ? 'warning' : 'positive'}`}>
+                <div className={`au-banner ${curDecision === 'back' || cur.status === 'Rejected' ? 'warning' : 'positive'}`}>
                   <IconInfo />
                   <span>
-                    {curDecision === 'back'
-                      ? 'Sent back to the partner with a request for clearer documents.'
+                    {curDecision === 'back' || cur.status === 'Rejected'
+                      ? 'Rejected onchain and sent back to the partner.'
                       : `Verified with rate ₦${fmtMoney(curRate, 0)} per USDT. Current status: ${curState.label}.`}
                   </span>
                 </div>

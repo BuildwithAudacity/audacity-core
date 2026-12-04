@@ -117,8 +117,8 @@ export function InvestorSettingsView() {
       toggle: () => setN2((v) => !v),
     },
     {
-      label: 'New pools',
-      desc: 'When a new pool starts taking requests.',
+      label: 'Monthly summary',
+      desc: 'A monthly recap of your holdings and pool activity.',
       on: n3,
       toggle: () => setN3((v) => !v),
     },

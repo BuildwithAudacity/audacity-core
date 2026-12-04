@@ -53,7 +53,6 @@ export function OriginatorShell({
   const isKnownOriginator = Boolean(
     isConnectedWallet && config && (
       activeWallet === config.originator
-      || activeWallet === config.ops
       || Boolean(config.originatorPoolsByAddress?.[activeWallet]?.length)
     ),
   );
