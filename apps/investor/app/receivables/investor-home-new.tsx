@@ -10,7 +10,7 @@ import { InvestorShell } from './investor-shell.tsx';
 import { useInvestor } from './investor-context.tsx';
 
 export function InvestorHomeNewView() {
-  const { pools, kyc, whitelisted } = useInvestor();
+  const { pools, selectedPool, kyc, whitelisted } = useInvestor();
   const openPools = pools.filter((p) => !p.paused);
   const kycPassed = kyc?.status === 'passed';
   const needsSetup = !kycPassed || whitelisted === false;
@@ -33,7 +33,7 @@ export function InvestorHomeNewView() {
             <b>Finish setting up to invest.</b>{' '}
             {!kycPassed
               ? 'Verify your identity so our team can approve your wallet.'
-              : 'Your wallet is waiting for approval after your identity check.'}
+              : `Your identity check passed — waiting for approval on ${selectedPool?.name ?? 'this pool'}.`}
           </span>
           <Link href="/start" className="au-btn secondary sm">Finish setting up</Link>
         </div>

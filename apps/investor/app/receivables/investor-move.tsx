@@ -148,7 +148,7 @@ export function InvestorMoveView() {
   }
 
   async function handleGetTestUsdt() {
-    const poolAsset = selectedPool?.asset ?? config?.poolAsset ?? '';
+    const poolAsset = config?.poolAsset ?? '';
     if (!poolAsset) {
       setTxError('Pool asset address is not configured.');
       return;
@@ -219,6 +219,7 @@ export function InvestorMoveView() {
   }
 
   const kycPassed = kyc?.status === 'passed';
+  const isFaucetPool = !selectedPool?.asset || !config?.poolAsset || selectedPool.asset === config.poolAsset;
 
   return (
     <InvestorShell active="move" maxWidth={1080}>
@@ -331,7 +332,7 @@ export function InvestorMoveView() {
                 </div>
                 <span className="data" style={{ color: 'var(--ink-3)', display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span>{inv ? `Wallet balance ${fmtMoney(balance)}` : `Worth ${fmtMoney(max)} now`}</span>
-                  {inv && balance < 100 && (
+                  {inv && balance < 100 && isFaucetPool && (
                     <button
                       type="button"
                       className="au-btn ghost sm"
@@ -341,6 +342,11 @@ export function InvestorMoveView() {
                     >
                       {faucetBusy ? 'Working…' : 'Get 5,000 test USDT'}
                     </button>
+                  )}
+                  {inv && balance < 100 && !isFaucetPool && (
+                    <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>
+                      Faucet mints Mock USDT (Freight Pool I)
+                    </span>
                   )}
                 </span>
               </div>
