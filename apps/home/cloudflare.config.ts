@@ -7,10 +7,11 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-30",
     compatibilityFlags: ["global_fetch_strictly_public"],
+    domains: ["audacitydao.com", "www.audacitydao.com"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/site/*"],
     },
     env: {
       ASSETS: bindings.assets(),

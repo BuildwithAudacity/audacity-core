@@ -12,7 +12,7 @@ set -a
 . infra/env/deploy.env
 set +a
 
-for app in public originator admin investor; do
+for app in public admin originator investor home; do
   echo "Deploying audacity-$app"
   (
     cd "apps/$app"
