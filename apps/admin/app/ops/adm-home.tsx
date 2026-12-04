@@ -25,6 +25,8 @@ export function AdmHomeView() {
     whitelistMap,
     fxRate,
     fxPaused,
+    fxBusy,
+    fxErr,
     setFxPaused,
     health,
   } = useAdmin();
@@ -204,13 +206,19 @@ export function AdmHomeView() {
                 Used when checking invoices and posting naira payments. You confirm it each time you sign.
               </span>
             </div>
+            {fxErr && (
+              <div className="au-banner negative" style={{ fontSize: 12 }}>
+                <span>{fxErr}</span>
+              </div>
+            )}
             <button
               type="button"
               className="au-btn secondary sm"
               style={{ justifySelf: 'start' }}
-              onClick={() => setFxPaused(!fxPaused)}
+              disabled={fxBusy}
+              onClick={() => void setFxPaused(!fxPaused)}
             >
-              {fxPaused ? 'Resume live rate' : 'Pause live rate'}
+              {fxBusy ? 'Sign in wallet…' : fxPaused ? 'Resume live rate' : 'Pause live rate'}
             </button>
           </div>
         </div>

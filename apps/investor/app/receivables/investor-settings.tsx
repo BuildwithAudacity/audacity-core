@@ -1,16 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   IconCopy,
   IconSignOut,
   IconWallet,
+  apiJson,
+  authedApiJson,
   errorMessage,
   formatDateShort,
   shortAddr,
   toNum,
   useWallet,
+  type ApiNotificationPrefs,
 } from '@audacity/ui';
 import { InvestorShell } from './investor-shell.tsx';
 import { useInvestor } from './investor-context.tsx';
@@ -20,10 +23,55 @@ export function InvestorSettingsView() {
   const { activeWallet, isConnectedWallet, kyc, whitelisted } = useInvestor();
 
   const [copied, setCopied] = useState(false);
+  const [email, setEmail] = useState('');
   const [n1, setN1] = useState(true);
   const [n2, setN2] = useState(true);
   const [n3, setN3] = useState(false);
+  const [prefsBusy, setPrefsBusy] = useState(false);
+  const [prefsMsg, setPrefsMsg] = useState('');
+  const [prefsErr, setPrefsErr] = useState('');
   const [walletMsg, setWalletMsg] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeWallet) return;
+    apiJson<ApiNotificationPrefs>(`/notifications/${encodeURIComponent(activeWallet)}`)
+      .then((res) => {
+        if (cancelled) return;
+        setEmail(res.email ?? '');
+        setN1(Boolean(res.prefs?.roundClose));
+        setN2(Boolean(res.prefs?.lateNotices));
+        setN3(Boolean(res.prefs?.monthlySummary));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [activeWallet]);
+
+  async function handleSavePrefs() {
+    setPrefsBusy(true);
+    setPrefsMsg('');
+    setPrefsErr('');
+    try {
+      const addr = wallet.address ?? await wallet.connect();
+      await authedApiJson<ApiNotificationPrefs>(`/notifications/${encodeURIComponent(addr)}`, wallet, {
+        method: 'PUT',
+        body: JSON.stringify({
+          email: email.trim(),
+          prefs: {
+            roundClose: n1,
+            payouts: n1,
+            lateNotices: n2,
+            monthlySummary: n3,
+          },
+        }),
+      });
+      setPrefsMsg('Notification preferences saved.');
+    } catch (e) {
+      setPrefsErr(errorMessage(e));
+    } finally {
+      setPrefsBusy(false);
+    }
+  }
 
   const kycPassed = kyc?.status === 'passed';
   const kycDate = kyc?.updated_at
@@ -88,7 +136,9 @@ export function InvestorSettingsView() {
         </div>
         <div className="au-kv">
           <span>Email</span>
-          <span style={{ color: 'var(--ink-3)' }}>Not linked (wallet-only)</span>
+          <span style={{ color: email ? 'var(--ink)' : 'var(--ink-3)' }}>
+            {email || 'Not linked yet'}
+          </span>
         </div>
         <div className="au-kv">
           <span>Investor type</span>
@@ -146,11 +196,22 @@ export function InvestorSettingsView() {
         )}
       </div>
 
-      <div className="au-card" style={{ display: 'grid' }}>
+      <div className="au-card" style={{ display: 'grid', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-          <h2 className="au-h2">Emails</h2>
-          <span className="au-chip outline">Planned</span>
+          <h2 className="au-h2">Emails & notifications</h2>
+          <span className="au-chip positive">Saved per wallet</span>
         </div>
+        <label className="au-field" style={{ marginBottom: 8 }}>
+          <span className="au-label plain" style={{ color: 'var(--ink-2)' }}>Email address</span>
+          <span className="au-input">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+            />
+          </span>
+        </label>
         {toggles.map((item, idx) => (
           <div
             key={item.label}
@@ -189,6 +250,26 @@ export function InvestorSettingsView() {
             </button>
           </div>
         ))}
+        {prefsErr && (
+          <div className="au-banner negative">
+            <span>{prefsErr}</span>
+          </div>
+        )}
+        {prefsMsg && (
+          <div className="au-banner positive">
+            <span>{prefsMsg}</span>
+          </div>
+        )}
+        <div style={{ paddingTop: 8 }}>
+          <button
+            type="button"
+            className="au-btn primary sm"
+            disabled={prefsBusy}
+            onClick={() => void handleSavePrefs()}
+          >
+            {prefsBusy ? 'Sign to save…' : 'Save preferences'}
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>

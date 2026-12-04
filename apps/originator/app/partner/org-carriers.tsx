@@ -1,29 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   IconClose,
   IconPlus,
   IconTruck,
+  apiJson,
+  authedApiJson,
+  errorMessage,
   fmtMoney,
   fromUnits,
+  useWallet,
+  type ApiCarrier,
 } from '@audacity/ui';
 import { OriginatorShell } from './originator-shell.tsx';
 import { useOriginator } from './originator-context.tsx';
 
-interface LocalCarrier {
-  name: string;
-  rc: string;
-  city: string;
-  trucks: number;
-  phone: string;
-}
-
 export function OrgCarriersView() {
-  const { invoices } = useOriginator();
+  const wallet = useWallet();
+  const { invoices, activeWallet } = useOriginator();
   const [showModal, setShowModal] = useState(false);
-  const [customCarriers, setCustomCarriers] = useState<LocalCarrier[]>([]);
+  const [savedCarriers, setSavedCarriers] = useState<ApiCarrier[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
 
   const [name, setName] = useState('');
   const [rc, setRc] = useState('');
@@ -31,18 +31,48 @@ export function OrgCarriersView() {
   const [trucks, setTrucks] = useState('');
   const [phone, setPhone] = useState('');
 
-  // Derive live carrier summaries from onchain invoices (`seller_ref`), merged with locally added carriers
+  const loadCarriers = useCallback(async () => {
+    try {
+      const qs = activeWallet ? `?originator=${encodeURIComponent(activeWallet)}` : '';
+      const list = await apiJson<ApiCarrier[]>(`/carriers${qs}`);
+      setSavedCarriers(list);
+    } catch {
+      setSavedCarriers([]);
+    }
+  }, [activeWallet]);
+
+  useEffect(() => {
+    void loadCarriers();
+  }, [loadCarriers]);
+
+  // Merge persisted carriers from Postgres with live invoice metrics (`seller_ref`)
   const rows = useMemo(() => {
     const map = new Map<
       string,
-      { name: string; city: string; trucks: string; funded: number; paidOut: number; late: number; defaulted: number }
+      { id?: number | string; name: string; rc: string; city: string; trucks: string; phone: string; funded: number; paidOut: number; late: number; defaulted: number }
     >();
+    for (const c of savedCarriers) {
+      map.set(c.name, {
+        id: c.id,
+        name: c.name,
+        rc: c.rc_number || '',
+        city: c.city || '—',
+        trucks: c.trucks ? String(c.trucks) : '—',
+        phone: c.phone || '',
+        funded: 0,
+        paidOut: 0,
+        late: 0,
+        defaulted: 0,
+      });
+    }
     for (const inv of invoices) {
       const key = (inv.seller_ref || 'Carrier').trim();
       const cur = map.get(key) ?? {
         name: key,
+        rc: '',
         city: 'Lagos',
         trucks: '—',
+        phone: '',
         funded: 0,
         paidOut: 0,
         late: 0,
@@ -56,37 +86,41 @@ export function OrgCarriersView() {
       if (inv.status === 'Defaulted') cur.defaulted += 1;
       map.set(key, cur);
     }
-    for (const c of customCarriers) {
-      if (!map.has(c.name)) {
-        map.set(c.name, {
-          name: c.name,
-          city: c.city || '—',
-          trucks: c.trucks ? String(c.trucks) : '0',
-          funded: 0,
-          paidOut: 0,
-          late: 0,
-          defaulted: 0,
-        });
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => b.paidOut - a.paidOut);
-  }, [invoices, customCarriers]);
+    return Array.from(map.values()).sort((a, b) => b.paidOut - a.paidOut || a.name.localeCompare(b.name));
+  }, [invoices, savedCarriers]);
 
-  function handleSaveCarrier() {
+  async function handleSaveCarrier() {
     if (!name.trim()) {
-      setShowModal(false);
+      setErr('Enter the carrier company name.');
       return;
     }
-    setCustomCarriers((prev) => [
-      ...prev,
-      { name: name.trim(), rc: rc.trim(), city: city.trim(), trucks: Number(trucks) || 0, phone: phone.trim() },
-    ]);
-    setName('');
-    setRc('');
-    setCity('');
-    setTrucks('');
-    setPhone('');
-    setShowModal(false);
+    setSaving(true);
+    setErr('');
+    try {
+      const originAddr = wallet.address ?? await wallet.connect();
+      await authedApiJson<ApiCarrier>('/carriers', wallet, {
+        method: 'POST',
+        body: JSON.stringify({
+          originator: originAddr,
+          name: name.trim(),
+          rc_number: rc.trim(),
+          city: city.trim(),
+          trucks: Number(trucks) || 0,
+          phone: phone.trim(),
+        }),
+      });
+      await loadCarriers();
+      setName('');
+      setRc('');
+      setCity('');
+      setTrucks('');
+      setPhone('');
+      setShowModal(false);
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -239,10 +273,17 @@ export function OrgCarriersView() {
                   <input className="data" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234" />
                 </span>
               </label>
+              {err && (
+                <div className="au-banner negative">
+                  <span>{err}</span>
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', padding: '16px 24px', borderTop: '1px solid var(--line)' }}>
               <button type="button" className="au-btn secondary sm" onClick={() => setShowModal(false)}>Cancel</button>
-              <button type="button" className="au-btn primary sm" onClick={handleSaveCarrier}>Add carrier</button>
+              <button type="button" className="au-btn primary sm" disabled={saving} onClick={() => void handleSaveCarrier()}>
+                {saving ? 'Saving…' : 'Add carrier'}
+              </button>
             </div>
           </div>
         </div>

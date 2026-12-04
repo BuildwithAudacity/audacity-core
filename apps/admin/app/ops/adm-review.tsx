@@ -1,12 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   IconArrowRight,
   IconCheck,
+  IconExternal,
   IconFileText,
   IconInfo,
   IconShieldCheck,
+  apiJson,
+  documentDownloadUrl,
   errorMessage,
   fmtMoney,
   formatDateShort,
@@ -17,6 +20,7 @@ import {
   toNum,
   unixToMs,
   useWallet,
+  type ApiDocument,
 } from '@audacity/ui';
 import { AdminShell } from './admin-shell.tsx';
 import { useAdmin } from './admin-context.tsx';
@@ -30,7 +34,7 @@ const CHECKLIST = [
 
 export function AdmReviewView() {
   const wallet = useWallet();
-  const { config, invoices, fxRate, refresh } = useAdmin();
+  const { config, invoices, fxRate, fxPaused, refresh } = useAdmin();
 
   const [tab, setTab] = useState<'queue' | 'all'>('queue');
   const [selectedId, setSelectedId] = useState<string>('');
@@ -38,6 +42,8 @@ export function AdmReviewView() {
   const [localDecision, setLocalDecision] = useState<Record<string, 'ok' | 'back'>>({});
   const [signing, setSigning] = useState(false);
   const [txErr, setTxErr] = useState('');
+  const [docs, setDocs] = useState<ApiDocument[]>([]);
+  const [docsLoading, setDocsLoading] = useState(false);
 
   const sorted = useMemo(
     () => [...invoices].sort((a, b) => toNum(b.id, 0) - toNum(a.id, 0)),
@@ -54,7 +60,22 @@ export function AdmReviewView() {
 
   const cur = effectiveList.find((i) => String(i.id) === selectedId) ?? effectiveList[0] ?? null;
   const curId = cur ? String(cur.id) : '';
+  const curDocHash = cur?.doc_hash ?? '';
   const curDecision = localDecision[curId];
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!curId) { setDocs([]); return; }
+    setDocsLoading(true);
+    const qs = new URLSearchParams();
+    qs.set('invoiceId', curId);
+    if (curDocHash && /^[a-f0-9]{64}$/i.test(curDocHash)) qs.set('docHash', curDocHash);
+    apiJson<ApiDocument[]>(`/documents?${qs.toString()}`)
+      .then((rows) => { if (!cancelled) setDocs(rows); })
+      .catch(() => { if (!cancelled) setDocs([]); })
+      .finally(() => { if (!cancelled) setDocsLoading(false); });
+    return () => { cancelled = true; };
+  }, [curId, curDocHash]);
   const curChecks = checks[curId] ?? {};
   const allChecked = CHECKLIST.every((_, idx) => Boolean(curChecks[idx]));
   const canVerify = Boolean(cur && cur.status === 'Registered' && !curDecision);
@@ -218,23 +239,82 @@ export function AdmReviewView() {
               <div style={{ display: 'grid', gap: 8 }}>
                 <span className="au-label">Documents</span>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  <button type="button" className="au-btn secondary sm" disabled title="Encrypted S3 document storage planned">
-                    <IconFileText size="s14" /> Invoice
-                  </button>
-                  <button type="button" className="au-btn secondary sm" disabled title="Encrypted S3 document storage planned">
-                    <IconFileText size="s14" /> Proof of delivery
-                  </button>
-                  <button type="button" className="au-btn secondary sm" disabled title="Encrypted S3 document storage planned">
-                    <IconFileText size="s14" /> Purchase order
-                  </button>
+                  {([
+                    ['invoice', 'Invoice'],
+                    ['delivery_note', 'Proof of delivery'],
+                    ['signoff', 'Purchase order'],
+                  ] as const).map(([kind, label]) => {
+                    const matched = docs.find((d) =>
+                      d.doc_type === kind
+                      || (kind === 'invoice' && !d.doc_type && docs.length === 1),
+                    );
+                    const canOpen = Boolean(matched && matched.has_content);
+                    if (canOpen && matched) {
+                      return (
+                        <a
+                          key={kind}
+                          href={documentDownloadUrl(matched.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="au-btn secondary sm"
+                        >
+                          <IconFileText size="s14" /> {label}
+                          <IconExternal size="s14" />
+                        </a>
+                      );
+                    }
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        className="au-btn secondary sm"
+                        disabled
+                        title={docsLoading ? 'Checking uploaded files…' : 'File not uploaded for this invoice'}
+                      >
+                        <IconFileText size="s14" /> {label}
+                      </button>
+                    );
+                  })}
+                  {docs
+                    .filter((d) => d.has_content && !['invoice', 'delivery_note', 'signoff'].includes(d.doc_type ?? '') && !(docs.length === 1 && !d.doc_type))
+                    .map((d) => (
+                      <a
+                        key={String(d.id)}
+                        href={documentDownloadUrl(d.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="au-btn secondary sm"
+                      >
+                        <IconFileText size="s14" /> {d.filename || `File #${d.id}`}
+                        <IconExternal size="s14" />
+                      </a>
+                    ))}
                 </div>
-                <div className="au-banner positive">
-                  <IconShieldCheck />
+                {docs.some((d) => d.has_content) ? (
+                  <div className="au-banner positive">
+                    <IconShieldCheck />
+                    <span>
+                      <b>{docs.filter((d) => d.has_content).length} uploaded file{docs.filter((d) => d.has_content).length === 1 ? '' : 's'} ready to inspect.</b> Click any enabled document above to open it.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="au-banner positive">
+                    <IconShieldCheck />
+                    <span>
+                      <b>No duplicate found.</b> Document hash recorded onchain; no binary file was uploaded for this invoice yet.
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {fxPaused && canVerify && (
+                <div className="au-banner warning">
+                  <IconInfo />
                   <span>
-                    <b>No duplicate found.</b> This invoice’s document ID hasn’t been used in any pool before.
+                    <b>Exchange rate is paused.</b> Resume the live rate on Overview before approving invoices at the current FX rate.
                   </span>
                 </div>
-              </div>
+              )}
 
               <div style={{ display: 'grid', gap: 12 }}>
                 <span className="au-label">Checklist</span>
@@ -272,7 +352,7 @@ export function AdmReviewView() {
                   <button
                     type="button"
                     className="au-btn brand"
-                    disabled={!allChecked || signing}
+                    disabled={!allChecked || signing || fxPaused}
                     onClick={() => void handleApprove()}
                   >
                     {signing ? 'Sign in wallet…' : 'Approve and sign'}{' '}

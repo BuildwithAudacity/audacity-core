@@ -9,6 +9,7 @@ import {
   IconClock,
   IconFileText,
   IconPlus,
+  apiJson,
   errorMessage,
   explorerTxUrl,
   fmtMoney,
@@ -16,6 +17,8 @@ import {
   performAction,
   toNum,
   useWallet,
+  type ApiCarrier,
+  type ApiInvoice,
   type TxArg,
 } from '@audacity/ui';
 import { OriginatorShell } from './originator-shell.tsx';
@@ -52,6 +55,8 @@ export function OrgAddView() {
   const [d1Name, setD1Name] = useState('');
   const [d2Name, setD2Name] = useState('');
   const [d3Name, setD3Name] = useState('');
+  const [uploadedDocIds, setUploadedDocIds] = useState<number[]>([]);
+  const [savedCarriers, setSavedCarriers] = useState<ApiCarrier[]>([]);
   const [docHash, setDocHash] = useState('');
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [docErr, setDocErr] = useState('');
@@ -87,6 +92,14 @@ export function OrgAddView() {
     setRawAmount(num ? num.toLocaleString('en-US') : '');
   }
 
+  useEffect(() => {
+    const origin = wallet.address ?? config?.originator ?? '';
+    const qs = origin ? `?originator=${encodeURIComponent(origin)}` : '';
+    apiJson<ApiCarrier[]>(`/carriers${qs}`)
+      .then((rows) => setSavedCarriers(rows))
+      .catch(() => setSavedCarriers([]));
+  }, [wallet.address, config?.originator]);
+
   async function handleFileSelect(key: 'd1' | 'd2' | 'd3', file: File | null) {
     if (!file) return;
     setUploadingKey(key);
@@ -95,19 +108,24 @@ export function OrgAddView() {
       const bytes = new Uint8Array(await file.arrayBuffer());
       let binary = '';
       for (const b of bytes) binary += String.fromCharCode(b);
+      const docType = key === 'd1' ? 'invoice' : key === 'd2' ? 'delivery_note' : 'signoff';
       const apiUrl = getReceivablesApiUrl();
       const res = await fetch(`${apiUrl}/documents`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          docType,
           fileName: file.name,
           mime: file.type || 'application/octet-stream',
           contentBase64: btoa(binary),
           uploadedBy: wallet.address ?? config?.originator ?? 'originator',
         }),
       });
-      const json = await res.json() as { sha256?: string; error?: string };
+      const json = await res.json() as { id?: number | string; sha256?: string; error?: string };
       if (!res.ok || !json.sha256) throw new Error(json.error ?? `Upload failed (${res.status})`);
+      if (json.id && Number.isFinite(Number(json.id))) {
+        setUploadedDocIds((prev) => Array.from(new Set([...prev, Number(json.id)])));
+      }
       if (key === 'd1') {
         setD1Name(file.name);
         setDocHash(json.sha256);
@@ -152,6 +170,25 @@ export function OrgAddView() {
         sign: wallet.sign,
       });
       setTxHash(res.hash ?? '');
+      if (uploadedDocIds.length > 0 || docHash) {
+        apiJson<ApiInvoice[]>('/invoices?limit=200')
+          .then((list) => {
+            const match = list.find(
+              (inv) => inv.invoice_number === invoiceNumber.trim() || (docHash && inv.doc_hash === docHash),
+            );
+            if (!match) return;
+            return fetch(`${getReceivablesApiUrl()}/documents/link`, {
+              method: 'PATCH',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                invoiceId: Number(match.id),
+                documentIds: uploadedDocIds,
+                docHash,
+              }),
+            });
+          })
+          .catch(() => {});
+      }
       setStep(4);
       refresh();
     } catch (e) {
@@ -167,6 +204,7 @@ export function OrgAddView() {
     setD1Name('');
     setD2Name('');
     setD3Name('');
+    setUploadedDocIds([]);
     setDocHash('');
     setConfirmed(false);
     setSubmitErr('');
@@ -245,7 +283,17 @@ export function OrgAddView() {
                 <label className="au-field">
                   <span className="au-label plain" style={{ color: 'var(--ink-2)' }}>Carrier</span>
                   <span className="au-input">
-                    <input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="Haulage company" />
+                    <input
+                      list="saved-carriers-list"
+                      value={carrier}
+                      onChange={(e) => setCarrier(e.target.value)}
+                      placeholder="Haulage company"
+                    />
+                    <datalist id="saved-carriers-list">
+                      {savedCarriers.map((c) => (
+                        <option key={String(c.id)} value={c.name} />
+                      ))}
+                    </datalist>
                   </span>
                   <span className="help">The haulage company that made the delivery.</span>
                 </label>

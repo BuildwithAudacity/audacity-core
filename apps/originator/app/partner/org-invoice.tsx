@@ -1,17 +1,22 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   IconArrowLeft,
   IconArrowRight,
+  IconExternal,
   IconFileText,
+  apiJson,
+  documentDownloadUrl,
   fmtMoney,
   formatDateShort,
   fromUnits,
   humanCustomerLabel,
   toNum,
   unixToMs,
+  type ApiDocument,
 } from '@audacity/ui';
 import { OriginatorShell } from './originator-shell.tsx';
 import { useOriginator } from './originator-context.tsx';
@@ -26,6 +31,21 @@ export function OrgInvoiceView() {
     invoices.find((i) => i.status === 'Verified') ??
     invoices[0] ??
     null;
+
+  const [docs, setDocs] = useState<ApiDocument[]>([]);
+  const invoiceIdStr = invoice ? String(invoice.id) : '';
+  const invoiceDocHash = invoice?.doc_hash ?? '';
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!invoiceIdStr) { setDocs([]); return; }
+    const qs = new URLSearchParams({ invoiceId: invoiceIdStr });
+    if (invoiceDocHash && /^[a-f0-9]{64}$/i.test(invoiceDocHash)) qs.set('docHash', invoiceDocHash);
+    apiJson<ApiDocument[]>(`/documents?${qs.toString()}`)
+      .then((rows) => { if (!cancelled) setDocs(rows); })
+      .catch(() => { if (!cancelled) setDocs([]); });
+    return () => { cancelled = true; };
+  }, [invoiceIdStr, invoiceDocHash]);
 
   if (!invoice) {
     return (
@@ -202,11 +222,28 @@ export function OrgInvoiceView() {
 
           <div className="au-card" style={{ display: 'grid', gap: 4 }}>
             <h2 className="au-h2" style={{ marginBottom: 8 }}>Documents</h2>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
-              <span style={{ color: 'var(--ink-3)' }}><IconFileText /></span>
-              <span style={{ flex: 1, fontSize: 13 }}>Invoice {invNum}.pdf</span>
-              <span className={`au-chip ${stage >= 2 ? 'positive' : ''}`}>{stage >= 2 ? 'Checked' : 'Uploaded'}</span>
-            </div>
+            {docs.filter((d) => d.has_content).length > 0 ? (
+              docs.filter((d) => d.has_content).map((d) => (
+                <div key={String(d.id)} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
+                  <span style={{ color: 'var(--ink-3)' }}><IconFileText /></span>
+                  <span style={{ flex: 1, fontSize: 13 }}>{d.filename || d.object_key}</span>
+                  <a
+                    href={documentDownloadUrl(d.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="au-btn ghost sm"
+                  >
+                    View <IconExternal size="s14" />
+                  </a>
+                </div>
+              ))
+            ) : (
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
+                <span style={{ color: 'var(--ink-3)' }}><IconFileText /></span>
+                <span style={{ flex: 1, fontSize: 13 }}>Invoice {invNum}.pdf</span>
+                <span className={`au-chip ${stage >= 2 ? 'positive' : ''}`}>{stage >= 2 ? 'Checked' : 'Recorded'}</span>
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 0' }}>
               <span style={{ color: 'var(--ink-3)' }}><IconFileText /></span>
               <span style={{ flex: 1, fontSize: 12, color: 'var(--ink-3)' }} className="data">

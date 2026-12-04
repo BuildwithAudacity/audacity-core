@@ -4,9 +4,9 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react';
 import {
-  apiJson, formatPoolId, fromUnits, toNum, useWallet,
+  apiJson, authedApiJson, errorMessage, formatPoolId, fromUnits, toNum, useWallet,
   type ApiConfig, type ApiEpoch, type ApiFxRate, type ApiHealth,
-  type ApiInvoice, type ApiKycRecord, type ApiPoolConfig, type ApiPoolRow,
+  type ApiInvoice, type ApiKycRecord, type ApiOpsSettings, type ApiPoolConfig, type ApiPoolRow,
   type ApiRequest, type PoolSummary,
 } from '@audacity/ui';
 
@@ -20,7 +20,9 @@ export interface AdminState {
   fxRate: number;
   fx: ApiFxRate | null;
   fxPaused: boolean;
-  setFxPaused: (v: boolean) => void;
+  fxBusy: boolean;
+  fxErr: string;
+  setFxPaused: (v: boolean) => Promise<void>;
   pools: PoolSummary[];
   selectedPoolAddress: string;
   setSelectedPoolAddress: (addr: string) => void;
@@ -44,7 +46,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<ApiConfig | null>(null);
   const [health, setHealth] = useState<ApiHealth | null>(null);
   const [fx, setFx] = useState<ApiFxRate | null>(null);
-  const [fxPaused, setFxPaused] = useState(false);
+  const [fxPaused, setFxPausedState] = useState(false);
+  const [fxBusy, setFxBusy] = useState(false);
+  const [fxErr, setFxErr] = useState('');
   const [pools, setPools] = useState<PoolSummary[]>([]);
   const [selectedPoolAddress, setSelectedPoolAddress] = useState('');
   const [invoices, setInvoices] = useState<ApiInvoice[]>([]);
@@ -55,18 +59,35 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setTick((n) => n + 1), []);
 
+  const setFxPaused = useCallback(async (next: boolean) => {
+    setFxBusy(true);
+    setFxErr('');
+    try {
+      const updated = await authedApiJson<ApiOpsSettings>('/ops/settings', wallet, {
+        method: 'POST',
+        body: JSON.stringify({ fxPaused: next }),
+      });
+      setFxPausedState(Boolean(updated.fxPaused));
+    } catch (e) {
+      setFxErr(errorMessage(e));
+    } finally {
+      setFxBusy(false);
+    }
+  }, [wallet]);
+
   useEffect(() => {
     let cancelled = false;
     async function loadBase() {
       setLoading(true);
       try {
         const cfg = await apiJson<ApiConfig>('/config');
-        const [poolRows, allInvoices, healthRes, fxRes, kycList] = await Promise.all([
+        const [poolRows, allInvoices, healthRes, fxRes, kycList, opsRes] = await Promise.all([
           apiJson<ApiPoolRow[]>('/pools').catch(() => []),
           apiJson<ApiInvoice[]>('/invoices?limit=1000').catch(() => []),
           apiJson<ApiHealth>('/health').catch(() => null),
           apiJson<ApiFxRate>('/fx-rate').catch(() => null),
           apiJson<ApiKycRecord[]>('/kyc').catch(() => []),
+          apiJson<ApiOpsSettings>('/ops/settings').catch(() => ({ fxPaused: false })),
         ]);
 
         const activeSet = new Set<string>(cfg.pools ?? []);
@@ -112,7 +133,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setConfig(cfg);
         setHealth(healthRes);
-        if (!fxPaused && fxRes) setFx(fxRes);
+        const persistedPaused = Boolean(opsRes?.fxPaused);
+        setFxPausedState(persistedPaused);
+        if (!persistedPaused && fxRes) setFx(fxRes);
         setPools(summaries);
         setInvoices(allInvoices);
         setKycRows(kycList);
@@ -177,6 +200,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     fxRate,
     fx,
     fxPaused,
+    fxBusy,
+    fxErr,
     setFxPaused,
     pools,
     selectedPoolAddress,

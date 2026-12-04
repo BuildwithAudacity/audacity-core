@@ -17,6 +17,7 @@ import {
   fromUnits,
   getReceivablesApiUrl,
   ledgerToMs,
+  openPrintableReceipt,
   performAction,
   shortAddr,
   toNum,
@@ -507,10 +508,20 @@ export function InvestorActivityView() {
               <button
                 type="button"
                 className="au-btn primary sm"
-                disabled
-                title="PDF receipt export is planned"
+                onClick={() => openPrintableReceipt({
+                  id: `RCPT-${String(openRec.id).padStart(6, '0')}`,
+                  title: openRec.kind === 'deposit' ? 'Investment request' : 'Cash-out request',
+                  dateLabel: formatRequestDateTime(openRec.day),
+                  poolName: selectedPool?.name ?? 'Freight Pool I',
+                  shareLabel: openRec.tranche === 'Senior' ? 'Safe share' : 'Riskier share',
+                  amountLabel: `${fmtMoney(recAmount)} USDT`,
+                  statusLabel: openRec.status,
+                  wallet: activeWallet,
+                  txHash: recVault?.address ?? selectedPool?.address,
+                  note: `Ledger #${openRec.day} · Estimated shares: ${fmtMoney(recFilled > 0 ? recFilled : recAmount / (recSharePrice || 1), 0)}`,
+                })}
               >
-                <IconDownload size="s14" /> Download PDF (Planned)
+                <IconDownload size="s14" /> Download / Print PDF
               </button>
             </div>
           </div>

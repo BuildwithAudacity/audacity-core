@@ -19,6 +19,7 @@ export function AdmWalletsView() {
   const { selectedPool, kycRows, whitelistMap, refresh } = useAdmin();
 
   const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const [manualAddr, setManualAddr] = useState('');
   const [busy, setBusy] = useState<'approve' | 'remove' | null>(null);
   const [txMsg, setTxMsg] = useState('');
   const [txErr, setTxErr] = useState('');
@@ -31,8 +32,9 @@ export function AdmWalletsView() {
     setSelected((prev) => ({ ...prev, [w]: !prev[w] }));
   }
 
-  async function applyAction(kind: 'approve' | 'remove') {
-    if (!selectedPool || count === 0) return;
+  async function applyAction(kind: 'approve' | 'remove', overrideWallets?: string[]) {
+    const targets = overrideWallets ?? selectedWallets;
+    if (!selectedPool || targets.length === 0) return;
     setBusy(kind);
     setTxErr('');
     setTxMsg('');
@@ -43,14 +45,15 @@ export function AdmWalletsView() {
         source,
         contract: selectedPool.address,
         method: kind === 'approve' ? 'whitelist' : 'unwhitelist',
-        args: [{ type: 'address[]', value: selectedWallets.join(',') }],
+        args: [{ type: 'address[]', value: targets.join(',') }],
         sign: wallet.sign,
       });
-      setSelected({});
+      if (!overrideWallets) setSelected({});
+      else setManualAddr('');
       setTxMsg(
         kind === 'approve'
-          ? `Approved ${count} wallet${count === 1 ? '' : 's'} on ${selectedPool.name}.`
-          : `Removed ${count} wallet${count === 1 ? '' : 's'} from ${selectedPool.name}.`,
+          ? `Approved ${targets.length} wallet${targets.length === 1 ? '' : 's'} on ${selectedPool.name}.`
+          : `Removed ${targets.length} wallet${targets.length === 1 ? '' : 's'} from ${selectedPool.name}.`,
       );
       refresh();
     } catch (e) {
@@ -58,6 +61,15 @@ export function AdmWalletsView() {
     } finally {
       setBusy(null);
     }
+  }
+
+  async function handleManual(kind: 'approve' | 'remove') {
+    const addr = manualAddr.trim();
+    if (!/^G[A-Z2-7]{55}$/.test(addr)) {
+      setTxErr('Enter a valid Stellar wallet address starting with G (56 characters).');
+      return;
+    }
+    await applyAction(kind, [addr]);
   }
 
   return (
@@ -161,6 +173,44 @@ export function AdmWalletsView() {
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="au-card" style={{ display: 'grid', gap: 16 }}>
+        <div style={{ display: 'grid', gap: 4 }}>
+          <h2 className="au-h2">Approve or remove by address</h2>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-3)' }}>
+            Manually whitelist or remove any Stellar wallet on {selectedPool?.name ?? 'the selected pool'} (for OTC or manual KYC approvals).
+          </p>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+          <label className="au-field" style={{ flex: '1 1 360px' }}>
+            <span className="au-label plain" style={{ color: 'var(--ink-2)' }}>Stellar wallet address</span>
+            <span className="au-input">
+              <input
+                className="data"
+                value={manualAddr}
+                onChange={(e) => setManualAddr(e.target.value)}
+                placeholder="G…"
+              />
+            </span>
+          </label>
+          <button
+            type="button"
+            className="au-btn secondary"
+            disabled={!manualAddr.trim() || busy !== null || !selectedPool}
+            onClick={() => void handleManual('remove')}
+          >
+            Remove address
+          </button>
+          <button
+            type="button"
+            className="au-btn brand"
+            disabled={!manualAddr.trim() || busy !== null || !selectedPool}
+            onClick={() => void handleManual('approve')}
+          >
+            Approve address
+          </button>
+        </div>
       </div>
     </AdminShell>
   );

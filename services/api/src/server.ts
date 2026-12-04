@@ -3,11 +3,16 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import {
-  Account, Address, Contract, Networks, Transaction, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
+  Account, Address, Contract, Keypair, Networks, Transaction, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import type { Queryable } from '@audacity/shared/src/phase2/db.ts';
 import { normalizeKycWebhook, normalizePersonaWebhook } from '@audacity/shared/src/phase2/kyc.ts';
 import { currentFxRate } from './fx-rate.ts';
+
+export interface R2BucketLike {
+  put(key: string, value: Uint8Array | ArrayBuffer | string, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer>; httpMetadata?: { contentType?: string } } | null>;
+}
 
 export interface ApiOptions {
   rpcUrl: string;
@@ -16,13 +21,17 @@ export interface ApiOptions {
   personaApiKey?: string;
   personaWebhookSecret?: string;
   personaTemplateId?: string;
+  personaKybTemplateId?: string;
   opsAddress?: string;
+  adminMultisigAddress?: string;
   originatorAddress?: string;
   indexerIngestUrl?: string;
   indexerIngestSecret?: string;
   faucetUrl?: string;
   faucetSecret?: string;
+  authSecret?: string;
   poolAssetAddress?: string;
+  r2Bucket?: R2BucketLike;
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
@@ -71,16 +80,68 @@ export function toScVal(arg: TxArg): unknown {
   }
 }
 
-async function rawBody(req: IncomingMessage): Promise<string> {
+async function rawBody(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<string> {
   let raw = '';
   for await (const chunk of req) raw += chunk;
-  if (raw.length > 1024 * 1024) throw new Error('body too large');
+  if (raw.length > maxBytes) throw new Error('body too large');
   return raw;
 }
 
-async function body(req: IncomingMessage): Promise<unknown> {
-  const raw = await rawBody(req);
+async function body(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<unknown> {
+  const raw = await rawBody(req, maxBytes);
   return raw ? JSON.parse(raw) : {};
+}
+
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'content-type, authorization, x-webhook-secret, x-source',
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+};
+
+function verifySep43Signature(wallet: string, message: string, signedMessage: string): boolean {
+  try {
+    const kp = Keypair.fromPublicKey(wallet);
+    const digest = createHash('sha256')
+      .update(Buffer.concat([Buffer.from('Stellar Signed Message:\n', 'utf8'), Buffer.from(message, 'utf8')]))
+      .digest();
+    const raw = Buffer.from(signedMessage, 'base64');
+    if (raw.length === 64 && kp.verify(digest, raw)) return true;
+    const nested = Buffer.from(raw.toString('utf8'), 'base64');
+    if (nested.length === 64 && kp.verify(digest, nested)) return true;
+    if (raw.length === 64 && kp.verify(Buffer.from(message, 'utf8'), raw)) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+interface AuthSession {
+  wallet: string;
+  roles: string[];
+  exp: number;
+}
+
+function signSessionToken(session: AuthSession, secret: string): string {
+  const encoded = Buffer.from(JSON.stringify(session), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function parseSessionToken(token: string, secret: string): AuthSession | null {
+  try {
+    const [encoded, sig] = token.split('.');
+    if (!encoded || !sig) return null;
+    const expected = createHmac('sha256', secret).update(encoded).digest('base64url');
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as AuthSession;
+    if (!parsed.wallet || !Array.isArray(parsed.roles) || typeof parsed.exp !== 'number') return null;
+    if (parsed.exp < Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 function errorMessage(error: unknown): string {
@@ -105,11 +166,20 @@ function validPersonaSignature(header: string, raw: string, secret: string): boo
 function json(res: ServerResponse, status: number, payload: unknown): void {
   res.writeHead(status, {
     'content-type': 'application/json',
-    'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'content-type, x-webhook-secret, x-source',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    ...CORS_HEADERS,
   });
   res.end(JSON.stringify(payload));
+}
+
+function binary(res: ServerResponse, status: number, data: Uint8Array, mime: string, filename?: string): void {
+  const safeName = (filename || 'document').replace(/[^a-zA-Z0-9._-]/g, '_');
+  res.writeHead(status, {
+    'content-type': mime || 'application/octet-stream',
+    'content-disposition': `inline; filename="${safeName}"`,
+    'cache-control': 'private, max-age=300',
+    ...CORS_HEADERS,
+  });
+  res.end(data);
 }
 
 export function createApiHandler(db: Queryable, options: ApiOptions) {
@@ -198,13 +268,82 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       // 204 with a payload, which made every CORS preflight fail.
       if (req.method === 'OPTIONS') {
         res.writeHead(204, {
-          'access-control-allow-origin': '*',
-          'access-control-allow-headers': 'content-type, x-webhook-secret, x-source',
-          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          ...CORS_HEADERS,
           'access-control-max-age': '86400',
         });
         res.end();
         return;
+      }
+
+      const authSecret = options.authSecret || options.indexerIngestSecret || options.faucetSecret || '';
+      const requireWalletAuth = Boolean(authSecret);
+
+      async function rolesForWallet(wallet: string): Promise<string[]> {
+        const roles = new Set<string>(['investor']);
+        if (options.opsAddress && wallet === options.opsAddress) roles.add('ops');
+        if (options.adminMultisigAddress && wallet === options.adminMultisigAddress) roles.add('admin');
+        if (options.originatorAddress && wallet === options.originatorAddress) roles.add('originator');
+        try {
+          const { rows } = await db.query('SELECT 1 FROM pool_originators WHERE originator = $1 LIMIT 1', [wallet]);
+          if (rows.length) roles.add('originator');
+        } catch { /* table may not exist in older local test DBs */ }
+        return [...roles];
+      }
+
+      function readSession(): AuthSession | null {
+        if (!authSecret) return null;
+        const authz = String(req.headers.authorization ?? '');
+        const bearer = authz.startsWith('Bearer ') ? authz.slice(7).trim() : '';
+        const queryTok = url.searchParams.get('token') ?? '';
+        const token = bearer || queryTok;
+        return token ? parseSessionToken(token, authSecret) : null;
+      }
+
+      function assertRole(allowed: string[], matchWallet?: string): AuthSession | null {
+        if (!requireWalletAuth) return { wallet: matchWallet ?? options.opsAddress ?? 'dev', roles: ['ops', 'admin', 'originator', 'investor'], exp: Date.now() + 3600_000 };
+        const session = readSession();
+        if (!session) {
+          json(res, 401, { error: 'Wallet sign-in required. Sign the verification message in Varial to continue.' });
+          return null;
+        }
+        const hasRole = allowed.some((r) => session.roles.includes(r));
+        const isSelf = Boolean(matchWallet && session.wallet === matchWallet);
+        if (!hasRole && !isSelf) {
+          json(res, 403, { error: `Wallet ${session.wallet.slice(0, 6)}… is not authorized for this action.` });
+          return null;
+        }
+        return session;
+      }
+
+      if (path === '/auth/session') {
+        if (req.method === 'GET') {
+          const session = readSession();
+          if (!session) { json(res, 401, { authenticated: false }); return; }
+          json(res, 200, { authenticated: true, wallet: session.wallet, roles: session.roles, expiresAt: session.exp });
+          return;
+        }
+        if (req.method === 'POST') {
+          const b = await body(req) as Record<string, unknown>;
+          const wallet = String(b.wallet ?? '').trim();
+          const timestamp = Number(b.timestamp ?? 0);
+          const signature = String(b.signature ?? '').trim();
+          if (!wallet || !signature || !Number.isFinite(timestamp)) {
+            json(res, 400, { error: 'wallet, timestamp, and signature are required' }); return;
+          }
+          if (Math.abs(Date.now() - timestamp) > 5 * 60_000) {
+            json(res, 401, { error: 'Sign-in timestamp expired. Please try again.' }); return;
+          }
+          const message = `audacity-auth:${wallet}:${timestamp}`;
+          if (!verifySep43Signature(wallet, message, signature)) {
+            json(res, 401, { error: 'Invalid wallet signature.' }); return;
+          }
+          const roles = await rolesForWallet(wallet);
+          const exp = Date.now() + 12 * 3600_000;
+          const secret = authSecret || 'audacity-dev-auth';
+          const token = signSessionToken({ wallet, roles, exp }, secret);
+          json(res, 200, { token, wallet, roles, expiresAt: exp });
+          return;
+        }
       }
 
       if (req.method === 'GET' && path === '/') {
@@ -296,6 +435,7 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
           return;
         }
         if (req.method === 'POST') {
+          if (!assertRole(['ops', 'admin'])) return;
           const b = await body(req) as Record<string, unknown>;
           const poolAddress = String(b.pool ?? '');
           const originatorAddress = String(b.originator ?? '');
@@ -313,9 +453,197 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
           return;
         }
         if (req.method === 'DELETE') {
+          if (!assertRole(['ops', 'admin'])) return;
           const b = await body(req) as Record<string, unknown>;
           await db.query('DELETE FROM pool_originators WHERE pool = $1', [String(b.pool ?? '')]);
           json(res, 200, { ok: true });
+          return;
+        }
+      }
+
+      if (path === '/ops/settings') {
+        if (req.method === 'GET') {
+          try {
+            const { rows } = await db.query("SELECT value_json, updated_by, updated_at FROM ops_settings WHERE key = 'fx'");
+            const row = rows[0] as { value_json?: { paused?: boolean; reason?: string }; updated_by?: string; updated_at?: string } | undefined;
+            json(res, 200, {
+              fxPaused: Boolean(row?.value_json?.paused),
+              fxPausedReason: row?.value_json?.reason ?? '',
+              updatedBy: row?.updated_by ?? '',
+              updatedAt: row?.updated_at ? Number(row.updated_at) : 0,
+            });
+          } catch {
+            json(res, 200, { fxPaused: false, fxPausedReason: '', updatedBy: '', updatedAt: 0 });
+          }
+          return;
+        }
+        if (req.method === 'POST') {
+          const session = assertRole(['ops', 'admin']);
+          if (!session) return;
+          const b = await body(req) as Record<string, unknown>;
+          const fxPaused = Boolean(b.fxPaused);
+          const fxPausedReason = String(b.fxPausedReason ?? '').slice(0, 240);
+          const now = Date.now();
+          await db.query(
+            `INSERT INTO ops_settings (key, value_json, updated_by, updated_at)
+             VALUES ('fx', $1::jsonb, $2, $3)
+             ON CONFLICT (key) DO UPDATE SET value_json = EXCLUDED.value_json,
+               updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
+            [JSON.stringify({ paused: fxPaused, reason: fxPausedReason }), session.wallet, now],
+          );
+          json(res, 200, { fxPaused, fxPausedReason, updatedBy: session.wallet, updatedAt: now });
+          return;
+        }
+      }
+
+      if (path === '/carriers' || path.startsWith('/carriers/')) {
+        if (req.method === 'GET' && path === '/carriers') {
+          const originator = url.searchParams.get('originator');
+          try {
+            const { rows } = originator
+              ? await db.query(
+                'SELECT id, originator, name, rc_number, city, trucks, phone, status, created_at, updated_at FROM carriers WHERE originator = $1 ORDER BY name ASC',
+                [originator],
+              )
+              : await db.query(
+                'SELECT id, originator, name, rc_number, city, trucks, phone, status, created_at, updated_at FROM carriers ORDER BY name ASC',
+              );
+            json(res, 200, rows);
+          } catch {
+            json(res, 200, []);
+          }
+          return;
+        }
+        if (req.method === 'POST' && path === '/carriers') {
+          const session = assertRole(['originator', 'ops', 'admin']);
+          if (!session) return;
+          const b = await body(req) as Record<string, unknown>;
+          const name = String(b.name ?? '').trim();
+          const originator = String(b.originator ?? session.wallet).trim();
+          if (!name) { json(res, 400, { error: 'Carrier name is required' }); return; }
+          if (!session.roles.includes('ops') && !session.roles.includes('admin') && originator !== session.wallet) {
+            json(res, 403, { error: 'Cannot add carriers for another originator wallet' }); return;
+          }
+          const now = Date.now();
+          const { rows } = await db.query(
+            `INSERT INTO carriers (originator, name, rc_number, city, trucks, phone, status, created_at, updated_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)
+             ON CONFLICT (originator, name) DO UPDATE SET
+               rc_number = EXCLUDED.rc_number,
+               city = EXCLUDED.city,
+               trucks = EXCLUDED.trucks,
+               phone = EXCLUDED.phone,
+               status = EXCLUDED.status,
+               updated_at = EXCLUDED.updated_at
+             RETURNING id, originator, name, rc_number, city, trucks, phone, status, created_at, updated_at`,
+            [
+              originator,
+              name,
+              String(b.rc_number ?? b.rc ?? '').trim(),
+              String(b.city ?? '').trim(),
+              Math.max(0, Number(b.trucks ?? 0) || 0),
+              String(b.phone ?? '').trim(),
+              String(b.status ?? 'active').trim() || 'active',
+              now,
+            ],
+          );
+          json(res, 201, rows[0]);
+          return;
+        }
+        if ((req.method === 'PATCH' || req.method === 'DELETE') && path.startsWith('/carriers/')) {
+          const session = assertRole(['originator', 'ops', 'admin']);
+          if (!session) return;
+          const id = Number(path.slice('/carriers/'.length));
+          if (!Number.isFinite(id)) { json(res, 400, { error: 'Invalid carrier id' }); return; }
+          const existing = await db.query('SELECT originator FROM carriers WHERE id = $1', [id]);
+          if (!existing.rows.length) { json(res, 404, { error: 'Carrier not found' }); return; }
+          const owner = String((existing.rows[0] as { originator: string }).originator);
+          if (!session.roles.includes('ops') && !session.roles.includes('admin') && owner !== session.wallet) {
+            json(res, 403, { error: 'Not authorized to modify this carrier' }); return;
+          }
+          if (req.method === 'DELETE') {
+            await db.query('DELETE FROM carriers WHERE id = $1', [id]);
+            json(res, 200, { ok: true });
+            return;
+          }
+          const b = await body(req) as Record<string, unknown>;
+          const { rows } = await db.query(
+            `UPDATE carriers SET
+               name = COALESCE(NULLIF($2, ''), name),
+               rc_number = COALESCE($3, rc_number),
+               city = COALESCE($4, city),
+               trucks = COALESCE($5, trucks),
+               phone = COALESCE($6, phone),
+               status = COALESCE(NULLIF($7, ''), status),
+               updated_at = $8
+             WHERE id = $1
+             RETURNING id, originator, name, rc_number, city, trucks, phone, status, created_at, updated_at`,
+            [
+              id,
+              b.name !== undefined ? String(b.name).trim() : '',
+              b.rc_number !== undefined ? String(b.rc_number).trim() : null,
+              b.city !== undefined ? String(b.city).trim() : null,
+              b.trucks !== undefined ? Math.max(0, Number(b.trucks) || 0) : null,
+              b.phone !== undefined ? String(b.phone).trim() : null,
+              b.status !== undefined ? String(b.status).trim() : '',
+              Date.now(),
+            ],
+          );
+          json(res, 200, rows[0]);
+          return;
+        }
+      }
+
+      if (path.startsWith('/notifications/')) {
+        const wallet = decodeURIComponent(path.slice('/notifications/'.length));
+        if (!wallet) { json(res, 400, { error: 'wallet required' }); return; }
+        if (req.method === 'GET') {
+          try {
+            const { rows } = await db.query('SELECT wallet, email, prefs_json, updated_at FROM notification_prefs WHERE wallet = $1', [wallet]);
+            const row = rows[0] as { wallet: string; email: string; prefs_json: Record<string, boolean>; updated_at: string } | undefined;
+            json(res, 200, {
+              wallet,
+              email: row?.email ?? '',
+              prefs: {
+                roundClose: row?.prefs_json?.roundClose ?? true,
+                payouts: row?.prefs_json?.payouts ?? true,
+                lateNotices: row?.prefs_json?.lateNotices ?? true,
+                monthlySummary: row?.prefs_json?.monthlySummary ?? false,
+              },
+              updatedAt: row?.updated_at ? Number(row.updated_at) : 0,
+            });
+          } catch {
+            json(res, 200, {
+              wallet,
+              email: '',
+              prefs: { roundClose: true, payouts: true, lateNotices: true, monthlySummary: false },
+              updatedAt: 0,
+            });
+          }
+          return;
+        }
+        if (req.method === 'PUT' || req.method === 'POST') {
+          if (!assertRole(['ops', 'admin'], wallet)) return;
+          const b = await body(req) as Record<string, unknown>;
+          const email = String(b.email ?? '').trim().slice(0, 200);
+          const prefs = (b.prefs && typeof b.prefs === 'object') ? b.prefs as Record<string, unknown> : {};
+          const normalized = {
+            roundClose: Boolean(prefs.roundClose),
+            payouts: Boolean(prefs.payouts),
+            lateNotices: Boolean(prefs.lateNotices),
+            monthlySummary: Boolean(prefs.monthlySummary),
+          };
+          const now = Date.now();
+          await db.query(
+            `INSERT INTO notification_prefs (wallet, email, prefs_json, updated_at)
+             VALUES ($1, $2, $3::jsonb, $4)
+             ON CONFLICT (wallet) DO UPDATE SET
+               email = EXCLUDED.email,
+               prefs_json = EXCLUDED.prefs_json,
+               updated_at = EXCLUDED.updated_at`,
+            [wallet, email, JSON.stringify(normalized), now],
+          );
+          json(res, 200, { wallet, email, prefs: normalized, updatedAt: now });
           return;
         }
       }
@@ -599,8 +927,12 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
       if (req.method === 'POST' && path === '/kyc/start') {
         const b = await body(req) as Record<string, unknown>;
         const wallet = String(b.wallet ?? '');
+        const accountType = String(b.accountType ?? 'individual') === 'company' ? 'company' : 'individual';
+        const templateId = accountType === 'company'
+          ? (options.personaKybTemplateId || options.personaTemplateId)
+          : options.personaTemplateId;
         if (!wallet) { json(res, 400, { error: 'wallet is required' }); return; }
-        if (!options.personaApiKey || !options.personaTemplateId) {
+        if (!options.personaApiKey || !templateId) {
           json(res, 503, { error: 'KYC provider is not configured' });
           return;
         }
@@ -613,8 +945,9 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
               'Persona-Version': '2026-09-29',
             },
             body: JSON.stringify({ data: { attributes: {
-              'inquiry-template-id': options.personaTemplateId,
+              'inquiry-template-id': templateId,
               'reference-id': wallet,
+              ...(b.companyName ? { note: `Company KYB: ${String(b.companyName).slice(0, 120)}` } : {}),
             } } }),
           });
           const payload = await response.json() as {
@@ -672,17 +1005,109 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
         return;
       }
 
-      if (req.method === 'POST' && path === '/documents') {
+      if (req.method === 'GET' && path === '/documents') {
+        const invoiceIdRaw = url.searchParams.get('invoiceId');
+        const docHash = url.searchParams.get('docHash');
+        const conditions: string[] = [];
+        const params: unknown[] = [];
+        if (invoiceIdRaw && /^\d+$/.test(invoiceIdRaw)) {
+          params.push(Number(invoiceIdRaw));
+          conditions.push(`invoice_id = $${params.length}`);
+        }
+        if (docHash) {
+          params.push(docHash);
+          conditions.push(`sha256 = $${params.length}`);
+        }
+        const where = conditions.length ? `WHERE ${conditions.join(' OR ')}` : '';
+        const { rows } = await db.query(
+          `SELECT id, invoice_id, doc_type, filename, object_key, sha256, mime, size_bytes,
+                  uploaded_by, created_at, (content_bytes IS NOT NULL) AS has_content
+           FROM documents ${where} ORDER BY created_at DESC LIMIT 50`,
+          params,
+        );
+        json(res, 200, rows);
+        return;
+      }
+
+      if (req.method === 'GET' && path.startsWith('/documents/')) {
+        const idRaw = path.slice('/documents/'.length);
+        if (!/^\d+$/.test(idRaw)) { json(res, 400, { error: 'invalid document id' }); return; }
+        const { rows } = await db.query(
+          `SELECT id, object_key, filename, mime, content_bytes FROM documents WHERE id = $1`,
+          [Number(idRaw)],
+        );
+        if (!rows.length) { json(res, 404, { error: 'document not found' }); return; }
+        const doc = rows[0] as {
+          id: string;
+          object_key: string;
+          filename?: string | null;
+          mime: string;
+          content_bytes?: Buffer | Uint8Array | null;
+        };
+        let bytes: Uint8Array | null = null;
+        if (options.r2Bucket && doc.object_key) {
+          const obj = await options.r2Bucket.get(doc.object_key);
+          if (obj) bytes = new Uint8Array(await obj.arrayBuffer());
+        }
+        if (!bytes && doc.content_bytes) {
+          bytes = doc.content_bytes instanceof Uint8Array
+            ? doc.content_bytes
+            : Buffer.from(doc.content_bytes as any);
+        }
+        if (!bytes || !bytes.length) {
+          json(res, 404, { error: 'document file bytes are not stored for this legacy record' });
+          return;
+        }
+        binary(res, 200, bytes, doc.mime, doc.filename || doc.object_key.split('/').pop() || `document-${doc.id}`);
+        return;
+      }
+
+      if (req.method === 'PATCH' && path === '/documents/link') {
         const b = await body(req) as Record<string, unknown>;
+        const invoiceId = Number(b.invoiceId ?? 0);
+        const docIds = Array.isArray(b.documentIds) ? b.documentIds.map(Number).filter(Number.isFinite) : [];
+        const docHash = String(b.docHash ?? '').trim();
+        if (!Number.isFinite(invoiceId) || invoiceId <= 0) {
+          json(res, 400, { error: 'valid invoiceId required' }); return;
+        }
+        const found = await db.query('SELECT 1 FROM invoices WHERE id = $1', [invoiceId]);
+        if (!found.rows.length) { json(res, 404, { error: 'invoice not found' }); return; }
+        let linked = 0;
+        if (docIds.length) {
+          const r = await db.query(
+            'UPDATE documents SET invoice_id = $1 WHERE id = ANY($2::bigint[]) RETURNING id',
+            [invoiceId, docIds],
+          );
+          linked += r.rows.length;
+        }
+        if (docHash) {
+          const r = await db.query(
+            'UPDATE documents SET invoice_id = $1 WHERE sha256 = $2 AND invoice_id IS NULL RETURNING id',
+            [invoiceId, docHash],
+          );
+          linked += r.rows.length;
+        }
+        json(res, 200, { ok: true, invoiceId, linked });
+        return;
+      }
+
+      if (req.method === 'POST' && path === '/documents') {
+        const b = await body(req, 8 * 1024 * 1024) as Record<string, unknown>;
         let sha256 = String(b.sha256 ?? '');
         let objectKey = String(b.objectKey ?? '');
+        const fileName = String(b.fileName ?? b.filename ?? '').trim();
+        const docType = String(b.docType ?? b.doc_type ?? '').trim() || null;
+        const mime = String(b.mime ?? 'application/octet-stream');
+        let storedBytes: Buffer | null = null;
 
-        // Finished-product path: the client uploads file bytes; the server fingerprints them.
+        // Finished-product path: the client uploads file bytes; the server fingerprints and stores them.
         if (b.contentBase64) {
           const bytes = Buffer.from(String(b.contentBase64), 'base64');
           if (!bytes.length) { json(res, 400, { error: 'empty document' }); return; }
+          if (bytes.length > 5 * 1024 * 1024) { json(res, 413, { error: 'document exceeds 5 MB limit' }); return; }
           sha256 = createHash('sha256').update(bytes).digest('hex');
-          objectKey = String(b.fileName ?? `invoices/${b.invoiceId ?? 'draft'}`);
+          objectKey = fileName || `invoices/${b.invoiceId ?? 'draft'}`;
+          storedBytes = bytes;
         }
 
         if (!/^[a-f0-9]{64}$/.test(sha256)) { json(res, 400, { error: 'invalid sha256' }); return; }
@@ -696,13 +1121,41 @@ export function createApiHandler(db: Queryable, options: ApiOptions) {
           invoiceId = null;
         }
 
+        let r2Stored = false;
+        if (storedBytes && options.r2Bucket) {
+          const r2Key = `docs/${sha256}/${(fileName || 'file').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+          await options.r2Bucket.put(r2Key, storedBytes, { httpMetadata: { contentType: mime } });
+          objectKey = r2Key;
+          r2Stored = true;
+        }
+
         const { rows } = await db.query(
-          `INSERT INTO documents (invoice_id, object_key, sha256, mime, uploaded_by, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-          [invoiceId, objectKey, sha256, String(b.mime ?? 'application/octet-stream'),
-           String(b.uploadedBy), Date.now()],
+          `INSERT INTO documents (invoice_id, object_key, sha256, mime, uploaded_by, created_at, doc_type, filename, size_bytes, content_bytes)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+          [
+            invoiceId,
+            objectKey,
+            sha256,
+            mime,
+            String(b.uploadedBy ?? 'originator'),
+            Date.now(),
+            docType,
+            fileName || objectKey,
+            storedBytes ? storedBytes.length : null,
+            r2Stored ? null : storedBytes,
+          ],
         );
-        json(res, 201, { id: rows[0].id, sha256, objectKey, linked: invoiceId !== null });
+        json(res, 201, {
+          id: rows[0].id,
+          sha256,
+          objectKey,
+          docType,
+          fileName: fileName || objectKey,
+          mime,
+          sizeBytes: storedBytes ? storedBytes.length : 0,
+          hasContent: Boolean(storedBytes),
+          linked: invoiceId !== null,
+        });
         return;
       }
 

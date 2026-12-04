@@ -6,6 +6,7 @@ import {
   IconArrowRight,
   IconCheck,
   IconCheckCircle,
+  authedApiJson,
   buildUnsignedXdr,
   combineAndSubmit,
   errorMessage,
@@ -330,15 +331,10 @@ export function AdmKeysView() {
     setAssignErr('');
     setAssignMsg('');
     try {
-      const res = await fetch(`${getReceivablesApiUrl()}/originator-pools`, {
+      await authedApiJson<{ ok: boolean }>('/originator-pools', wallet, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ pool: assignPool, originator: assignOriginator.trim() }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({})) as { error?: string };
-        throw new Error(body.error ?? `Assignment failed (${res.status})`);
-      }
       setAssignOriginator('');
       setAssignMsg('Pool assignment saved.');
       await loadAssignments();
@@ -354,12 +350,10 @@ export function AdmKeysView() {
     setAssignErr('');
     setAssignMsg('');
     try {
-      const res = await fetch(`${getReceivablesApiUrl()}/originator-pools`, {
+      await authedApiJson<{ ok: boolean }>('/originator-pools', wallet, {
         method: 'DELETE',
-        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ pool: poolAddr }),
       });
-      if (!res.ok) throw new Error(`Remove failed (${res.status})`);
       await loadAssignments();
       refresh();
     } catch (e) {

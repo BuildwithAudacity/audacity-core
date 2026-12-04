@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
-  disconnect, getAddress, isConnected, requestAccess, signTransaction, WatchWalletChanges,
+  disconnect, getAddress, isConnected, requestAccess, signMessage as varialSignMessage, signTransaction, WatchWalletChanges,
 } from '@stellar/varial-sdk';
 import { errorMessage } from './actions.ts';
 import { Button } from './button.tsx';
@@ -17,6 +17,7 @@ interface WalletState {
   switchAccount: () => Promise<string>;
   disconnectWallet: () => Promise<void>;
   sign: (xdr: string, passphrase: string) => Promise<string>;
+  signMessage: (message: string, addressOverride?: string) => Promise<string>;
 }
 
 const WalletContext = createContext<WalletState>({
@@ -25,6 +26,7 @@ const WalletContext = createContext<WalletState>({
   switchAccount: async () => { throw new Error('WalletProvider missing'); },
   disconnectWallet: async () => { throw new Error('WalletProvider missing'); },
   sign: async () => { throw new Error('WalletProvider missing'); },
+  signMessage: async () => { throw new Error('WalletProvider missing'); },
 });
 
 function messageOf(error: unknown, fallback: string): string {
@@ -91,8 +93,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return result.signedTxXdr;
   }, []);
 
+  const signMessage = useCallback(async (message: string, addressOverride?: string) => {
+    const targetAddr = addressOverride ?? address ?? undefined;
+    const result = await varialSignMessage(message, targetAddr ? { address: targetAddr } : undefined);
+    if (result.error || !result.signedMessage) {
+      throw new Error(messageOf(result.error, 'Varial message signing was rejected'));
+    }
+    if (typeof result.signedMessage === 'string') return result.signedMessage;
+    return Buffer.from(result.signedMessage).toString('base64');
+  }, [address]);
+
   return (
-    <WalletContext.Provider value={{ address, connect, switchAccount, disconnectWallet, sign }}>
+    <WalletContext.Provider value={{ address, connect, switchAccount, disconnectWallet, sign, signMessage }}>
       {children}
     </WalletContext.Provider>
   );

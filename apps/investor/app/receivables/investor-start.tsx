@@ -23,6 +23,7 @@ export function InvestorStartView() {
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [who, setWho] = useState<'ind' | 'co'>('ind');
+  const [companyName, setCompanyName] = useState('');
   const [kycBusy, setKycBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [walletError, setWalletError] = useState('');
@@ -55,7 +56,11 @@ export function InvestorStartView() {
       const res = await apiJson<{ url?: string; status?: string; error?: string }>('/kyc/start', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ wallet: addr }),
+        body: JSON.stringify({
+          wallet: addr,
+          accountType: who === 'co' ? 'company' : 'individual',
+          ...(who === 'co' && companyName.trim() ? { companyName: companyName.trim() } : {}),
+        }),
       });
       if (res.url) {
         window.open(res.url, '_blank', 'noopener,noreferrer');
@@ -83,7 +88,7 @@ export function InvestorStartView() {
       ? 'Opening verification…'
       : who === 'ind'
         ? 'Check your ID and take a selfie'
-        : 'Company verification (planned)';
+        : 'Verify your company and director ID';
 
   const kycBtn = kycPassed ? '✓ Done' : kycBusy ? 'Checking…' : 'Start the check';
 
@@ -339,13 +344,25 @@ export function InvestorStartView() {
                 >
                   <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontWeight: 600 }}>I’m investing for a company</span>
-                    <span className="au-chip outline">Planned</span>
                   </span>
                   <span style={{ fontSize: 13, lineHeight: '18px', color: 'var(--ink-3)' }}>
                     You’ll need company documents and directors’ IDs.
                   </span>
                 </button>
               </div>
+
+              {who === 'co' && (
+                <label className="au-field">
+                  <span className="au-label plain" style={{ color: 'var(--ink-2)' }}>Company legal name</span>
+                  <span className="au-input">
+                    <input
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      placeholder="e.g. Acme Capital Ltd"
+                    />
+                  </span>
+                </label>
+              )}
 
               <div style={{ border: '1px solid var(--line-strong)', borderRadius: 8, overflow: 'hidden' }}>
                 <div
@@ -378,7 +395,7 @@ export function InvestorStartView() {
                     <button
                       type="button"
                       className="au-btn secondary sm"
-                      disabled={kycBusy || who === 'co' || kycPassed}
+                      disabled={kycBusy || kycPassed || (who === 'co' && !companyName.trim())}
                       onClick={() => void handleStartKyc()}
                     >
                       {kycBtn}
