@@ -107,7 +107,7 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
     case 'InvoiceFunded': {
       const id = num(t[1] ?? obj.id);
       await db.query(
-        `UPDATE invoices SET advance = $2, status = 'Funded', updated_at = $3 WHERE id = $1`,
+        `UPDATE invoices SET advance = $2, status = 'Funded', funded_at = $3, updated_at = $3 WHERE id = $1`,
         [id, num(v), ev.ledger],
       );
       return;
@@ -115,7 +115,7 @@ export async function applyDecodedEvent(db: Queryable, ev: JsonEvent): Promise<v
     case 'RepaymentPosted': {
       const id = num(t[1] ?? obj.id);
       await db.query(
-        `UPDATE invoices SET repaid = repaid + $2, updated_at = $3 WHERE id = $1`,
+        `UPDATE invoices SET repaid = repaid + $2, repaid_at = COALESCE(repaid_at, $3), updated_at = $3 WHERE id = $1`,
         [id, (BigInt(num(obj.principal)) + BigInt(num(obj.income))).toString(), ev.ledger],
       );
       return;
