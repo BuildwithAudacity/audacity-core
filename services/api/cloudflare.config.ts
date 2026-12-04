@@ -9,6 +9,7 @@ export default defineConfig({
     entrypoint: "src/worker.ts",
     compatibilityDate: "2026-11-30",
     compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
+    domains: ["api.audacitydao.com"],
     env: {
       HYPERDRIVE: bindings.hyperdrive({ id: "3ab6ddc108d74b72988d22fbb7ace9d4" }),
       STELLAR_RPC_URL: text("STELLAR_RPC_URL"),
