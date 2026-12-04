@@ -1,20 +1,32 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import { cn } from '@/lib/utils';
-import { ThemeProvider, TooltipProvider, WalletProvider } from '@audacity/ui';
+import { Suspense } from 'react';
+import { WalletProvider } from '@audacity/ui';
+import { InvestorProvider } from './receivables/investor-context.tsx';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
-
 export const metadata: Metadata = {
-  title: 'AudaCity Receivables',
-  description: 'Freight receivables pool interface.',
+  title: 'Audacity Receivables — Investor',
+  description: 'Freight receivables pool investor interface.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn('font-sans', inter.variable)}>
-      <body><TooltipProvider><ThemeProvider><WalletProvider>{children}</WalletProvider></ThemeProvider></TooltipProvider></body>
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Inter:wght@400;500&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body>
+        <WalletProvider>
+          <Suspense fallback={null}>
+            <InvestorProvider>{children}</InvestorProvider>
+          </Suspense>
+        </WalletProvider>
+      </body>
     </html>
   );
 }

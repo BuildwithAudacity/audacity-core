@@ -20,5 +20,6 @@ skills-lock.json
 # Deployment secrets
 infra/env/deploy.env
 
-# Cloudflare build output
+# Cloudflare & Vinext build output
 .cloudflare/
+.vinext/

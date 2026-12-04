@@ -1,0 +1,174 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  IconArrowRight,
+  IconCheck,
+  IconCheckCircle,
+  errorMessage,
+  fmtMoney,
+  fromUnits,
+  getReceivablesApiUrl,
+  performAction,
+  toNum,
+  useWallet,
+} from '@audacity/ui';
+import { AdminShell } from './admin-shell.tsx';
+import { useAdmin } from './admin-context.tsx';
+
+export function AdmRoundView() {
+  const wallet = useWallet();
+  const { selectedPool, requests, epochs, refresh } = useAdmin();
+
+  const [stage, setStage] = useState<number>(-1); // -1 idle, 0..5 closing, 99 done
+  const [txErr, setTxErr] = useState('');
+
+  const latestEpoch = epochs[0] ?? selectedPool?.lastEpoch ?? null;
+  const nextRound = (latestEpoch ? toNum(latestEpoch.epoch, 0) : 0) + 1;
+
+  const pending = requests.filter((r) => r.status === 'pending');
+  const pendingDeposits = pending.filter((r) => r.kind === 'deposit');
+  const pendingWithdraws = pending.filter((r) => r.kind !== 'deposit');
+  const depSum = pendingDeposits.reduce((s, r) => s + fromUnits(r.amount), 0);
+  const wdSum = pendingWithdraws.reduce((s, r) => s + fromUnits(r.amount), 0);
+
+  const steps = [
+    ['Add what invoices earned', 'Income from invoices repaid or due this round'],
+    ['Write down unpaid invoices', 'Losses go to the riskier share first'],
+    ['Add the safe share’s return', 'Paid before the riskier share'],
+    ['Set new share prices', 'Safe and riskier'],
+    [
+      'Let waiting investments in',
+      `${pendingDeposits.length} request${pendingDeposits.length === 1 ? '' : 's'} · ${fmtMoney(depSum)} USDT`,
+    ],
+    [
+      'Pay cash-outs from free money',
+      `${pendingWithdraws.length} request${pendingWithdraws.length === 1 ? '' : 's'} · ${fmtMoney(wdSum)} USDT, oldest first`,
+    ],
+  ];
+
+  async function handleCloseRound() {
+    if (!selectedPool) return;
+    setTxErr('');
+    setStage(0);
+    try {
+      const source = wallet.address ?? await wallet.connect();
+      setStage(2);
+      await performAction({
+        apiUrl: getReceivablesApiUrl(),
+        source,
+        contract: selectedPool.address,
+        method: 'close_epoch',
+        args: [],
+        sign: wallet.sign,
+      });
+      setStage(99);
+      refresh();
+    } catch (e) {
+      setTxErr(errorMessage(e));
+      setStage(-1);
+    }
+  }
+
+  return (
+    <AdminShell active="round">
+      <div style={{ display: 'grid', gap: 6, maxWidth: 720 }}>
+        <h1 className="au-h1">Close the round</h1>
+        <p style={{ margin: 0, color: 'var(--ink-2)' }}>
+          Closing a round counts what the pool earned, sets the new share prices, then lets waiting investments in and pays cash-outs. It always runs in this order.
+        </p>
+      </div>
+
+      {txErr && (
+        <div className="au-banner negative">
+          <span>{txErr}</span>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+        <div className="au-card" style={{ flex: '2 1 520px', minWidth: 0, display: 'grid', gap: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <h2 className="au-h2">Round {nextRound}</h2>
+            <span className={`au-chip ${stage === 99 ? 'positive' : 'brand'}`}>
+              {stage === -1 ? 'Ready to close' : stage === 99 ? 'Closed' : 'Closing…'}
+            </span>
+          </div>
+
+          <div className="au-tx">
+            {steps.map(([title, desc], i) => {
+              const cls = stage > i || stage === 99 ? 'done' : stage === i ? 'now' : '';
+              return (
+                <div key={title} className={`row ${cls}`}>
+                  <span className="dot">
+                    <IconCheck />
+                  </span>
+                  <div>
+                    <div className="t">{title}</div>
+                    <div className="d">{desc}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {stage === -1 && (
+            <button
+              type="button"
+              className="au-btn brand"
+              style={{ justifySelf: 'start' }}
+              disabled={!selectedPool}
+              onClick={() => void handleCloseRound()}
+            >
+              Close round {nextRound}{' '}
+              <span className="ic">
+                <IconArrowRight />
+              </span>
+            </button>
+          )}
+
+          {stage === 99 && (
+            <div className="au-banner positive">
+              <IconCheckCircle />
+              <span>
+                Round {nextRound} closed on {selectedPool?.name}. Updated share prices will appear once indexed.
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="au-card" style={{ flex: '1 1 360px', display: 'grid', gap: 12, minWidth: 0 }}>
+          <h2 className="au-h2">Requests waiting</h2>
+          <table className="au-table">
+            <thead>
+              <tr>
+                <th>Request</th>
+                <th>Share</th>
+                <th className="r">USDT</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pending.length === 0 ? (
+                <tr>
+                  <td colSpan={3} style={{ textAlign: 'center', color: 'var(--ink-3)', padding: '20px 12px' }}>
+                    No requests waiting in this pool.
+                  </td>
+                </tr>
+              ) : (
+                pending.map((r) => (
+                  <tr key={r.id}>
+                    <td className="key">{r.kind === 'deposit' ? 'Invest' : 'Cash out'}</td>
+                    <td>{r.tranche === 'Senior' ? 'Safe' : 'Riskier'}</td>
+                    <td className="r">{fmtMoney(fromUnits(r.amount))}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          <p style={{ margin: 0, fontSize: 12, lineHeight: '16px', color: 'var(--ink-3)' }}>
+            Cash-outs are paid from money the pool has free, oldest first. Anything not covered waits for the next round.
+          </p>
+        </div>
+      </div>
+    </AdminShell>
+  );
+}

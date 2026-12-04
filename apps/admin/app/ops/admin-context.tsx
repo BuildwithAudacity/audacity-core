@@ -1,0 +1,204 @@
+'use client';
+
+import {
+  createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
+} from 'react';
+import {
+  apiJson, formatPoolId, fromUnits, toNum, useWallet,
+  type ApiConfig, type ApiEpoch, type ApiFxRate, type ApiHealth,
+  type ApiInvoice, type ApiKycRecord, type ApiPoolConfig, type ApiPoolRow,
+  type ApiRequest, type PoolSummary,
+} from '@audacity/ui';
+
+export interface AdminState {
+  loading: boolean;
+  error: string | null;
+  activeWallet: string;
+  isConnectedWallet: boolean;
+  config: ApiConfig | null;
+  health: ApiHealth | null;
+  fxRate: number;
+  fx: ApiFxRate | null;
+  fxPaused: boolean;
+  setFxPaused: (v: boolean) => void;
+  pools: PoolSummary[];
+  selectedPoolAddress: string;
+  setSelectedPoolAddress: (addr: string) => void;
+  selectedPool: PoolSummary | null;
+  invoices: ApiInvoice[];
+  requests: ApiRequest[];
+  epochs: ApiEpoch[];
+  kycRows: ApiKycRecord[];
+  whitelistMap: Record<string, boolean>;
+  refresh: () => void;
+}
+
+const AdminContext = createContext<AdminState | null>(null);
+
+export function AdminProvider({ children }: { children: ReactNode }) {
+  const wallet = useWallet();
+  const [tick, setTick] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [config, setConfig] = useState<ApiConfig | null>(null);
+  const [health, setHealth] = useState<ApiHealth | null>(null);
+  const [fx, setFx] = useState<ApiFxRate | null>(null);
+  const [fxPaused, setFxPaused] = useState(false);
+  const [pools, setPools] = useState<PoolSummary[]>([]);
+  const [selectedPoolAddress, setSelectedPoolAddress] = useState('');
+  const [invoices, setInvoices] = useState<ApiInvoice[]>([]);
+  const [requests, setRequests] = useState<ApiRequest[]>([]);
+  const [epochs, setEpochs] = useState<ApiEpoch[]>([]);
+  const [kycRows, setKycRows] = useState<ApiKycRecord[]>([]);
+  const [whitelistMap, setWhitelistMap] = useState<Record<string, boolean>>({});
+
+  const refresh = useCallback(() => setTick((n) => n + 1), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadBase() {
+      setLoading(true);
+      try {
+        const cfg = await apiJson<ApiConfig>('/config');
+        const [poolRows, allInvoices, healthRes, fxRes, kycList] = await Promise.all([
+          apiJson<ApiPoolRow[]>('/pools').catch(() => []),
+          apiJson<ApiInvoice[]>('/invoices?limit=1000').catch(() => []),
+          apiJson<ApiHealth>('/health').catch(() => null),
+          apiJson<ApiFxRate>('/fx-rate').catch(() => null),
+          apiJson<ApiKycRecord[]>('/kyc').catch(() => []),
+        ]);
+
+        const activeSet = new Set<string>(cfg.pools ?? []);
+        const filteredRows = poolRows.filter(
+          (r) => activeSet.size === 0 || activeSet.has(r.address) || r.address === cfg.defaultPool,
+        );
+
+        const summaries: PoolSummary[] = await Promise.all(
+          filteredRows.map(async (row) => {
+            const [pCfg, pEpochs] = await Promise.all([
+              apiJson<ApiPoolConfig>(`/pool-config?pool=${encodeURIComponent(row.address)}`).catch(() => ({} as ApiPoolConfig)),
+              apiJson<ApiEpoch[]>(`/epochs?pool=${encodeURIComponent(row.address)}`).catch(() => []),
+            ]);
+            const latest = pEpochs[0] ?? null;
+            const rawId = String(pCfg.id ?? (row.config_json?.id as string | undefined) ?? '');
+            return {
+              address: row.address,
+              id: rawId,
+              name: formatPoolId(rawId, row.address),
+              asset: row.asset,
+              originator: row.originator || String(pCfg.originator ?? cfg.originator ?? ''),
+              value: latest ? fromUnits(latest.pool_value) : 0,
+              seniorPrice: latest ? (fromUnits(latest.senior_price) || 1) : 1,
+              juniorPrice: latest ? (fromUnits(latest.junior_price) || 1) : 1,
+              seniorValue: latest ? fromUnits(latest.senior_value) : 0,
+              juniorValue: latest ? fromUnits(latest.junior_value) : 0,
+              cash: latest ? fromUnits(latest.cash) : 0,
+              cycleDays: toNum(pCfg.cycle_days, 30) || 30,
+              paused: Boolean(pCfg.paused),
+              config: pCfg,
+              epochs: pEpochs,
+              lastEpoch: latest,
+            };
+          }),
+        );
+
+        summaries.sort((a, b) => {
+          if (a.address === cfg.defaultPool) return -1;
+          if (b.address === cfg.defaultPool) return 1;
+          return 0;
+        });
+
+        if (cancelled) return;
+        setConfig(cfg);
+        setHealth(healthRes);
+        if (!fxPaused && fxRes) setFx(fxRes);
+        setPools(summaries);
+        setInvoices(allInvoices);
+        setKycRows(kycList);
+        setSelectedPoolAddress((prev) => {
+          if (prev && summaries.some((p) => p.address === prev)) return prev;
+          return cfg.defaultPool && summaries.some((p) => p.address === cfg.defaultPool)
+            ? cfg.defaultPool
+            : (summaries[0]?.address ?? '');
+        });
+        setError(null);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void loadBase();
+    return () => { cancelled = true; };
+  }, [tick, fxPaused]);
+
+  // Load selected-pool requests, epochs, and per-wallet whitelist flags
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedPoolAddress) return;
+    async function loadPoolSpecific() {
+      const [reqRes, epRes] = await Promise.all([
+        apiJson<ApiRequest[]>(`/requests?pool=${encodeURIComponent(selectedPoolAddress)}`).catch(() => []),
+        apiJson<ApiEpoch[]>(`/epochs?pool=${encodeURIComponent(selectedPoolAddress)}`).catch(() => []),
+      ]);
+      const wlEntries = await Promise.all(
+        kycRows.map(async (row) => {
+          const r = await apiJson<{ allowed?: boolean }>(
+            `/whitelist?pool=${encodeURIComponent(selectedPoolAddress)}&wallet=${encodeURIComponent(row.wallet)}`,
+          ).catch(() => ({ allowed: false }));
+          return [row.wallet, Boolean(r.allowed)] as const;
+        }),
+      );
+      if (cancelled) return;
+      setRequests(reqRes);
+      setEpochs(epRes);
+      setWhitelistMap(Object.fromEntries(wlEntries));
+    }
+    void loadPoolSpecific();
+    return () => { cancelled = true; };
+  }, [selectedPoolAddress, kycRows, tick]);
+
+  const selectedPool = useMemo(
+    () => pools.find((p) => p.address === selectedPoolAddress) ?? pools[0] ?? null,
+    [pools, selectedPoolAddress],
+  );
+  const activeWallet = wallet.address ?? config?.ops ?? '';
+  const isConnectedWallet = Boolean(wallet.address);
+  const fxRate = toNum(fx?.rate, 1444) || 1444;
+
+  const value: AdminState = {
+    loading,
+    error,
+    activeWallet,
+    isConnectedWallet,
+    config,
+    health,
+    fxRate,
+    fx,
+    fxPaused,
+    setFxPaused,
+    pools,
+    selectedPoolAddress,
+    setSelectedPoolAddress,
+    selectedPool,
+    invoices,
+    requests,
+    epochs,
+    kycRows,
+    whitelistMap,
+    refresh,
+  };
+
+  return (
+    <AdminContext.Provider value={value}>
+      {children}
+    </AdminContext.Provider>
+  );
+}
+
+export function useAdmin(): AdminState {
+  const ctx = useContext(AdminContext);
+  if (!ctx) throw new Error('useAdmin must be used inside AdminProvider');
+  return ctx;
+}
